@@ -71,7 +71,7 @@ Every command accepts `--json` for scripting. Restart Hyperglass after a save so
 | Web UI | Hostname targets | Resolve hostnames with Cloudflare or Google DNS-over-HTTPS, a custom resolver URL, or the Hyperglass server's own resolver. |
 | Web UI | My IP | Fill the target with the visitor's address. Server-seen by default, external lookup only after the visitor confirms, or hidden. |
 | Web UI | Branding | Logo, theme colours, fonts, greeting modal, footer links and menus, OpenGraph image and every label and message. |
-| Web UI | Self-hosted fonts | The default fonts, Nunito and Fira Code, ship with Hyperglass, so the UI build works without internet access and visitors never contact Google Fonts. Other fonts are downloaded at build time only with `web.theme.fonts.download: true`. |
+| Web UI | Self-hosted fonts | The default fonts, Nunito and Fira Code, ship with Hyperglass, so the UI build works without internet access and visitors never contact Google Fonts. Set `web.theme.fonts.download: true` to self-host other fonts too; without it, browsers load them from Google Fonts. |
 | Web UI | Query links | Fill in the form from URL parameters, and copy a link to the submitted query from its results. |
 | API | REST API | Every published query is available at `/api/query`. |
 | API | OpenAPI docs | Built-in interactive documentation with configurable title, descriptions and server URL. |
