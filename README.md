@@ -179,7 +179,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Changes s
 
 ## Acknowledgements
 
-Hyperglass was created by [Matt Love](https://github.com/thatmattlove) as [thatmattlove/hyperglass](https://github.com/thatmattlove/hyperglass), and he maintained it through 2.0.4. Since then the [hyperglass-community](https://github.com/hyperglass-community) project has developed it, with its maintainers and contributors, and 3.0.0 incorporates [Ultraglass](https://github.com/WilhelmZA/ultraglass) by [Wilhelm Schonfeldt](https://github.com/WilhelmZA). The code is copyright Matthew Love and the Hyperglass contributors, under the [Clear BSD License](LICENSE).
+Hyperglass was created by [Matt Love](https://github.com/thatmattlove) as [thatmattlove/hyperglass](https://github.com/thatmattlove/hyperglass), and he maintained it through 2.0.4. Since then the [hyperglass-community](https://github.com/hyperglass-community) project has developed it, with its maintainers and contributors, and 3.0.0 incorporates [Ultraglass](https://github.com/WilhelmZA/ultraglass) by [Wilhelm Schonfeldt](https://github.com/WilhelmZA) and [hyperglass-ng](https://github.com/jsenecal/hyperglass) by [Jonathan Senecal](https://github.com/jsenecal). The code is copyright Matthew Love and the Hyperglass contributors, under the [Clear BSD License](LICENSE).
 
 [CONTRIBUTORS.md](CONTRIBUTORS.md) names the people whose code, pull requests, reports and reviews are part of each release.
 
