@@ -1,12 +1,9 @@
 """Constant definitions used throughout the application."""
 
-# Standard Library
-from datetime import datetime
-
 __name__ = "hyperglass"
 __version__ = "3.0.0rc3"
-__author__ = "Matt Love"
-__copyright__ = f"Copyright {datetime.now().year} Matthew Love"
+__author__ = "Matt Love and the Hyperglass contributors"
+__copyright__ = "Copyright 2024 Matthew Love, 2024-2026 The Hyperglass contributors"
 __license__ = "BSD 3-Clause Clear License"
 
 # Compatibility metadata retained for existing API consumers.

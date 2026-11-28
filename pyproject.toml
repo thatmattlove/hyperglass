@@ -3,8 +3,10 @@ name = "hyperglass"
 version = "3.0.0rc3"
 description = "hyperglass is the modern network looking glass that tries to make the internet better."
 authors = [
-    { name = "thatmattlove", email = "matt@hyperglass.dev" }
+    { name = "Matt Love", email = "matt@hyperglass.dev" },
+    { name = "The Hyperglass contributors" },
 ]
+maintainers = [{ name = "hyperglass-community" }]
 dependencies = [
     "Pillow>=13.0.0",
     "PyJWT>=2.14.0",
@@ -40,6 +42,12 @@ ui = [
 performance = [
     "uvloop>=0.21.0; sys_platform != 'win32'",
 ]
+
+[project.urls]
+Homepage = "https://github.com/hyperglass-community/hyperglass"
+Repository = "https://github.com/hyperglass-community/hyperglass"
+Issues = "https://github.com/hyperglass-community/hyperglass/issues"
+Changelog = "https://github.com/hyperglass-community/hyperglass/blob/main/CHANGELOG.md"
 
 [project.scripts]
 hyperglass = "hyperglass.console:run"

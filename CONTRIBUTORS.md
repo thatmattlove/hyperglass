@@ -6,7 +6,7 @@ To correct an entry, open a pull request or an issue.
 
 ## Hyperglass 3.0.0
 
-This section covers every change between `v2.0.4` and `v3.0.0-rc.2`.
+This section covers every change between `v2.0.4` and `v3.0.0-rc.3`.
 
 ### Project lineage
 
@@ -69,7 +69,7 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 
 ### Issue reporters
 
-72 people reported the 91 issues that 3.0.0 resolves. Issues that the maintainers opened are not listed.
+77 people reported the 103 issues that 3.0.0 resolves. Issues that the maintainers opened are not listed.
 
 - [@33Fraise33](https://github.com/33Fraise33): [#293](https://github.com/hyperglass-community/hyperglass/issues/293)
 - [@adamgent](https://github.com/adamgent): [#178](https://github.com/hyperglass-community/hyperglass/issues/178)
@@ -79,8 +79,9 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@allanfrizzo](https://github.com/allanfrizzo): [#257](https://github.com/hyperglass-community/hyperglass/issues/257), [#259](https://github.com/hyperglass-community/hyperglass/issues/259)
 - [@amindomao](https://github.com/amindomao): [#210](https://github.com/hyperglass-community/hyperglass/issues/210)
 - [@arraisfilho](https://github.com/arraisfilho): [#187](https://github.com/hyperglass-community/hyperglass/issues/187)
-- [@astlaurent](https://github.com/astlaurent): [#273](https://github.com/hyperglass-community/hyperglass/issues/273)
+- [@astlaurent](https://github.com/astlaurent): [#162](https://github.com/hyperglass-community/hyperglass/issues/162), [#273](https://github.com/hyperglass-community/hyperglass/issues/273), [#274](https://github.com/hyperglass-community/hyperglass/issues/274)
 - [@bbs2web](https://github.com/bbs2web): [#191](https://github.com/hyperglass-community/hyperglass/issues/191), [#192](https://github.com/hyperglass-community/hyperglass/issues/192)
+- [@bengd93](https://github.com/bengd93): [#164](https://github.com/hyperglass-community/hyperglass/issues/164)
 - [@BlueWaterCrystal](https://github.com/BlueWaterCrystal): [#287](https://github.com/hyperglass-community/hyperglass/issues/287)
 - [@bronson-calif](https://github.com/bronson-calif): [#383](https://github.com/hyperglass-community/hyperglass/issues/383)
 - [@BrunoBlanes](https://github.com/BrunoBlanes): [#316](https://github.com/hyperglass-community/hyperglass/issues/316)
@@ -89,25 +90,28 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@chacal1231](https://github.com/chacal1231): [#285](https://github.com/hyperglass-community/hyperglass/issues/285)
 - [@Ciacho](https://github.com/Ciacho): [#174](https://github.com/hyperglass-community/hyperglass/issues/174), [#175](https://github.com/hyperglass-community/hyperglass/issues/175), [#176](https://github.com/hyperglass-community/hyperglass/issues/176)
 - [@cogenyk](https://github.com/cogenyk): [#218](https://github.com/hyperglass-community/hyperglass/issues/218)
+- [@Computroniks](https://github.com/Computroniks): [#330](https://github.com/hyperglass-community/hyperglass/issues/330)
 - [@dazza76](https://github.com/dazza76): [#338](https://github.com/hyperglass-community/hyperglass/issues/338)
 - [@devilofhell87](https://github.com/devilofhell87): [#315](https://github.com/hyperglass-community/hyperglass/issues/315)
 - [@dpskipper](https://github.com/dpskipper): [#155](https://github.com/hyperglass-community/hyperglass/issues/155)
 - [@ethamitc](https://github.com/ethamitc): [#152](https://github.com/hyperglass-community/hyperglass/issues/152), [#245](https://github.com/hyperglass-community/hyperglass/issues/245)
-- [@ggidofalvy-tc](https://github.com/ggidofalvy-tc): [#173](https://github.com/hyperglass-community/hyperglass/issues/173)
+- [@ggidofalvy-tc](https://github.com/ggidofalvy-tc): [#173](https://github.com/hyperglass-community/hyperglass/issues/173), [#179](https://github.com/hyperglass-community/hyperglass/issues/179)
 - [@gondimcodes](https://github.com/gondimcodes): [#283](https://github.com/hyperglass-community/hyperglass/issues/283)
 - [@Gronkstar](https://github.com/Gronkstar): [#231](https://github.com/hyperglass-community/hyperglass/issues/231)
 - [@guyaevans](https://github.com/guyaevans): [#158](https://github.com/hyperglass-community/hyperglass/issues/158)
 - [@handymenny](https://github.com/handymenny): [#180](https://github.com/hyperglass-community/hyperglass/issues/180)
-- [@henriklb](https://github.com/henriklb): [#228](https://github.com/hyperglass-community/hyperglass/issues/228), [#229](https://github.com/hyperglass-community/hyperglass/issues/229), [#286](https://github.com/hyperglass-community/hyperglass/issues/286)
+- [@henriklb](https://github.com/henriklb): [#228](https://github.com/hyperglass-community/hyperglass/issues/228), [#229](https://github.com/hyperglass-community/hyperglass/issues/229), [#261](https://github.com/hyperglass-community/hyperglass/issues/261), [#286](https://github.com/hyperglass-community/hyperglass/issues/286)
 - [@internetplumber](https://github.com/internetplumber): [#339](https://github.com/hyperglass-community/hyperglass/issues/339)
 - [@jdhall75](https://github.com/jdhall75): [#326](https://github.com/hyperglass-community/hyperglass/issues/326), [#331](https://github.com/hyperglass-community/hyperglass/issues/331)
 - [@jmoore2016](https://github.com/jmoore2016): [#230](https://github.com/hyperglass-community/hyperglass/issues/230)
 - [@job](https://github.com/job): [#206](https://github.com/hyperglass-community/hyperglass/issues/206)
+- [@Jorge7M](https://github.com/Jorge7M): [#272](https://github.com/hyperglass-community/hyperglass/issues/272)
 - [@jsenecal](https://github.com/jsenecal): [#356](https://github.com/hyperglass-community/hyperglass/issues/356)
 - [@justiceserv](https://github.com/justiceserv): [#184](https://github.com/hyperglass-community/hyperglass/issues/184)
 - [@k-akashi](https://github.com/k-akashi): [#220](https://github.com/hyperglass-community/hyperglass/issues/220)
 - [@KincaidYang](https://github.com/KincaidYang): [#244](https://github.com/hyperglass-community/hyperglass/issues/244)
 - [@Kleiton-Silva](https://github.com/Kleiton-Silva): [#233](https://github.com/hyperglass-community/hyperglass/issues/233), [#234](https://github.com/hyperglass-community/hyperglass/issues/234)
+- [@KlikKlakV](https://github.com/KlikKlakV): [#334](https://github.com/hyperglass-community/hyperglass/issues/334)
 - [@kmisak](https://github.com/kmisak): [#204](https://github.com/hyperglass-community/hyperglass/issues/204), [#252](https://github.com/hyperglass-community/hyperglass/issues/252)
 - [@ktoczyski](https://github.com/ktoczyski): [#348](https://github.com/hyperglass-community/hyperglass/issues/348)
 - [@laxxie](https://github.com/laxxie): [#355](https://github.com/hyperglass-community/hyperglass/issues/355)
@@ -116,16 +120,16 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@mariokamenjak](https://github.com/mariokamenjak): [#223](https://github.com/hyperglass-community/hyperglass/issues/223), [#224](https://github.com/hyperglass-community/hyperglass/issues/224)
 - [@masterjanic](https://github.com/masterjanic): [#353](https://github.com/hyperglass-community/hyperglass/issues/353)
 - [@matthewenger](https://github.com/matthewenger): [#305](https://github.com/hyperglass-community/hyperglass/issues/305)
-- [@mattpenn20](https://github.com/mattpenn20): [#270](https://github.com/hyperglass-community/hyperglass/issues/270)
+- [@mattpenn20](https://github.com/mattpenn20): [#270](https://github.com/hyperglass-community/hyperglass/issues/270), [#271](https://github.com/hyperglass-community/hyperglass/issues/271)
 - [@michaelwingender](https://github.com/michaelwingender): [#166](https://github.com/hyperglass-community/hyperglass/issues/166), [#190](https://github.com/hyperglass-community/hyperglass/issues/190)
-- [@micush](https://github.com/micush): [#320](https://github.com/hyperglass-community/hyperglass/issues/320)
+- [@micush](https://github.com/micush): [#319](https://github.com/hyperglass-community/hyperglass/issues/319), [#320](https://github.com/hyperglass-community/hyperglass/issues/320)
 - [@moguv587](https://github.com/moguv587): [#205](https://github.com/hyperglass-community/hyperglass/issues/205)
 - [@Mr-Sheep](https://github.com/Mr-Sheep): [#207](https://github.com/hyperglass-community/hyperglass/issues/207)
 - [@mracar07](https://github.com/mracar07): [#310](https://github.com/hyperglass-community/hyperglass/issues/310)
 - [@netravnen](https://github.com/netravnen): [#193](https://github.com/hyperglass-community/hyperglass/issues/193)
 - [@pcfriek1987](https://github.com/pcfriek1987): [#145](https://github.com/hyperglass-community/hyperglass/issues/145)
 - [@pengembaratemporer](https://github.com/pengembaratemporer): [#336](https://github.com/hyperglass-community/hyperglass/issues/336), [#337](https://github.com/hyperglass-community/hyperglass/issues/337)
-- [@pmawsonau](https://github.com/pmawsonau): [#153](https://github.com/hyperglass-community/hyperglass/issues/153)
+- [@pmawsonau](https://github.com/pmawsonau): [#153](https://github.com/hyperglass-community/hyperglass/issues/153), [#156](https://github.com/hyperglass-community/hyperglass/issues/156)
 - [@pva](https://github.com/pva): [#360](https://github.com/hyperglass-community/hyperglass/issues/360), [#362](https://github.com/hyperglass-community/hyperglass/issues/362)
 - [@resparis](https://github.com/resparis): [#203](https://github.com/hyperglass-community/hyperglass/issues/203)
 - [@richardtector](https://github.com/richardtector): [#312](https://github.com/hyperglass-community/hyperglass/issues/312), [#313](https://github.com/hyperglass-community/hyperglass/issues/313)
@@ -135,6 +139,7 @@ Each pull request below was closed because an equivalent change is on `main`. Th
 - [@shor0814](https://github.com/shor0814): [#317](https://github.com/hyperglass-community/hyperglass/issues/317)
 - [@sipvoip](https://github.com/sipvoip): [#196](https://github.com/hyperglass-community/hyperglass/issues/196)
 - [@Skylighty](https://github.com/Skylighty): [#215](https://github.com/hyperglass-community/hyperglass/issues/215)
+- [@splitice](https://github.com/splitice): [#217](https://github.com/hyperglass-community/hyperglass/issues/217)
 - [@starcraft66](https://github.com/starcraft66): [#188](https://github.com/hyperglass-community/hyperglass/issues/188)
 - [@SwimGeek](https://github.com/SwimGeek): [#311](https://github.com/hyperglass-community/hyperglass/issues/311)
 - [@symysak](https://github.com/symysak): [#282](https://github.com/hyperglass-community/hyperglass/issues/282)
@@ -149,7 +154,8 @@ One Ultraglass report also shaped 3.0.0: [@allanfrizzo](https://github.com/allan
 ### Reviewers
 
 - [@jdhall75](https://github.com/jdhall75) reviewed the pull requests listed under project lineage.
-- [@jsenecal](https://github.com/jsenecal) reviewed [#407](https://github.com/hyperglass-community/hyperglass/pull/407) and [#409](https://github.com/hyperglass-community/hyperglass/pull/409).
+- [@WilhelmZA](https://github.com/WilhelmZA) reviewed the pull requests merged between `v3.0.0-rc.2` and `v3.0.0-rc.3`, and tested 3.0.0-rc.3 on ten platforms in the lab before its release ([#626](https://github.com/hyperglass-community/hyperglass/pull/626)).
+- [@jsenecal](https://github.com/jsenecal) reviewed [#407](https://github.com/hyperglass-community/hyperglass/pull/407), [#409](https://github.com/hyperglass-community/hyperglass/pull/409), [#489](https://github.com/hyperglass-community/hyperglass/pull/489), [#497](https://github.com/hyperglass-community/hyperglass/pull/497) and [#501](https://github.com/hyperglass-community/hyperglass/pull/501).
 - [@hcaldicott](https://github.com/hcaldicott) reviewed [#343](https://github.com/hyperglass-community/hyperglass/pull/343).
 
 ### Reference material for test fixtures
