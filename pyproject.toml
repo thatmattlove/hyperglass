@@ -6,7 +6,10 @@ authors = [
     { name = "Matt Love", email = "matt@hyperglass.dev" },
     { name = "The Hyperglass contributors" },
 ]
-maintainers = [{ name = "hyperglass-community" }]
+maintainers = [
+    { name = "Jonathan Senecal", email = "contact@jonathansenecal.com" },
+    { name = "Wilhelm Schonfeldt" },
+]
 dependencies = [
     "Pillow>=13.0.0",
     "PyJWT>=2.14.0",
