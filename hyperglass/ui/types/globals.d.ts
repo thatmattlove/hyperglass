@@ -105,6 +105,11 @@ export declare global {
     output: string | AllStructuredResponses;
     format: 'text/plain' | 'application/json';
     enrichment: 'complete' | 'pending' | 'failed';
+    /**
+     * Seconds until a request sent with `force` would run on the device; `null` when
+     * forced refresh is disabled. Only successful responses have it.
+     */
+    refresh_in?: number | null;
   };
 
   type RequiredProps<T> = { [P in keyof T]-?: Exclude<T[P], undefined> };
@@ -125,7 +130,6 @@ declare module 'hyperglass.json' {
 
 declare module 'react' {
   // Enable generic typing with forwardRef.
-  // eslint-disable-next-line @typescript-eslint/ban-types
   function forwardRef<T, P = {}>(
     render: (props: P, ref: React.Ref<T>) => React.ReactElement | null,
   ): (props: P & React.RefAttributes<T>) => React.ReactElement | null;

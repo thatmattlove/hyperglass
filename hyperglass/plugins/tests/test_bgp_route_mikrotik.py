@@ -10,7 +10,10 @@ parser cares about.
 
 # flake8: noqa
 # Standard Library
+import json
 import typing as t
+from types import SimpleNamespace
+from pathlib import Path
 
 # Third Party
 import pytest
@@ -20,6 +23,8 @@ from hyperglass.state import use_state
 from hyperglass.models.config.params import Params
 from hyperglass.models.data.bgp_route import BGPRouteTable
 from hyperglass.models.parsing.mikrotik import MikrotikBGPTable
+from hyperglass.plugins._builtin.bgp_routestr_mikrotik import BGPSTRRoutePluginMikrotik
+from hyperglass.plugins.tests._fixtures import MockDevice
 
 if t.TYPE_CHECKING:
     from hyperglass.state import HyperglassState
@@ -53,6 +58,27 @@ def state(*, params: t.Dict[str, t.Any]) -> t.Generator["HyperglassState", None,
         pipeline.set("params", _params)
     yield _state
     _state.clear()
+
+
+@pytest.mark.parametrize("family,prefix", ((4, "1.1.1.0/24"), (6, "2606:4700::/44")))
+@pytest.mark.parametrize("vrf,label", ((None, "default"), ("LAB", "LAB")))
+def test_mikrotik_bgp_route_vrf_label(family, prefix, vrf, label):
+    """The table is labelled with the device's routing table, not always `default` (#637)."""
+    device = MockDevice(
+        name="lab-mikrotik",
+        address="127.0.0.1",
+        group="Test Network",
+        credential={"username": "", "password": ""},
+        platform="mikrotik_routeros",
+        structured_output=True,
+        vrf=vrf,
+        attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
+    )
+    fixture = Path(__file__).parent / "fixtures" / "mikrotik-live" / f"route{family}.json"
+    output = tuple(json.loads(fixture.read_text())["raw"])
+    table = BGPSTRRoutePluginMikrotik().process(output=output, query=SimpleNamespace(device=device))
+    assert table.vrf == label
+    assert [route.prefix for route in table.routes] == [prefix]
 
 
 def test_mikrotik_bgp_route(state):

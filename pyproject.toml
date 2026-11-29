@@ -1,9 +1,14 @@
 [project]
 name = "hyperglass"
-version = "3.0.0rc2"
+version = "3.0.0rc3"
 description = "hyperglass is the modern network looking glass that tries to make the internet better."
 authors = [
-    { name = "thatmattlove", email = "matt@hyperglass.dev" }
+    { name = "Matt Love", email = "matt@hyperglass.dev" },
+    { name = "The Hyperglass contributors" },
+]
+maintainers = [
+    { name = "Jonathan Senecal", email = "contact@jonathansenecal.com" },
+    { name = "Wilhelm Schonfeldt" },
 ]
 dependencies = [
     "Pillow>=13.0.0",
@@ -19,10 +24,8 @@ dependencies = [
     "py-cpuinfo==9.0.0",
     "pydantic>=2.11.9",
     "redis==6.4.0",
-    "rich<=14.0.0",
-    "typer>=0.9.0,<0.10.0",
-    # Keep fresh installs compatible with Typer 0.9.x, as in the lockfiles.
-    "click==8.1.7",
+    "rich>=13.9.4",
+    "typer>=0.29.2",
     "uvicorn==0.37.0",
     "xmltodict==1.0.2",
     "toml>=0.10.2",
@@ -30,6 +33,7 @@ dependencies = [
     "pydantic-extra-types>=2.10.5",
     "litestar[brotli]>=2.22.0",
     "requests>=2.26.0",
+    "prometheus-client>=0.21.0",
 ]
 readme = "README.md"
 requires-python = ">= 3.11,<4.0"
@@ -42,6 +46,12 @@ performance = [
     "uvloop>=0.21.0; sys_platform != 'win32'",
 ]
 
+[project.urls]
+Homepage = "https://github.com/hyperglass-community/hyperglass"
+Repository = "https://github.com/hyperglass-community/hyperglass"
+Issues = "https://github.com/hyperglass-community/hyperglass/issues"
+Changelog = "https://github.com/hyperglass-community/hyperglass/blob/main/CHANGELOG.md"
+
 [project.scripts]
 hyperglass = "hyperglass.console:run"
 
@@ -52,8 +62,6 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "bandit>=1.7.7",
-    "black>=24.2.0",
-    "isort>=5.13.2",
     "pep8-naming>=0.13.3",
     "pre-commit>=3.6.1",
     "pytest>=8.0.1",
@@ -112,41 +120,22 @@ exclude = [
     "**/*.tsbuildinfo",
 ]
 
-[tool.black]
-line-length = 100
-
-[tool.isort]
-balanced_wrapping = true
-force_single_line = false
-import_heading_firstparty = "Project"
-import_heading_localfolder = "Local"
-import_heading_stdlib = "Standard Library"
-import_heading_thirdparty = "Third Party"
-include_trailing_comma = true
-indent = '    '
-known_third_party = ["litestar", "inquirer"]
-length_sort = true
-line_length = 100
-multi_line_output = 3
-profile = "black"
-skip_glob = "hyperglass/api/examples/*.py"
-
 [tool.taskipy.tasks]
 check = {cmd = "task lint && task ui-lint", help = "Run all lint checks"}
 docs-platforms = {cmd = "python3 -c 'from hyperglass.util.docs import create_platform_list;print(create_platform_list())'"}
-format = {cmd = "black hyperglass", help = "Run Black"}
-lint = {cmd = "ruff hyperglass", help = "Run Ruff Linter"}
-sort = {cmd = "isort hyperglass", help = "Run iSort"}
+format = {cmd = "ruff format hyperglass", help = "Format Python with Ruff"}
+lint = {cmd = "ruff check hyperglass", help = "Run Ruff Linter"}
+sort = {cmd = "ruff check --select I --fix hyperglass", help = "Sort Python imports with Ruff"}
 start = {cmd = "python3 -m hyperglass.main", help = "Start hyperglass"}
 start-asgi = {cmd = "uvicorn hyperglass.api:app", help = "Start hyperglass via Uvicorn"}
 test = {cmd = "pytest hyperglass --ignore hyperglass/plugins/external", help = "Run hyperglass tests"}
 ui-build = {cmd = "python3 -m hyperglass.console build-ui", help = "Run a UI Build"}
 ui-dev = {cmd = "pnpm run --dir ./hyperglass/ui/ dev", help = "Start the Next.JS dev server"}
-ui-format = {cmd = "pnpm run --dir ./hyperglass/ui/ format", help = "Run Prettier"}
-ui-lint = {cmd = "pnpm run --dir ./hyperglass/ui/ lint", help = "Run ESLint"}
+ui-format = {cmd = "pnpm run --dir ./hyperglass/ui/ format", help = "Format the UI with Biome"}
+ui-lint = {cmd = "pnpm run --dir ./hyperglass/ui/ lint", help = "Lint the UI with Biome"}
 ui-typecheck = {cmd = "pnpm run --dir ./hyperglass/ui/ typecheck", help = "Run TypeScript Check"}
 upgrade = {cmd = "python3 version.py", help = "Upgrade hyperglass version"}
-pnpm = {cmd = "pnpm run --dir ./hyperglass/ui/", help = "Run a yarn command from the UI directory"}
+pnpm = {cmd = "pnpm run --dir ./hyperglass/ui/", help = "Run a pnpm command from the UI directory"}
 
 [tool.ruff]
 exclude = [
@@ -157,6 +146,9 @@ exclude = [
   "hyperglass/api/examples/*.py",
   "hyperglass/compat/_sshtunnel.py",
 ]
+# Apply the exclusions above to paths passed explicitly too (editors, hooks),
+# for both `ruff check` and `ruff format`.
+force-exclude = true
 line-length = 100
 
 [tool.ruff.format]
@@ -164,6 +156,16 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
+
+[tool.ruff.lint.isort]
+known-third-party = ["litestar", "inquirer"]
+length-sort = true
+
+[tool.ruff.lint.isort.import-heading]
+standard-library = "Standard Library"
+third-party = "Third Party"
+first-party = "Project"
+local-folder = "Local"
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"
@@ -189,7 +191,6 @@ ignore = [
   "D406",
   "D407",
   "B008",
-  "I001",
   "D418", # No docstring on overloaded functions.
   "N818", # Error suffix on custom exceptions.
   "RET501", # Explicitly return None

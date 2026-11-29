@@ -41,6 +41,67 @@ Select **Submit** to run the query. The page shows the response when the device 
 
 Use the browser Back button or the in-page back control to return to the form with your last query selections. Select the title link to clear the form.
 
+## Link to a filled-in form
+
+A link can fill in the form, for example from a ticket, a monitoring tool or documentation. Add these parameters to the address of the Hyperglass page:
+
+| Parameter        | Value                                                                                                                 |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `location`       | A location's device ID. Repeat it to select several locations.                                                        |
+| `type`           | A query type's directive ID, or its name as the form shows it, such as `BGP Route`.                                   |
+| `target`         | The query target. For a query type with a list of targets, one of the listed values.                                  |
+| `var.<variable>` | The value of a directive variable, by the variable's ID, such as `var.vrf=default`. Use one of the variable's values. |
+
+```text
+https://lg.example.net/?location=router_one&location=router_two&type=BGP+Route&target=2001:db8::/32
+```
+
+A device ID is made from the device's `name` in `devices.yaml`: characters other than letters, digits, `_`, `-` and spaces are removed, each run of spaces becomes `_`, and the result is lowercased, so `Router One` becomes `router_one`. The `id` of each location is also listed by `/api/devices`.
+
+The link only fills in the form; the query runs when you select **Submit**. A required greeting must still be acknowledged, and a hostname target is still resolved first.
+
+Values that the deployment doesn't offer are left out without a message: an unknown location, a query type that the selected locations don't share, a target that isn't one of the listed values or that contains control characters or line breaks, or an unknown variable or value. The query type is only filled in when at least one location is valid, and the target and variables only when the query type is. When the selected locations have only one query type in common, the form chooses it; a link without `type` then fills in the target and variables for it, and a link with a different `type` doesn't.
+
+With locations from different vendors, the query type can be given by its name or by any selected location's directive ID for it.
+
+Encode the values as in any URL query string: a `+` reads as a space, so encode a literal `+` as `%2B`, and a `%` (such as in an IPv6 zone, `fe80::1%25eth0`) as `%25`. IPv6 addresses and prefixes need no other encoding. A link sets one target.
+
+Once the form is filled in, Hyperglass removes these parameters from the address bar, so the address doesn't keep describing a query you have since changed. Other parameters and the `#` fragment stay.
+
+### Copy a link to a query
+
+After you submit a query, select the link button above the results (**Copy Link**) to copy a link to it. The link has every selected location, the query type, the target and any variables, in the parameters above, added to the current address of the page (its origin and path). Other parameters of your address and the `#` fragment are not included. Behind a reverse proxy, the link is only as good as that address: after a link to a filled-in form has been opened, the address can end without its trailing slash (`/tools/lg` instead of `/tools/lg/`), so the proxy must serve that path too, or redirect it.
+
+The link shares the query, not its result: whoever opens it gets the form filled in and selects **Submit** to run the query again. When the query had a hostname target, the link has the address it was resolved to, as that is what was queried.
+
+If the browser can't copy (for example on a page served over plain HTTP, or when clipboard access is refused), the link appears in a read-only field below the button, selected, so you can copy it yourself.
+
+## Share a result
+
+When the deployment has [sharing](/configuration/config/share) on, each successful result has a share button (**Share Result**) next to the copy and requery buttons. It isn't offered while a result's AS path details are still loading, or for query types the operator keeps out of history and shares.
+
+1. Select the share button.
+2. Under **Keep for**, choose how long the link works.
+3. Select **Create Link**.
+
+The popover shows the link, ready to copy with **Copy Link** (or to copy yourself from its field when the browser can't), and when it expires. Anyone with the link can see the result, including the target you queried. The link is to this result as it is now: the same output whenever it is opened, until it expires.
+
+**Delete Link** removes the link at once. The key that allows it is kept in this browser, with the link, so you can delete it later from the same popover or from "Your shared links" (see below), also after closing the page. Sharing the same result again while it is still cached gives you the same link back, with a new key. That new key replaces the old one: if the result was shared again from another browser on your network, this browser can no longer delete the link, and says so; the link keeps working until it expires.
+
+When you run the query again, the new result can get its own link. Links you made from the earlier results stay in the popover, labelled with the time of their result, so you can still copy or delete them.
+
+### Share a saved query
+
+When the deployment also keeps your recent queries ("Recent queries", under the form), a saved result has the share button too: on each result of an opened saved query, and on the row of a saved query of one location. The server can only share a result it still holds, which is only for a short time after the query ran (two minutes by default). When it no longer holds it, the popover says so and offers **Run again**, which runs the query again for a new result you can share. A saved query whose result has a link is marked **Link shared**.
+
+### Your shared links
+
+The links you create in this browser are listed under **Your shared links**, below the form, with what was shared, when the result was produced and when the link expires. You can copy or delete each one there, from any tab and after reloading the page, whether your recent queries are kept or not. Deleting saved queries doesn't delete their links. **Forget all** removes the list from this browser but not the links: they keep working until they expire, and can no longer be deleted from here. On a deployment set up for shared computers, the links are kept only until you close or reload the page.
+
+## Open a shared result
+
+When the deployment has [sharing](/configuration/config/share) on, a link such as `https://lg.example.net/?share=<id>` shows a copy of a result someone shared, kept on the server: the same output whenever it is opened, until the link expires. The page shows when the result was produced and when the link expires, in your time zone. You can copy the output, but not run it again from there. **Run this query** fills in the form with the shared query, for you to submit; **New query** shows an empty form. A share link that also has form parameters (`location`, `type`, `target`, `var.*`) ignores them.
+
 ## Hostname resolution
 
 When you enter a hostname instead of an address, Hyperglass resolves it through the configured DNS provider. The resolver returns available IPv4 and IPv6 addresses, and you choose which address to query.

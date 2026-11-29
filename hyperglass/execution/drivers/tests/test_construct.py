@@ -6,16 +6,16 @@ import pytest
 
 # Project
 from hyperglass.state import use_state
-from hyperglass.state.hooks import _use_state
+from hyperglass.plugins import InputPluginManager
 from hyperglass.models.api import Query
+from hyperglass.state.hooks import _use_state
 from hyperglass.configuration import init_ui_params
 from hyperglass.models.directive import Directives
-from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Devices
+from hyperglass.plugins._builtin import BGPRoutePluginHuawei
 from hyperglass.exceptions.private import ConfigError, InputValidationError
 from hyperglass.defaults.directives import init_builtin_directives
-from hyperglass.plugins import InputPluginManager
-from hyperglass.plugins._builtin import BGPRoutePluginHuawei
+from hyperglass.models.config.params import Params
+from hyperglass.models.config.devices import Devices
 
 # Local
 from .._construct import Construct

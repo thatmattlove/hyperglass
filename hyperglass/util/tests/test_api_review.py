@@ -1,11 +1,14 @@
 """Regression coverage for query completion and enrichment cache boundaries."""
 
-from importlib import import_module
+# Standard Library
 from types import SimpleNamespace
+from importlib import import_module
 from unittest.mock import AsyncMock
 
+# Third Party
 import pytest
 
+# Project
 from hyperglass.state import use_state
 from hyperglass.settings import Settings
 from hyperglass.models.api import Query
@@ -86,6 +89,7 @@ async def test_query_without_output_raises_a_danger_hyperglass_error(monkeypatch
     The route passed `alert="danger"`, which `HyperglassError` does not accept, so a query
     with no output raised `TypeError` instead.
     """
+    # Project
     from hyperglass.exceptions import HyperglassError
 
     state = use_state()
@@ -98,6 +102,7 @@ async def test_query_without_output_raises_a_danger_hyperglass_error(monkeypatch
                 "name": "test",
                 "address": "192.0.2.1",
                 "platform": "frr",
+                "structured_output": False,
                 "credential": {"username": "test", "password": "test"},
                 "attrs": {"source4": "192.0.2.1", "source6": "2001:db8::1"},
             }

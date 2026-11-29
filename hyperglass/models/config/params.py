@@ -17,7 +17,10 @@ from .web import Web
 from .docs import Docs
 from ..main import HyperglassModel
 from .cache import Cache
+from .quota import QueryLimit
+from .share import Share
 from .logging import Logging
+from .metrics import Metrics
 from .messages import Messages
 from .structured import Structured
 
@@ -84,8 +87,11 @@ class Params(ParamsPublic, HyperglassModel):
 
     # Sub Level Params
     cache: Cache = Field(default_factory=Cache)
+    query_limit: QueryLimit = Field(default_factory=QueryLimit)
+    share: Share = Field(default_factory=Share)
     docs: Docs = Field(default_factory=Docs)
     logging: Logging = Field(default_factory=Logging)
+    metrics: Metrics = Field(default_factory=Metrics)
     messages: Messages = Field(default_factory=Messages)
     structured: Structured = Field(default_factory=Structured)
     web: Web = Field(default_factory=Web)
@@ -161,7 +167,9 @@ class Params(ParamsPublic, HyperglassModel):
 
         return self.export_dict(
             include={
-                "cache": {"show_text", "timeout"},
+                "cache": {"show_text": ..., "timeout": ..., "refresh": {"enable"}},
+                # Whether results show a Share button, and its "keep for" choices (#561).
+                "share": {"enable", "remember_links", "timeout", "timeout_choices"},
                 "developer_mode": ...,
                 "primary_asn": ...,
                 "request_timeout": ...,

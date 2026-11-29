@@ -23,7 +23,9 @@ if t.TYPE_CHECKING:
     from .._output import OutputType
 
 
-def parse_cisco_ios(output: t.Sequence[str], platform: str = "cisco_ios") -> "OutputDataModel":
+def parse_cisco_ios(
+    output: t.Sequence[str], platform: str = "cisco_ios", vrf: str = "default"
+) -> "OutputDataModel":
     """Parse Cisco `show bgp` responses."""
     _log = log.bind(plugin=BGPRoutePluginCiscoIOS.__name__)
 
@@ -36,7 +38,7 @@ def parse_cisco_ios(output: t.Sequence[str], platform: str = "cisco_ios") -> "Ou
         if not routes:
             return None
 
-        return cisco_ios_bgp_table(routes, platform)
+        return cisco_ios_bgp_table(routes, platform, vrf)
 
     except (ValueError, ValidationError) as err:
         _log.critical(err)
@@ -65,5 +67,5 @@ class BGPRoutePluginCiscoIOS(OutputPlugin):
             )
         )
         if should_process:
-            return parse_cisco_ios(output, query.device.platform)
+            return parse_cisco_ios(output, query.device.platform, query.device.vrf or "default")
         return output

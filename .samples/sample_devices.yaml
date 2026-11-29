@@ -1,10 +1,20 @@
+# Hyperglass example devices.yaml. See the devices documentation for every key.
 devices:
+    # Display name of the location. The device id is derived from it unless id
+    # is set.
   - name: Example Device
+    # Address or hostname the server connects to. Needs outbound SSH (TCP port,
+    # default 22) from the server to this address. A hostname must resolve on the
+    # server when the configuration loads.
     address: 127.0.0.1
+    # Login used for every query. Use a read-only account on the device.
     credential:
       username: test
       password: test
+    # Built-in platform name. It selects the driver, the built-in queries and,
+    # where a parser exists, structured output (on by default).
     platform: juniper
+    # Source addresses the built-in ping and traceroute commands use.
     attrs:
       source4: 127.0.0.1
       source6: 2001:db8::1

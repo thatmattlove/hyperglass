@@ -1,6 +1,7 @@
-import { Flex, Stack, Wrap, chakra } from '@chakra-ui/react';
-import { useMemo } from 'react';
+import { Box, Flex, Stack, Wrap, chakra, useFormControlContext } from '@chakra-ui/react';
+import { useId, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
+import { useShallow } from 'zustand/react/shallow';
 import { LocationCard, Select } from '~/components';
 import { isMultiValue, isSingleValue } from '~/components/select';
 import { useConfig } from '~/context';
@@ -54,8 +55,12 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
   } = useFormContext<FormData>();
   const selections = useFormState(s => s.selections);
   const setSelection = useFormState(s => s.setSelection);
-  const { form, filtered } = useFormState(({ form, filtered }) => ({ form, filtered }));
+  const { form, filtered } = useFormState(useShallow(({ form, filtered }) => ({ form, filtered })));
   const options = useMemo(() => buildOptions(devices), [devices]);
+  const groupId = useId();
+  // The form field around the cards: its visible label names their group, and its error
+  // message describes it.
+  const field = useFormControlContext();
 
   const element = useMemo(() => {
     if (locationDisplayMode === 'dropdown') {
@@ -82,18 +87,21 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
    * @param option Full option object.
    */
   function handleCardChange(action: 'add' | 'remove', option: SingleOption) {
-    const exists = selections.queryLocation.map(q => q.value).includes(option.value);
+    // The cards show `form.queryLocation`, so decide from it too.
+    const exists = form.queryLocation.includes(option.value);
     if (action === 'add' && !exists) {
       const toAdd = [...form.queryLocation, option.value];
-      const newSelections = [...selections.queryLocation, option];
+      const newSelections = [
+        ...selections.queryLocation.filter(v => v.value !== option.value),
+        option,
+      ];
       setSelection('queryLocation', newSelections);
       onChange({ field: 'queryLocation', value: toAdd });
     } else if (action === 'remove' && exists) {
-      const index = selections.queryLocation.findIndex(v => v.value === option.value);
-      const toRemove = [...form.queryLocation.filter(v => v !== option.value)];
+      const toRemove = form.queryLocation.filter(v => v !== option.value);
       setSelection(
         'queryLocation',
-        selections.queryLocation.filter((_, i) => i !== index),
+        selections.queryLocation.filter(v => v.value !== option.value),
       );
       onChange({ field: 'queryLocation', value: toRemove });
     }
@@ -116,51 +124,66 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
   };
 
   if (element === 'cards') {
-    return (
-      <>
-        {options.length === 1 ? (
-          <Wrap
-            p={{ lg: 4 }}
-            align="flex-start"
-            shouldWrapChildren
-            spacing={{ base: 4, lg: 8 }}
-            justify={{ base: 'center', lg: 'center' }}
-          >
-            {options[0].options.map(opt => {
-              return (
-                <LocationCard
-                  key={opt.label}
-                  option={opt}
-                  onChange={handleCardChange}
-                  hasError={noOverlap}
-                  defaultChecked={form.queryLocation.includes(opt.value)}
-                />
-              );
-            })}
-          </Wrap>
-        ) : (
-          <>
-            {options.map(group => (
-              <Stack key={group.label} align="center">
-                <chakra.h3 fontSize={{ base: 'sm', md: 'md' }} alignSelf="flex-start" opacity={0.5}>
-                  {group.label}
-                </chakra.h3>
-                {group.options.map(opt => {
-                  return (
-                    <LocationCard
-                      key={opt.label}
-                      option={opt}
-                      onChange={handleCardChange}
-                      hasError={noOverlap}
-                      defaultChecked={form.queryLocation.includes(opt.value)}
-                    />
-                  );
-                })}
-              </Stack>
-            ))}
-          </>
+    const cards = (group: OptionGroup<LocationOption>) =>
+      group.options.map(opt => (
+        <LocationCard
+          key={opt.label}
+          option={opt}
+          onChange={handleCardChange}
+          hasError={noOverlap}
+          isChecked={form.queryLocation.includes(opt.value)}
+        />
+      ));
+    // The cards are checkboxes: group them under the field's label (or `label` outside a
+    // form field), invalid and described by the field's error message while it has one,
+    // and each named location group under its heading.
+    const isInvalid = 'queryLocation' in errors;
+    const groupProps = {
+      role: 'group',
+      'aria-labelledby': field?.labelId,
+      'aria-label': field ? undefined : label,
+      'aria-invalid': isInvalid || undefined,
+      'aria-describedby': isInvalid && field?.isInvalid ? field.feedbackId : undefined,
+    };
+    return options.length === 1 ? (
+      <Wrap
+        p={{ lg: 4 }}
+        align="flex-start"
+        shouldWrapChildren
+        spacing={{ base: 4, lg: 8 }}
+        justify={{ base: 'center', lg: 'center' }}
+        {...groupProps}
+      >
+        {cards(options[0])}
+      </Wrap>
+    ) : (
+      <Box {...groupProps}>
+        {options.map((group, index) =>
+          group.label ? (
+            <Stack
+              key={group.label}
+              align="center"
+              role="group"
+              aria-labelledby={`${groupId}-${index}`}
+            >
+              <chakra.h3
+                id={`${groupId}-${index}`}
+                fontSize={{ base: 'sm', md: 'md' }}
+                alignSelf="flex-start"
+                opacity={0.5}
+              >
+                {group.label}
+              </chakra.h3>
+              {cards(group)}
+            </Stack>
+          ) : (
+            // Locations without a group: no heading, and no group without a name.
+            <Stack key="" align="center">
+              {cards(group)}
+            </Stack>
+          ),
         )}
-      </>
+      </Box>
     );
   }
   if (element === 'select') {

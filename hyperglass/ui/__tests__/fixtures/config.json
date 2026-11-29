@@ -1,10 +1,13 @@
 {
   "cache": {
+    "refresh": {
+      "enable": false
+    },
     "showText": true,
     "timeout": 120
   },
   "content": {
-    "credit": "\nPowered by [**Hyperglass**](https://github.com/hyperglass-community/hyperglass), version 3.0.0rc2. Source code licensed [_BSD 3-Clause Clear_](https://github.com/hyperglass-community/hyperglass/blob/main/LICENSE).\n",
+    "credit": "\nPowered by [**Hyperglass**](https://github.com/hyperglass-community/hyperglass), version 3.0.0rc3. Source code licensed [_BSD 3-Clause Clear_](https://github.com/hyperglass-community/hyperglass/blob/main/LICENSE).\n",
     "greeting": ""
   },
   "developerMode": false,
@@ -24,6 +27,7 @@
               "info": null,
               "name": "BGP Route",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -34,6 +38,7 @@
               "info": null,
               "name": "BGP AS Path",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -44,6 +49,7 @@
               "info": null,
               "name": "BGP Community",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -54,6 +60,7 @@
               "info": null,
               "name": "Ping",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -64,6 +71,7 @@
               "info": null,
               "name": "Traceroute",
               "options": null,
+              "retain": true,
               "variables": []
             }
           ],
@@ -83,6 +91,7 @@
               "info": null,
               "name": "BGP Route",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -93,6 +102,7 @@
               "info": null,
               "name": "BGP AS Path",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -103,6 +113,7 @@
               "info": null,
               "name": "BGP Community",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -113,6 +124,7 @@
               "info": null,
               "name": "Ping",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -123,6 +135,7 @@
               "info": null,
               "name": "Traceroute",
               "options": null,
+              "retain": true,
               "variables": []
             }
           ],
@@ -158,6 +171,7 @@
                   "value": "65000:2"
                 }
               ],
+              "retain": true,
               "variables": []
             },
             {
@@ -168,6 +182,7 @@
               "info": null,
               "name": "BGP AS Path",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -178,6 +193,7 @@
               "info": null,
               "name": "BGP Community",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -188,6 +204,7 @@
               "info": null,
               "name": "BGP Route",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -198,6 +215,7 @@
               "info": null,
               "name": "Ping",
               "options": null,
+              "retain": true,
               "variables": []
             },
             {
@@ -208,6 +226,7 @@
               "info": null,
               "name": "Traceroute",
               "options": null,
+              "retain": true,
               "variables": []
             }
           ],
@@ -231,7 +250,16 @@
     "noOutput": "The query completed, but no matching results were found.",
     "noResponse": "No response.",
     "notFound": "{type} '{name}' not found.",
+    "rateLimited": "Too many requests. Please try again later.",
     "requestTimeout": "Request timed out.",
+    "shareInvalidExpiry": "Choose one of the offered times to keep the shared result.",
+    "shareNotAllowed": "This result can't be shared.",
+    "shareNotFound": "This shared result does not exist or has expired.",
+    "sharePending": "This result is still being completed. Try again in a moment.",
+    "shareResultExpired": "This result is no longer cached. Run the query again to share it.",
+    "shareTooLarge": "This result is too large to share.",
+    "shareUnavailable": "Sharing is unavailable right now. Please try again later.",
+    "shareUnsupported": "This shared result was saved in a format this version can't show.",
     "targetNotAllowed": "{target} is not allowed."
   },
   "orgName": "Example Network",
@@ -304,9 +332,19 @@
   ],
   "primaryAsn": "65000",
   "requestTimeout": 90,
+  "share": {
+    "enable": false,
+    "rememberLinks": true,
+    "timeout": 2592000,
+    "timeoutChoices": [
+      604800,
+      2592000,
+      7776000
+    ]
+  },
   "siteDescription": "Example Network Network Looking Glass",
   "siteTitle": "hyperglass",
-  "version": "3.0.0rc2",
+  "version": "3.0.0rc3",
   "web": {
     "aspathEnrichment": false,
     "credit": {
@@ -326,6 +364,10 @@
       "title": "Welcome"
     },
     "highlight": [],
+    "history": {
+      "enable": true,
+      "limit": 10
+    },
     "links": [
       {
         "order": 0,
@@ -335,6 +377,7 @@
         "url": "https://www.peeringdb.com/asn/65000"
       }
     ],
+    "locale": "en",
     "locationDisplayMode": "auto",
     "logo": {
       "dark": "hyperglass/images/hyperglass-dark.svg",
@@ -364,33 +407,100 @@
       "image": "hyperglass/images/hyperglass-opengraph.jpg"
     },
     "text": {
-      "cacheIcon": "Cached from {time} UTC",
+      "asPathAsn": "AS{asn}",
+      "asPathInternal": "Internal",
+      "asPathTitle": "Path to {target}",
+      "cacheIcon": "Cached from {time}",
       "cachePrefix": "Results cached for ",
       "completeTime": "Completed in {seconds}",
+      "copyLink": "Copy Link",
       "copyOutput": "Copy Output",
+      "firstPage": "First Page",
+      "fitNodes": "Fit Nodes",
       "fqdnError": "Unable to resolve {fqdn}",
       "fqdnErrorButton": "Try Again",
       "fqdnMessage": "Your browser has resolved {fqdn} to",
       "fqdnTooltip": "Use {protocol}",
+      "historyBack": "Back",
+      "historyClearAll": "Clear all",
+      "historyClearCancel": "Cancel",
+      "historyClearConfirm": "Delete all saved queries from this browser?",
+      "historyDelete": "Delete",
+      "historyLocationUnavailable": "No longer available: {locations}",
+      "historyNewTarget": "New target",
+      "historyOpen": "Open",
+      "historyRerun": "Run again",
+      "historySavedAt": "Saved {time}",
+      "historyShareKept": "Deleting saved queries doesn't delete their share links: they stay under {shares} and keep working until they expire.",
+      "historyShared": "Link shared",
+      "historyTitle": "Recent queries",
+      "historyVariableUnavailable": "No longer available: {value}",
       "ipButton": "My IP",
       "ipError": "Unable to determine IP Address",
       "ipLookupConfirm": "Look up my IP",
       "ipLookupNotice": "This sends your IP address to myip.wtf to look it up.",
       "ipSelect": "Select an IP Address",
+      "lastPage": "Last Page",
+      "linkCopied": "Link copied",
+      "nextPage": "Next Page",
+      "noCommonQueryTypes": "{query_location_plural} {locations} have no {query_type_plural} in common.",
       "noCommunities": "No Communities",
       "noIp": "No {protocol} Address",
+      "noValue": "N/A",
+      "pageCount": "Page {page} of {pages}",
+      "pageSize": "Rows per page",
+      "pageSizeOption": "Show {count}",
+      "previousPage": "Previous Page",
+      "queryLink": "Link to this query",
       "queryLocation": "Location",
       "queryTarget": "Target",
       "queryType": "Query Type",
+      "refreshCooldown": "Refresh available in {seconds}s",
       "reloadQuery": "Reload Query",
+      "resetForm": "Reset",
       "rpkiInvalid": "Invalid",
       "rpkiUnknown": "No ROAs Exist",
       "rpkiUnverified": "Not Verified",
       "rpkiValid": "Valid",
+      "shareCreate": "Create Link",
+      "shareDay": "{count} day",
+      "shareDays": "{count} days",
+      "shareDelete": "Delete Link",
+      "shareDeleteRotated": "This link can't be deleted from this browser any more: the result was shared again elsewhere. It works until it expires.",
+      "shareDeleteScope": "You can delete the link from this browser, here or under {shares}, until it expires.",
+      "shareDeleteScopePage": "You can delete the link from this page until you close or reload it.",
+      "shareDeleted": "Link deleted",
+      "shareEarlierLink": "Link to the result from {time}",
+      "shareError": "The shared result could not be loaded. Please try again later.",
+      "shareExpires": "Link expires {time}",
+      "shareHour": "{count} hour",
+      "shareHours": "{count} hours",
+      "shareKeepFor": "Keep for",
+      "shareLink": "Link to this result",
+      "shareLinkExpired": "The link has expired.",
+      "shareLoading": "Loading the shared result...",
+      "shareMinute": "{count} minute",
+      "shareMinutes": "{count} minutes",
+      "shareNewQuery": "New query",
+      "shareNotice": "Anyone with the link can see this result, including the target.",
+      "shareResult": "Share Result",
+      "shareResultTime": "Result from {time}",
+      "shareRunQuery": "Run this query",
+      "shareTitle": "Shared result",
+      "sharesClearAll": "Forget all",
+      "sharesClearCancel": "Cancel",
+      "sharesClearConfirm": "Forget every shared link in this browser? The links keep working until they expire, and can no longer be deleted from here.",
+      "sharesForget": "Forget",
+      "sharesTitle": "Your shared links",
+      "submitQuery": "Submit Query",
       "subtitle": "Network Looking Glass",
       "title": "Hyperglass",
       "titleMode": "logo_only",
-      "viewAsPath": "View AS Path"
+      "viewAsPath": "View AS Path",
+      "weightHighPreferred": "Higher Weight is Preferred",
+      "weightLowPreferred": "Lower Weight is Preferred",
+      "zoomIn": "Zoom In",
+      "zoomOut": "Zoom Out"
     },
     "theme": {
       "colors": {

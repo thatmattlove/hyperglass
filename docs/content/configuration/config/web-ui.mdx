@@ -8,6 +8,7 @@ Hyperglass provides extensive customisation options for the look and feel of the
 | Parameter                   | Type   | Default Value | Description                                                                                                                                |
 | :-------------------------- | :----- | :------------ | :----------------------------------------------------------------------------------------------------------------------------------------- |
 | `web.location_display_mode` | String | auto          | Show the locations field as a `dropdown` or a `gallery`. `auto` uses `gallery` when there are fewer than 5 location groups and every group has fewer than 9 locations, and `dropdown` otherwise. |
+| `web.locale` | String | en | BCP 47 tag of a language, optional script and optional region, such as `fr`, `pt-BR` or `zh-Hant-TW`, for the route table's age column (`2 hours`) and the date and time in its tooltip (`Tue, Nov 24, 2026, 08:00:00 UTC` in English), on screen and when the table is copied. The time is always 24-hour and in UTC. A region without its own translation uses its language's (`de-LU` uses `de`); without one, both the age and the tooltip are English, whatever the browser's language. Other text comes from `web.text`. |
 | `web.custom_javascript`     | String |               | Path to a JavaScript file that is loaded in the page head. The file must exist.                                                            |
 | `web.custom_html`           | String |               | Path to a custom HTML file that is rendered beneath the app. The file must exist.                                                          |
 | `web.my_ip` | String | server | How the My IP button finds the visitor's address. `server` returns the address Hyperglass received the request from, so no third party is contacted. Behind a proxy listed in `web.client_ip.trusted_proxies`, it reads the forwarded client address. Only the address family used for the request is shown, and an address that is not public is not shown. `external` is opt-in: it asks myip.wtf, which can return both IPv4 and IPv6, after showing `web.text.ip_lookup_notice` and waiting for the visitor to confirm. If the myip.wtf lookup for a family fails, the button falls back to the server address for that family. `off` hides the button. |
@@ -34,7 +35,7 @@ Server DNS supports A and AAAA records. Server My IP returns only the address fa
 
 ### Client Address
 
-Hyperglass needs the visitor's address for server My IP, for the per-client lookup limits and for the webhook `source` field. By default it uses the address of the connection and ignores forwarding headers. Behind a reverse proxy, list the proxy in `web.client_ip.trusted_proxies`. Hyperglass then reads the forwarded address from connections that come from those networks.
+Hyperglass needs the visitor's address for server My IP, for the per-client lookup limits, for the [query rate limit](/configuration/config/query-limit), for the [share](/configuration/config/share) quotas and for the webhook `source` field. By default it uses the address of the connection and ignores forwarding headers. Behind a reverse proxy, list the proxy in `web.client_ip.trusted_proxies`. Hyperglass then reads the forwarded address from connections that come from those networks.
 
 | Parameter | Type | Default Value | Description |
 | :-------- | :--- | :------------ | :---------- |
@@ -78,6 +79,10 @@ Replace the example proxy address with the address that actually connects to Hyp
 The normal Hyperglass launcher disables Uvicorn's proxy-header rewriting so the application can verify the socket peer. When running Uvicorn directly, pass `--no-proxy-headers`. Otherwise, upstream rewriting can replace the peer before Hyperglass checks it.
 
 Server DNS uses the DNS-over-HTTPS JSON endpoint in `web.server_lookups.dns.resolver`, by default Cloudflare's public resolver at `https://1.1.1.1/dns-query`. It does not use operating-system DNS, search domains, environment proxies, or redirects. Only public A and AAAA answers are returned. Internal DNS resolution is not supported by this public endpoint. Browser DNS providers keep the server endpoint disabled.
+
+<Callout type="warning">
+    **Do not point `web.server_lookups.dns.resolver` at an internal DNS server.** `/api/dns` is public, so every visitor of the looking glass can ask it about any name, and an internal resolver answers from its internal and split-horizon zones. The server's protection is partial. It refuses names that end in `localhost`, `local`, `internal`, `lan`, `home.arpa` or `onion`, asks only for A and AAAA records, and drops the whole answer when any address in it is not public. It does not stop the following: an internal name, or a CNAME chain the resolver follows, that resolves to public addresses is returned with those addresses; an internal name under any other suffix, such as `corp.example.com`, is looked up; and an internal name that exists but has no record of the requested type answers `NOERROR` where an unknown name answers `NXDOMAIN`, so visitors can tell which internal names exist. Use a public resolver, such as the default, or a dedicated resolver that has no internal zones. Choose a `custom` `web.dns_provider.url` the same way: every visitor's browser asks it directly, without these checks.
+</Callout>
 
 By default, DNS permits 120 requests per client and 600 requests globally per 60-second window, and AS-path enrichment permits 30 requests per client and 120 requests globally per window. A client is one IPv4 address or one IPv6 /64, so a host cannot multiply its quota by rotating addresses within its prefix. Redis shares these limits across workers. Storage failures deny lookups. Both endpoints share eight outbound lookup slots and a five-second lookup deadline by default. AS-path lookups go to the WHOIS server in `structured.ip_enrichment.whois_host` and `whois_port`. The endpoints return HTTP 429 when request limits are reached and HTTP 503 when outbound capacity or required storage is unavailable.
 
@@ -178,6 +183,46 @@ web:
         title: Welcome
         button: Continue
         required: false
+```
+
+### Query history
+
+Each browser keeps the queries it ran successfully and lists them under "Recent queries" on the landing page. A visitor can open a saved query to see its results again, delete it, or delete them all with **Clear all**, which asks for confirmation first. An opened query shows the saved output as it was: nothing is sent to the server or to the device, and the browser's Back button, or the **Back** button above the results, closes it.
+
+From the list or from an opened query, **Run again** fills the form with the saved query and submits it, and **New target** fills in everything but the target and moves the cursor to the target field. Both go through the form as a visitor's own input does: the greeting must be acknowledged when `web.greeting.required` is set, a hostname target is resolved first, and the values are checked against the current configuration. A location, query type, target option or variable value the configuration no longer has is left out. Removed locations are named on the location field (`web.text.history_location_unavailable`), and variable values that are no longer an option on the variable's field (`web.text.history_variable_unavailable`). **Run again** submits only the query as it was saved: when a location, the query type, the target or a variable value was left out or would change, it only fills the form and moves the cursor to the first field that differs, so the visitor decides what to submit. No link runs a query: **Run again** works only from the page itself.
+
+| Parameter            | Type    | Default Value | Description                                                                                            |
+| :------------------- | :------ | :------------ | :----------------------------------------------------------------------------------------------------- |
+| `web.history.enable` | Boolean | `true`        | Keep successful queries in the visitor's browser and list them under "Recent queries".                 |
+| `web.history.limit`  | Integer | `10`          | Number of queries each browser keeps, from 1 to 50. The oldest is removed when a new one is saved.     |
+
+What is stored, and where:
+
+-   For each query: the locations, the query type, the target, the query's variables, the time it was saved, and each location's output, with the output's query ID.
+-   Only results that succeeded are saved. A query that failed on every location is not saved.
+-   Results of a directive with [`retain: false`](/configuration/directives.mdx#keep-results-out-of-history) are not saved.
+-   History is kept in the browser's local storage, under the `hyperglass.history` key. It is never sent to the Hyperglass server and is not shared between browsers or devices.
+-   The "My IP" button makes the visitor's own address the query target, so that address is saved with the query.
+-   When local storage is full, the oldest saved queries are removed until the new one fits. When the browser does not allow local storage (some private browsing modes), history lasts until the page is closed or reloaded.
+-   All tabs of a browser share one history: a query deleted or cleared in one tab is gone from the others too.
+-   Saved queries this version of Hyperglass can't read, such as history saved by another version in another format, are not shown and are deleted from the browser when the page loads.
+-   History saved by hyperglass-ng, under the `hyperglass.queryHistory` key, is not migrated: it is deleted from the browser when the page loads, whether history is on or off.
+
+Visitors delete history with the **Delete** button of a query, with **Clear all**, or by clearing the site's data in their browser.
+
+Share links are not part of the history. With [sharing](/configuration/config/share#sharing-from-the-query-history) on, a saved result can be shared, and the links, with their delete tokens, are kept under `hyperglass.shares` (unless `share.remember_links` is `false`) and listed under "Your shared links" ([details](/configuration/config/share#your-shared-links)), whether history is on or off. Deleting or clearing history leaves them there.
+
+<Callout type="warning">
+On kiosks and shared terminals, where the next person to use the browser would see the previous person's queries and share links, turn off both `web.history.enable` and, with sharing on, [`share.remember_links`](/configuration/config/share). With `web.history.enable: false`, nothing is saved and the history a browser saved before is deleted when it next loads the page. With `share.remember_links: false`, share links and their delete tokens are kept in the page's memory only, and the links a browser saved before are deleted when it next loads the page. Reload the page, or close the tab, between users: the links created on a page stay listed, also after **Reset**, until it is reloaded.
+</Callout>
+
+##### Example
+
+```yaml filename="config.yaml" copy
+web:
+    history:
+        enable: true
+        limit: 20
 ```
 
 ### OpenGraph
@@ -281,6 +326,16 @@ web:
     <br /> If your organization's policy allows, and you don't mind, I request that you keep `credit` enabled. Remember: my goal for this project is get more networks to use looking glasses to make all of our lives easier. Because it's primarily other network operators who will use this tool to begin with, I'd love for any operators that use your looking glass to know where they can get their own.
 </Callout>
 
+### Requery button
+
+Each result has a requery button that runs its query again. With [`cache.refresh.enable`](/configuration/config/caching#forced-refresh) set to `false`, the default, the server answers it from the cache while the result is cached, so the output is the same.
+
+With `cache.refresh.enable: true`, the button sends that one request with `force`, so the query runs on the device again and the result is replaced. Every successful response says when the next forced run is allowed (`refresh_in`), counted from when the response arrived in the browser. A press before then sends no request: `web.text.refresh_cooldown` appears under the result's header, counting down to zero. Screen readers announce the time left once per press, not on every second. The button stays enabled during the cooldown, so it keeps its tooltip and can say why nothing happened.
+
+If a press is answered from the cache because the server's cooldown is still running (another visitor refreshed the same query, or an earlier forced run failed), the countdown appears at once.
+
+A failed response carries no cooldown, so the next press after a failure sends a forced request.
+
 ### Text
 
 Most of the text in the Hyperglass UI can be overridden to suit your needs.
@@ -293,18 +348,22 @@ Most of the text in the Hyperglass UI can be overridden to suit your needs.
 | `web.text.query_location`    | String | Location                              | Text used to label the query location (router) field.                                                                                                                   |
 | `web.text.query_type`        | String | Query Type                            | Text used to label the query type (directive) field.                                                                                                                    |
 | `web.text.query_target`      | String | Target                                | Text used to label the query target field.                                                                                                                              |
+| `web.text.no_common_query_types` | String | \{query_location_plural\} \{locations\} have no \{query_type_plural\} in common. | Error shown on the location field when the selected locations have no query type in common. `{locations}` is their names, separated by commas. `{query_location_plural}` and `{query_type_plural}` are `web.text.query_location` and `web.text.query_type` with an English plural (`s` added, for example); a translation can write its own words instead. |
 | `web.text.fqdn_tooltip`      | String | Use \{protocol\}                      | Tooltip text used when a user hovers over the FQDN tooltip.                                                                                                             |
 | `web.text.fqdn_message`      | String | Your browser has resolved \{fqdn\} to | Text used when prompting a user to select a resolved IPv4 or IPv6 address for an FQDN query. With `web.dns_provider.name: server`, the default becomes `Hyperglass has resolved {fqdn} to`. |
 | `web.text.fqdn_error`        | String | Unable to resolve \{fqdn\}            | Text used when an FQDN is not resolvable.                                                                                                                               |
 | `web.text.fqdn_error_button` | String | Try Again                             | Button text used when an FQDN is not resolvable.                                                                                                                        |
 | `web.text.cache_prefix`      | String | Results cached for                    | Text displayed with the cache timeout countdown.                                                                                                                        |
-| `web.text.cache_icon`        | String | Cached from \{time\} UTC              | Text used when a user hovers over the cache icon, which is displayed when a response was a cached response. `{time}` is replaced with the _original_ query's timestamp. |
+| `web.text.cache_icon`        | String | Cached from \{time\}                  | Text used when a user hovers over the cache icon, which is displayed when a response was a cached response. `{time}` is replaced with the _original_ query's timestamp, shown in the viewer's locale and time zone. |
 | `web.text.complete_time`     | String | Completed in \{seconds\}              | Text used when a user hovers over the success icon for a query result. `{seconds}` will be replaced with 'n seconds' where n is the time a query took to complete.      |
 | `web.text.rpki_invalid`      | String | Invalid                               | Text used in table output when a route's RPKI status is invalid.                                                                                                        |
 | `web.text.rpki_valid`        | String | Valid                                 | Text used in table output when a route's RPKI status is valid.                                                                                                          |
 | `web.text.rpki_unknown`      | String | No ROAs Exist                         | Text used in table output when a route's RPKI status is unknown.                                                                                                        |
 | `web.text.rpki_unverified`   | String | Not Verified                          | Text used in table output when a route's RPKI status is unverified.                                                                                                     |
 | `web.text.no_communities`    | String | No Communities                        | Text used in table output when a route has no communities.                                                                                                              |
+| `web.text.no_value` | String | N/A | Text in a route table cell that has no value. |
+| `web.text.weight_low_preferred` | String | Lower Weight is Preferred | Tooltip of a route's weight when the device prefers the lower weight. |
+| `web.text.weight_high_preferred` | String | Higher Weight is Preferred | Tooltip of a route's weight when the device prefers the higher weight. |
 | `web.text.ip_error`          | String | Unable to determine IP Address        | Error displayed if Hyperglass is unable to determine the user's IP.                                                                                                     |
 | `web.text.no_ip`             | String | No \{protocol\} Address               | Text displayed if the user doesn't have an IP address of \{protocol\} (IPv4 or IPv6).                                                                                   |
 | `web.text.ip_select`         | String | Select an IP Address                  | Text used to label the IP Address selection for the user's IP.                                                                                                          |
@@ -313,7 +372,70 @@ Most of the text in the Hyperglass UI can be overridden to suit your needs.
 | `web.text.ip_lookup_confirm` | String | Look up my IP | Button that confirms the external My IP lookup. |
 | `web.text.copy_output` | String | Copy Output | Tooltip and accessible name of the button that copies a result. |
 | `web.text.reload_query` | String | Reload Query | Tooltip and accessible name of the button that runs a query again. |
+| `web.text.refresh_cooldown` | String | Refresh available in \{seconds\}s | Shown under a result's header when its requery button is pressed before a forced refresh is allowed, counting down to zero, and announced once to screen readers. `{seconds}` is the time left. Used only with `cache.refresh.enable`. |
 | `web.text.view_as_path` | String | View AS Path | Tooltip and accessible name of the button that opens the AS path chart. |
+| `web.text.submit_query` | String | Submit Query | Tooltip and accessible name of the form's submit button. |
+| `web.text.reset_form` | String | Reset | Accessible name of the button that leaves the results for the form. |
+| `web.text.as_path_internal` | String | Internal | Tooltip and accessible name of the AS path marker of a locally originated route (an empty AS path). |
+| `web.text.as_path_asn` | String | AS\{asn\} | Tooltip of an AS in a route's AS path when its organization isn't known. `{asn}` is the AS number. |
+| `web.text.copy_link` | String | Copy Link | Tooltip and accessible name of the button that copies a link to the submitted query. |
+| `web.text.link_copied` | String | Link copied | Confirmation shown and announced after the link is copied. |
+| `web.text.query_link` | String | Link to this query | Label of the read-only field that shows the link when the browser can't copy it. |
+| `web.text.as_path_title` | String | Path to \{target\} | Heading of the AS path chart. `{target}` is replaced with the query target. |
+| `web.text.zoom_in` | String | Zoom In | Accessible name of the AS path chart's zoom in button. |
+| `web.text.zoom_out` | String | Zoom Out | Accessible name of the AS path chart's zoom out button. |
+| `web.text.fit_nodes` | String | Fit Nodes | Accessible name of the AS path chart's button that fits the whole path in view. |
+| `web.text.first_page` | String | First Page | Accessible name of the table button that shows the first page. |
+| `web.text.previous_page` | String | Previous Page | Accessible name of the table button that shows the previous page. |
+| `web.text.next_page` | String | Next Page | Accessible name of the table button that shows the next page. |
+| `web.text.last_page` | String | Last Page | Accessible name of the table button that shows the last page. |
+| `web.text.page_size` | String | Rows per page | Accessible name of the table's page size select. |
+| `web.text.page_size_option` | String | Show \{count\} | Each option of the table's page size select. `{count}` is replaced with the number of rows. |
+| `web.text.page_count` | String | Page \{page\} of \{pages\} | The table's page count. `{page}` is replaced with the current page and `{pages}` with the number of pages. |
+| `web.text.history_title` | String | Recent queries | Heading of the list of saved queries on the landing page. |
+| `web.text.history_open` | String | Open | Tooltip and accessible name of the button that shows a saved query's results. |
+| `web.text.history_delete` | String | Delete | Tooltip and accessible name of the button that deletes a saved query. |
+| `web.text.history_clear_all` | String | Clear all | Button that deletes every saved query, and the button that confirms it. |
+| `web.text.history_clear_confirm` | String | Delete all saved queries from this browser? | Question shown before every saved query is deleted. |
+| `web.text.history_clear_cancel` | String | Cancel | Button that keeps the saved queries. |
+| `web.text.history_back` | String | Back | Button that closes an opened saved query. |
+| `web.text.history_saved_at` | String | Saved \{time\} | When a query was saved. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.history_rerun` | String | Run again | Button that fills the form with a saved query and submits it. |
+| `web.text.history_new_target` | String | New target | Button that fills the form with a saved query, except its target. |
+| `web.text.history_location_unavailable` | String | No longer available: \{locations\} | Shown on the location field when a saved query's locations are no longer configured. `{locations}` is their names. |
+| `web.text.history_variable_unavailable` | String | No longer available: \{value\} | Shown on a variable's field when a saved query's value for it is no longer an option. `{value}` is the saved value. |
+| `web.text.share_title` | String | Shared result | Heading of the [shared result page](/configuration/config/share#the-shared-result-page). |
+| `web.text.share_loading` | String | Loading the shared result... | Shown while a shared result loads. |
+| `web.text.share_error` | String | The shared result could not be loaded. Please try again later. | Shown when a shared result can't be loaded, other than not found (`messages.share_not_found`), an unsupported snapshot (`messages.share_unsupported`) or a rate limit (`messages.rate_limited`). |
+| `web.text.share_result_time` | String | Result from \{time\} | When the shared result was produced. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.share_expires` | String | Link expires \{time\} | When the share link stops working. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.share_run_query` | String | Run this query | Button that fills the form with the shared query, for the visitor to submit. |
+| `web.text.share_new_query` | String | New query | Button that leaves the shared result for an empty form. |
+| `web.text.share_result` | String | Share Result | Tooltip and accessible name of a result's [Share button](/configuration/config/share#the-share-button), and heading of its popover. |
+| `web.text.share_keep_for` | String | Keep for | Label of the choice of how long the link is kept (`share.timeout_choices`, `share.timeout` selected). |
+| `web.text.share_create` | String | Create Link | Button that creates the link. |
+| `web.text.share_link` | String | Link to this result | Label of the read-only field that shows the link. |
+| `web.text.share_notice` | String | Anyone with the link can see this result, including the target. | Shown under a created link. |
+| `web.text.share_delete` | String | Delete Link | Button that deletes the link. |
+| `web.text.share_deleted` | String | Link deleted | Shown and announced once the link is deleted. |
+| `web.text.share_earlier_link` | String | Link to the result from \{time\} | Label of a link created for an earlier result of the same query, before it ran again. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.share_delete_scope` | String | You can delete the link from this browser, here or under \{shares\}, until it expires. | Shown under the links this browser can delete. `{shares}` is `web.text.shares_title`. |
+| `web.text.share_delete_rotated` | String | This link can't be deleted from this browser any more: the result was shared again elsewhere. It works until it expires. | Shown in place of **Delete Link** when the link still exists but its token was replaced by sharing the result again elsewhere. |
+| `web.text.share_link_expired` | String | The link has expired. | Announced when a link expires while the popover is open. |
+| `web.text.share_minute` | String | \{count\} minute | A time to keep the link of exactly one minute. |
+| `web.text.share_minutes` | String | \{count\} minutes | A time to keep the link in minutes, when it isn't a whole number of hours. `{count}` has decimals when it isn't whole. |
+| `web.text.share_hour` | String | \{count\} hour | A time to keep the link of exactly one hour. |
+| `web.text.share_hours` | String | \{count\} hours | A time to keep the link in hours, when it is a whole number of hours but not of days. |
+| `web.text.share_day` | String | \{count\} day | A time to keep the link of exactly one day. |
+| `web.text.share_days` | String | \{count\} days | A time to keep the link in days, when it is a whole number of days. |
+| `web.text.shares_title` | String | Your shared links | Heading of the list of [share links created in this browser](/configuration/config/share#your-shared-links). |
+| `web.text.shares_forget` | String | Forget | Button that removes a link this browser can no longer delete from the list. |
+| `web.text.shares_clear_all` | String | Forget all | Button that removes every link from the list, and the button that confirms it. |
+| `web.text.shares_clear_confirm` | String | Forget every shared link in this browser? The links keep working until they expire, and can no longer be deleted from here. | Question shown before every link is removed from the list. |
+| `web.text.shares_clear_cancel` | String | Cancel | Button that keeps the links. |
+| `web.text.share_delete_scope_page` | String | You can delete the link from this page until you close or reload it. | Shown in place of `share_delete_scope` with [`share.remember_links: false`](/configuration/config/share), when links are kept in the page's memory only. |
+| `web.text.history_shared` | String | Link shared | Shown on a saved query whose result has a share link that hasn't expired. |
+| `web.text.history_share_kept` | String | Deleting saved queries doesn't delete their share links: they stay under \{shares\} and keep working until they expire. | Shown before every saved query is deleted, when any of them has a share link. `{shares}` is `web.text.shares_title`. |
 
 #### Title Mode
 

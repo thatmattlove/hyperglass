@@ -1,7 +1,7 @@
 """Coerce a MikroTik route table in text format to a standard BGP Table structure."""
 
 # Standard Library
-from typing import TYPE_CHECKING, Sequence, Union, List
+from typing import TYPE_CHECKING, List, Union, Sequence
 
 # Third Party
 from pydantic import PrivateAttr, ValidationError
@@ -15,8 +15,11 @@ from hyperglass.models.parsing.mikrotik import MikrotikBGPTable
 from .._output import OutputPlugin
 
 if TYPE_CHECKING:
+    # Project
     from hyperglass.models.data import OutputDataModel
     from hyperglass.models.api.query import Query
+
+    # Local
     from .._output import OutputType
 
 
@@ -27,7 +30,7 @@ def _normalize_output(output: Union[str, Sequence[str]]) -> List[str]:
     return list(output)
 
 
-def parse_mikrotik(output: Union[str, Sequence[str]]) -> "OutputDataModel":
+def parse_mikrotik(output: Union[str, Sequence[str]], vrf: str = "default") -> "OutputDataModel":
     """Parse a MikroTik BGP text response."""
     result = None
     out_list = _normalize_output(output)
@@ -39,7 +42,7 @@ def parse_mikrotik(output: Union[str, Sequence[str]]) -> "OutputDataModel":
     try:
         # Pass the entire combined output to the parser at once
         validated = MikrotikBGPTable.parse_text(combined_output)
-        result = validated.bgp_table()
+        result = validated.bgp_table(vrf)
         _log.debug(f"Successfully parsed {len(validated.routes)} routes")
 
     except ValidationError as err:
@@ -83,4 +86,4 @@ class BGPSTRRoutePluginMikrotik(OutputPlugin):
             )
             return output
 
-        return parse_mikrotik(output)
+        return parse_mikrotik(output, query.device.vrf or "default")

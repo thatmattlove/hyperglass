@@ -27,6 +27,7 @@ Each directive has the following options:
 | `multiple`           | Boolean         | `false`       | Command supports receiving multiple values. For example, Cisco IOS's `show ip bgp community` accepts multiple communities as arguments.                                    |
 | `multiple_separator` | String          | `" "`         | String by which multiple values are separated. For example, a list of values `[65001, 65002, 65003]` would be rendered as `65001 65002 65003` for when the command is run. |
 | `variables`          | Mapping         |               | Mapping/dict of [optional variables](#variables), each with a fixed list of allowed values.                                                                                |
+| `retain`             | Boolean         | `true`        | Let browsers keep this directive's results in [query history](/configuration/config/web-ui.mdx#query-history), and visitors copy them into [share snapshots](/configuration/config/share). Set `false` to [keep them out](#keep-results-out-of-history). |
 
 ## Rules
 
@@ -59,6 +60,10 @@ Templates support literal command words, quoted arguments, pipelines and redirec
 | `allow_unspecified` | Boolean | `false`       | Allow unspecified targets (`0.0.0.0` `::`). A default route query such as `0.0.0.0/0` is not unspecified and passes. |
 | `allow_loopback`    | Boolean | `false`       | Allow [loopback](https://www.rfc-editor.org/rfc/rfc1700.html) targets (`127.0.0.0/8` `::1`). |
 | `allow_link_local`  | Boolean | `false`       | Allow link-local targets: IPv4 `169.254.0.0/16` and IPv6 `fe80::/10`. A prefix such as `fe80::/64` is link-local; `::/0` is not. An IPv6 zone, such as `fe80::1%eth0`, lets the visitor choose the router interface for the query. Zones are refused unless this option is set, and then only on a link-local host address: never on prefixes (`fe80::%eth0/64`) or other addresses (`2001:db8::1%eth0`). |
+
+The `allow_*` options apply only through the IP rule that contains the target and accepts it. In a directive with IP rules, an IP address or prefix accepted by a pattern rule or a rule without validation, wherever that rule is in the list, is checked as if by an IP rule with every option off: zoned, loopback, unspecified, link-local and reserved targets are refused. To accept one of these, add an IP rule that contains it, with the matching option, before the other rule. A directive without IP rules does not check address classes.
+
+Put IP rules first to get the class policy. When a pattern rule or a rule without validation comes before the IP rules, the check is best-effort: it applies only to values that parse as an IP address or prefix, so values such as `localhost`, `127.1`, `0x7f.0.0.1`, `2130706433`, `010.0.0.1` or `8.8.8.8 ::1` still pass, and some devices read them as addresses the policy would refuse.
 
 #### Examples
 
@@ -250,3 +255,28 @@ show-bgp-summary:
 With no selection, the command is `show bgp summary`. With both selected, the command is `show bgp summary instance inet group party_x`. The API accepts the selection as `queryVariables`, for example `{"queryVariables": {"group": "party_x"}}`.
 
 Set `required: true` to reject queries without a selection. Hyperglass rejects unknown variable keys and values outside `items`. Variable selections form part of the query cache key, so different selections do not share cached results.
+
+## Keep results out of history
+
+By default, each browser keeps the results of its successful queries in its [query history](/configuration/config/web-ui.mdx#query-history). Set `retain: false` on a directive whose output should not be kept in the browser, for example because it is sensitive or large:
+
+```yaml filename="directives.yaml" copy {12}
+neighbor-entry:
+    name: Neighbor Entry
+    rules:
+        - condition: 0.0.0.0/0
+          ge: 32
+          command: show ip arp {target}
+        - condition: ::/0
+          ge: 128
+          command: show ipv6 neighbors {target}
+    field:
+        description: IP address
+    retain: false
+```
+
+-   Results of the directive are shown as usual, but are not saved to the history. Nothing in the UI mentions it: no hint, icon or disabled button.
+-   A query of several locations runs each location's own directive of the same name, as a query type with built-in directives of different vendors does. Only the locations whose directive retains its results are saved; when none does, the query is not saved at all.
+-   Results saved before the directive was set to `retain: false` are deleted from each browser's history when the browser next shows the query form. A query left without results is removed.
+-   With [share snapshots](/configuration/config/share) enabled, the directive's results can't be shared (HTTP 403), and snapshots made before it was set to `retain: false` are no longer served (HTTP 404). They are kept until they expire, so setting `retain: true` again serves them; delete them with `hyperglass share delete` or `hyperglass share clear`.
+-   Built-in directives always retain their results. To keep a built-in query type out of history, [disable that built-in](/configuration/devices.mdx#examples) on the device and add a directive of your own with `retain: false`.

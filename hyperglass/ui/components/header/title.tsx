@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { isSafari } from 'react-device-detect';
 import { Case, Switch } from 'react-if';
 import { useConfig } from '~/context';
-import { useFormInteractive, useFormState, useMobile } from '~/hooks';
+import { useFormInteractive, useFormState, useHistoryView, useMobile } from '~/hooks';
 import { Logo } from './logo';
 import { SubtitleOnly } from './subtitle-only';
 import { TitleOnly } from './title-only';
@@ -144,8 +144,18 @@ export const Title = (props: FlexProps): JSX.Element => {
         variant="link"
         flexWrap="wrap"
         flexDir="column"
-        onClick={async () => await reset()}
-        _focus={{ boxShadow: 'none' }}
+        onClick={async () => {
+          // Return to the form from an opened history entry, too. Through the browser
+          // history entry `Layout` added for it, as the reset button does for results.
+          if (useHistoryView.getState().openId !== null) {
+            if (window.history.state?.ultraglass === 'history') {
+              window.history.back();
+            } else {
+              useHistoryView.getState().close();
+            }
+          }
+          await reset();
+        }}
         _hover={{ textDecoration: 'none' }}
       >
         <Switch>

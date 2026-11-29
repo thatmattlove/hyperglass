@@ -3,9 +3,9 @@
 # Standard Library
 import re
 import typing as t
+from ipaddress import ip_network
 from contextlib import contextmanager
 from contextvars import ContextVar
-from ipaddress import ip_network
 
 # Third Party
 from pydantic import ValidationInfo, field_validator, model_validator
@@ -113,18 +113,22 @@ class BGPRoute(HyperglassModel):
 
         return [c for c in value if func(c)]
 
-    @field_validator("source_as")
-    def validate_source_as(cls, value: int, info: ValidationInfo) -> int:
+    @field_validator("source_as", mode="before")
+    def validate_source_as(cls, value: t.Optional[int], info: ValidationInfo) -> int:
         """Use the origin AS: the last ASN in the AS path.
 
         This is the same origin that RPKI validation checks (`_rpki_target`), so
         "Origin" means the same thing on every platform. A route with an empty AS
         path was originated inside this network: keep a local ASN the parser
         supplied (for example, the router's own AS), otherwise use `primary_asn`.
+        A parser passes `None` when the device output holds no AS path at all;
+        the origin is then unknown and is reported as 0.
         """
         as_path = info.data.get("as_path") or []
         if as_path:
             return as_path[-1]
+        if value is None:
+            return 0
         if value:
             return value
         return int(use_state("params").primary_asn)
@@ -217,6 +221,7 @@ class BGPRouteTable(HyperglassModel):
 
     async def enrich_with_ip_enrichment(self):
         """Enrich BGP routes with next-hop information from IP enrichment."""
+        # Project
         from hyperglass.external.ip_enrichment import network_info
 
         # Extract unique next-hop IPs that need enrichment
@@ -249,8 +254,9 @@ class BGPRouteTable(HyperglassModel):
 
     async def enrich_as_path_organizations(self):
         """Enrich AS path ASNs with organization names using bulk lookup."""
-        from hyperglass.external.ip_enrichment import lookup_asns_bulk
+        # Project
         from hyperglass.log import log
+        from hyperglass.external.ip_enrichment import lookup_asns_bulk
 
         _log = log.bind(source="bgp_asn_enrichment")
 

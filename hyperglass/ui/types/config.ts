@@ -15,6 +15,15 @@ interface _Messages {
   connection_error: string;
   authentication_error: string;
   no_output: string;
+  rate_limited: string;
+  share_result_expired: string;
+  share_pending: string;
+  share_not_allowed: string;
+  share_too_large: string;
+  share_unavailable: string;
+  share_not_found: string;
+  share_invalid_expiry: string;
+  share_unsupported: string;
 }
 
 interface _ThemeConfig {
@@ -30,6 +39,7 @@ interface _Text {
   query_location: string;
   query_type: string;
   query_target: string;
+  no_common_query_types: string;
   fqdn_tooltip: string;
   fqdn_message: string;
   fqdn_error: string;
@@ -42,6 +52,9 @@ interface _Text {
   rpki_unknown: string;
   rpki_unverified: string;
   no_communities: string;
+  no_value: string;
+  weight_low_preferred: string;
+  weight_high_preferred: string;
   ip_error: string;
   no_ip: string;
   ip_select: string;
@@ -50,7 +63,75 @@ interface _Text {
   ip_lookup_confirm: string;
   copy_output: string;
   reload_query: string;
+  submit_query: string;
+  reset_form: string;
+  refresh_cooldown: string;
   view_as_path: string;
+  as_path_internal: string;
+  as_path_asn: string;
+  copy_link: string;
+  link_copied: string;
+  query_link: string;
+  as_path_title: string;
+  zoom_in: string;
+  zoom_out: string;
+  fit_nodes: string;
+  first_page: string;
+  previous_page: string;
+  next_page: string;
+  last_page: string;
+  page_size: string;
+  page_size_option: string;
+  page_count: string;
+  history_title: string;
+  history_open: string;
+  history_delete: string;
+  history_clear_all: string;
+  history_clear_confirm: string;
+  history_clear_cancel: string;
+  history_back: string;
+  history_saved_at: string;
+  history_rerun: string;
+  history_new_target: string;
+  history_location_unavailable: string;
+  history_variable_unavailable: string;
+  share_title: string;
+  share_loading: string;
+  share_error: string;
+  share_result_time: string;
+  share_expires: string;
+  share_run_query: string;
+  share_new_query: string;
+  share_result: string;
+  share_keep_for: string;
+  share_create: string;
+  share_link: string;
+  share_notice: string;
+  share_delete: string;
+  share_deleted: string;
+  share_earlier_link: string;
+  share_delete_scope: string;
+  share_delete_rotated: string;
+  share_link_expired: string;
+  share_minute: string;
+  share_minutes: string;
+  share_hour: string;
+  share_hours: string;
+  share_day: string;
+  share_days: string;
+  history_shared: string;
+  history_share_kept: string;
+  shares_title: string;
+  shares_forget: string;
+  shares_clear_all: string;
+  shares_clear_confirm: string;
+  shares_clear_cancel: string;
+  share_delete_scope_page: string;
+}
+
+interface _History {
+  enable: boolean;
+  limit: number;
 }
 
 interface _Greeting {
@@ -101,10 +182,13 @@ interface _Web {
   logo: _Logo;
   text: _Text;
   theme: _ThemeConfig;
+  history: _History;
   location_display_mode: 'auto' | 'gallery' | 'dropdown' | string;
   my_ip: 'external' | 'server' | 'off';
   aspath_enrichment: boolean;
   highlight: _Highlight[];
+  /** BCP 47 language tag for the route table's dates and times. */
+  locale: string;
 }
 
 type _DirectiveBase = {
@@ -115,6 +199,8 @@ type _DirectiveBase = {
   groups: string[];
   info: string | null;
   variables?: _DirectiveVariable[];
+  /** Whether results of this directive may be kept: in query history and share links. */
+  retain: boolean;
 };
 
 type _DirectiveOption = {
@@ -150,9 +236,14 @@ interface _Content {
   greeting: string;
 }
 
+interface _CacheRefresh {
+  enable: boolean;
+}
+
 interface _Cache {
   show_text: boolean;
   timeout: number;
+  refresh: _CacheRefresh;
 }
 
 type _Config = _ConfigDeep & _ConfigShallow;
@@ -162,8 +253,16 @@ interface _DeviceGroup {
   locations: _Device[];
 }
 
+interface _Share {
+  enable: boolean;
+  remember_links: boolean;
+  timeout: number;
+  timeout_choices: number[];
+}
+
 interface _ConfigDeep {
   cache: _Cache;
+  share: _Share;
   web: _Web;
   messages: _Messages;
   devices: _DeviceGroup[];

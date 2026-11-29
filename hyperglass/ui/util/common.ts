@@ -1,3 +1,5 @@
+import format from 'string-format';
+
 export function all<I extends unknown>(...iter: I[]): boolean {
   for (const i of iter) {
     if (!i) {
@@ -29,31 +31,33 @@ export function entries<O, K extends keyof O = keyof O>(obj: O): [K, O[K]][] {
 }
 
 /**
- * Fetch Wrapper that incorporates a timeout via a passed AbortController instance.
+ * `fetch` that aborts the request if it has not answered within `timeout` milliseconds.
  *
- * Adapted from: https://lowmess.com/blog/fetch-with-timeout
+ * Each call uses its own `AbortController`, and the timer is cleared once `fetch` settles, so
+ * a timeout never reaches a later request. If `options.signal` is given, aborting it also
+ * aborts the request; the timeout does not abort the caller's signal.
  */
 export async function fetchWithTimeout(
   uri: string,
   // biome-ignore lint/style/useDefaultParameterLast: goal is to match the fetch API as closely as possible.
   options: RequestInit = {},
   timeout: number,
-  controller: AbortController,
 ): Promise<Response> {
-  /**
-   * Lets set up our `AbortController`, and create a request options object that includes the
-   * controller's `signal` to pass to `fetch`.
-   */
-  const { signal = controller.signal, ...allOptions } = options;
-  const config = { ...allOptions, signal };
-  /**
-   * Set a timeout limit for the request using `setTimeout`. If the body of this timeout is
-   * reached before the request is completed, it will be cancelled.
-   */
-  setTimeout(() => {
-    controller.abort();
-  }, timeout);
-  return await fetch(uri, config);
+  const { signal: callerSignal, ...init } = options;
+  const controller = new AbortController();
+  const abort = (): void => controller.abort();
+  if (callerSignal?.aborted) {
+    abort();
+  } else {
+    callerSignal?.addEventListener('abort', abort, { once: true });
+  }
+  const timer = setTimeout(abort, timeout);
+  try {
+    return await fetch(uri, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener('abort', abort);
+  }
 }
 
 export function dedupObjectArray<E extends Record<string, unknown>, P extends keyof E = keyof E>(
@@ -73,56 +77,6 @@ export function dedupObjectArray<E extends Record<string, unknown>, P extends ke
     }
     return acc;
   }, []);
-}
-
-interface AndJoinOptions {
-  /**
-   * Separator for last item.
-   *
-   * @default '&'
-   */
-  separator?: string;
-
-  /**
-   * Use the oxford comma.
-   *
-   * @default true
-   */
-  oxfordComma?: boolean;
-
-  /**
-   * Wrap each item in a character.
-   *
-   * @default ''
-   */
-  wrap?: string;
-}
-
-/**
- * Create a natural list of values from an array of strings
- * @param values
- * @param options
- * @returns
- */
-export function andJoin(values: string[], options?: AndJoinOptions): string {
-  let mergedOptions = { separator: '&', oxfordComma: true, wrap: '' } as Required<AndJoinOptions>;
-  if (typeof options === 'object' && options !== null) {
-    mergedOptions = { ...mergedOptions, ...options };
-  }
-  const { separator, oxfordComma, wrap } = mergedOptions;
-  const parts = values.filter(v => typeof v === 'string');
-  const lastElement = parts.pop();
-  if (typeof lastElement === 'undefined') {
-    return '';
-  }
-  const last = [wrap, lastElement, wrap].join('');
-  if (parts.length > 0) {
-    const main = parts.map(p => [wrap, p, wrap].join('')).join(', ');
-    const comma = oxfordComma && parts.length >= 2 ? ',' : '';
-    const result = `${main}${comma} ${separator} ${last}`;
-    return result.trim();
-  }
-  return last;
 }
 
 /**
@@ -146,4 +100,30 @@ export function isFQDN(value: string | string[]): value is string {
     return isFQDN(value[0]);
   }
   return typeof value === 'string' && pattern.test(value);
+}
+
+/**
+ * A random 128-bit ID as 32 hexadecimal characters. `crypto.randomUUID` is only
+ * available on HTTPS pages, and a looking glass may be served over plain HTTP;
+ * `crypto.getRandomValues` is available on both.
+ */
+export function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Fill the `{name}` placeholders of a configured text template with `values`.
+ *
+ * The template comes from the configuration, so a malformed one (such as `{}` next to
+ * a named placeholder, or an unknown `!transformer`) makes `string-format` throw. The
+ * template is then returned as written, so a typo shows up as text instead of breaking
+ * the component or state update that formats it.
+ */
+export function formatText(template: string, values: Record<string, unknown>): string {
+  try {
+    return format(template, values);
+  } catch {
+    return template;
+  }
 }

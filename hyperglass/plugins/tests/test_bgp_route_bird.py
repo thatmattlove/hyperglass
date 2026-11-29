@@ -1,8 +1,9 @@
 """BIRD BGP route parsing tests, using text captured from the lab BIRD router."""
 
 # Standard Library
-from pathlib import Path
+import typing as t
 from types import SimpleNamespace
+from pathlib import Path
 
 # Third Party
 import pytest
@@ -17,7 +18,7 @@ from .._builtin.bgp_route_bird import BGPRoutePluginBird
 FIXTURES = Path(__file__).parent / "fixtures" / "bird-live"
 
 
-def _process(name: str):
+def _process(name: str, vrf: t.Optional[str] = None):
     device = MockDevice(
         name="lab-bird",
         address="127.0.0.1",
@@ -27,6 +28,10 @@ def _process(name: str):
         structured_output=True,
         attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
     )
+    if vrf is not None:
+        # The BIRD built-ins have no VRF form, so config keeps them off a device with a
+        # VRF. Set it after validation to check the plugin still passes it through.
+        device = device.model_copy(update={"vrf": vrf})
     query = type("Query", (), {"device": device})
     return BGPRoutePluginBird().process(output=((FIXTURES / name).read_text(),), query=query)
 
@@ -44,6 +49,13 @@ def test_bird_route(name, prefix, count):
     assert sum(route.active for route in result.routes) == 1
     assert all(route.as_path[0] == 65000 and route.next_hop for route in result.routes)
     assert result.routes[0].communities
+
+
+@pytest.mark.parametrize("name", ("route4.txt", "route6.txt"))
+@pytest.mark.parametrize("vrf,label", ((None, "default"), ("LAB", "LAB")))
+def test_bird_route_vrf_label(name, vrf, label):
+    # The table is labelled with the device VRF, like the other parsers (#637).
+    assert _process(name, vrf).vrf == label
 
 
 @pytest.mark.parametrize("name", ("aspath4.txt", "community4.txt"))
@@ -75,7 +87,10 @@ def test_bird_empty_result():
 )
 def test_bird_text_empty_reply_is_not_a_banner(kind, text):
     device = MockDevice(
-        name="bird", address="192.0.2.1", platform="bird", structured_output=False,
+        name="bird",
+        address="192.0.2.1",
+        platform="bird",
+        structured_output=False,
         credential={"username": "lg", "password": ""},
         attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
     )
@@ -87,7 +102,9 @@ def test_bird_text_empty_reply_is_not_a_banner(kind, text):
 @pytest.mark.parametrize("name", ["route4.txt", "route6.txt", "aspath4.txt", "community4.txt"])
 def test_bird_text_routes_are_preserved(name):
     device = SimpleNamespace(
-        platform="bird", structured_output=False, has_directives=lambda *args: True,
+        platform="bird",
+        structured_output=False,
+        has_directives=lambda *args: True,
     )
     output = ((FIXTURES / name).read_text(),)
     result = BGPRoutePluginBird().process(output=output, query=SimpleNamespace(device=device))
@@ -96,7 +113,9 @@ def test_bird_text_routes_are_preserved(name):
 
 def test_bird_unrecognized_text_is_not_discarded():
     device = SimpleNamespace(
-        platform="bird", structured_output=False, has_directives=lambda *args: True,
+        platform="bird",
+        structured_output=False,
+        has_directives=lambda *args: True,
     )
     output = ("BIRD 2.0.7 ready.\nAccess denied",)
     result = BGPRoutePluginBird().process(output=output, query=SimpleNamespace(device=device))

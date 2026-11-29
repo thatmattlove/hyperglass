@@ -1,12 +1,9 @@
 """Constant definitions used throughout the application."""
 
-# Standard Library
-from datetime import datetime
-
 __name__ = "hyperglass"
-__version__ = "3.0.0rc2"
-__author__ = "Matt Love"
-__copyright__ = f"Copyright {datetime.now().year} Matthew Love"
+__version__ = "3.0.0rc3"
+__author__ = "Matt Love and the Hyperglass contributors"
+__copyright__ = "Copyright 2024 Matthew Love, 2024-2026 The Hyperglass contributors"
 __license__ = "BSD 3-Clause Clear License"
 
 # Compatibility metadata retained for existing API consumers.
@@ -25,12 +22,35 @@ TARGET_JUNIPER_ASPATH = ("juniper", "juniper_junos")
 
 # Additional parsers become supported with their directives and tests.
 SUPPORTED_STRUCTURED_OUTPUT = (
-    "frr", "juniper", "arista_eos",
-    "juniper_junos", "huawei", "huawei_vrpv8", "mikrotik_routeros", "mikrotik_switchos",
-    "cisco_ios", "cisco_xr", "cisco_nxos", "bird", "openbgpd", "vyos",
-    "arrcus_arcos", "aruba_aoscx", "cumulus_linux", "dell_force10", "dell_os10",
-    "extreme_exos", "fortinet", "hp_comware", "ipinfusion_ocnos", "paloalto_panos", "sonic",
-    "nokia_sros", "vyos_1_3", "tnsr", "extreme_vsp",
+    "frr",
+    "juniper",
+    "arista_eos",
+    "juniper_junos",
+    "huawei",
+    "huawei_vrpv8",
+    "mikrotik_routeros",
+    "mikrotik_switchos",
+    "cisco_ios",
+    "cisco_xr",
+    "cisco_nxos",
+    "bird",
+    "openbgpd",
+    "vyos",
+    "arrcus_arcos",
+    "aruba_aoscx",
+    "cumulus_linux",
+    "dell_force10",
+    "dell_os10",
+    "extreme_exos",
+    "fortinet",
+    "hp_comware",
+    "ipinfusion_ocnos",
+    "paloalto_panos",
+    "sonic",
+    "nokia_sros",
+    "vyos_1_3",
+    "tnsr",
+    "extreme_vsp",
 )
 
 CONFIG_EXTENSIONS = ("py", "yaml", "yml", "json", "toml")

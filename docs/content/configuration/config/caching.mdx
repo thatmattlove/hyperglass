@@ -6,6 +6,8 @@ Hyperglass caches query responses in Redis, so a repeated query does not reach t
 | :---------------- | :------ | :------------ | :------------------------------------------------------------------------------ |
 | `cache.timeout`   | Number  | 120           | Number of seconds for which to cache device responses. Each cache hit restarts the timeout, so a query repeated within the timeout keeps its cached response. The UI countdown for cached results uses the same value. |
 | `cache.show_text` | Boolean | `true`        | If `true`, the UI shows a cache icon and countdown on cached results. |
+| `cache.refresh.enable` | Boolean | `false` | If `true`, a query sent with `force` can run a cached query on the device again. See [Forced refresh](#forced-refresh). |
+| `cache.refresh.min_interval` | Number | 30 | Minimum seconds between runs of one query through `force`. Must be greater than 0 and less than `cache.timeout` when `cache.refresh.enable` is `true`. |
 
 ### Example with Defaults
 
@@ -13,4 +15,32 @@ Hyperglass caches query responses in Redis, so a repeated query does not reach t
 cache:
     timeout: 120
     show_text: true
+    refresh:
+        enable: false
+        min_interval: 30
 ```
+
+### Forced refresh
+
+With `cache.refresh.enable: true`, a query sent to `POST /api/query` with `"force": true` skips its cached result, runs on the device again and replaces the cache entry. `force` is not part of the cache key, so the forced query and the same query without it share one entry. With `cache.refresh.enable: false`, the default, `force` is ignored. It must be a boolean either way: a value that cannot be read as one, including `null`, is rejected with HTTP 400.
+
+`force` needs no authentication, so the server bounds forced runs for each query (location, query type, target and variables), whoever sends them:
+
+- If the query ran less than `cache.refresh.min_interval` seconds ago, forced or not, the server answers from the cache.
+- At most one forced run of a query starts per `cache.refresh.min_interval`, across all workers. A forced query that arrives while another forced request is in progress is answered from the cache. This bounds when runs start, not how long a device session stays open: a Netmiko (SSH or telnet) session runs in a thread that the request timeout cannot stop, so a device that hangs can still hold the session of one forced run when the next one starts. Queries that miss the cache behave the same way. This also relies on Redis keeping the run's lease key: if Redis evicts it under `maxmemory` pressure, a second forced run can start. The lease has an expiry, so `volatile-*` policies can evict it too; give Redis enough memory, or use `noeviction`, if that matters. If a worker dies during a forced run, it writes no cooldown, and its lease expires after `request_timeout` plus 5 seconds. When that is shorter than `min_interval` (for example `request_timeout: 10` with `min_interval: 30`), the next forced run can start sooner than `min_interval`. With the defaults it can't.
+- After a forced run ends, whether it succeeded or failed, the next forced run of that query waits `cache.refresh.min_interval` seconds. Errors are not cached, so this also keeps a failing device from being queried again at once.
+- A failed forced run returns the device's error, like any failed query, and keeps the previous cached result for the next request.
+
+A forced run of a query starts on the device at most once per `cache.refresh.min_interval`, plus the time the request takes. A query with no cached result runs as usual, with or without `force`.
+
+If a worker stops in the middle of a forced run, its lease blocks forced runs of that query until the lease expires, `request_timeout` plus 5 seconds after the run started. Meanwhile `refresh_in` reports `min_interval`, and forced queries are answered from the cache.
+
+Enabling forced refresh raises how often anyone can make a device run a given query: without it, a cached query runs at most once per `cache.timeout`; with it, once per `cache.refresh.min_interval` (four times as often with the defaults). For a query type whose target is free text, a visitor can already reach the device at any rate by changing the target. For query types with a fixed list of targets, or no target, forced refresh is what raises the rate. Choose `min_interval` with that in mind.
+
+Every successful `/api/query` response includes `refresh_in`: the number of seconds until a forced query for the same result would run. `0` means now, and `null` means forced refresh is disabled. While another request's forced run is in progress, it is `min_interval`; a forced query sent sooner is answered from the cache with an updated value. Error responses do not include it, so a client learns the cooldown that follows a failed run from its next response. A response answered from the cache has `cached: true`.
+
+With the default `cache.timeout` of 120 and `min_interval` of 30, a result can be refreshed from 30 seconds after it ran until it expires. After it expires, any request runs the query again.
+
+In the UI, the requery button of a result sends `force` when `cache.refresh.enable` is `true`, and shows how long to wait when pressed during the cooldown. See [Requery button](/configuration/config/web-ui#requery-button).
+
+With [metrics](/configuration/config/monitoring#cache-results) enabled, a forced run counts as `bypass` in `hyperglass_query_cache_total`, and a forced query answered from the cache counts as `hit`.

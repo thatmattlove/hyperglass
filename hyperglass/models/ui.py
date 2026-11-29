@@ -6,7 +6,6 @@ import typing as t
 # Local
 from .main import HyperglassModel
 from .config.web import WebPublic
-from .config.cache import Cache
 from .config.params import ParamsPublic
 from .config.messages import Messages
 
@@ -25,6 +24,7 @@ class UIDirective(HyperglassModel):
     info: t.Optional[str] = None
     options: t.Optional[t.List[t.Dict[str, t.Any]]] = None
     variables: t.List[t.Dict[str, t.Any]] = []
+    retain: bool
 
 
 class UILocation(HyperglassModel):
@@ -52,10 +52,41 @@ class UIContent(HyperglassModel):
     greeting: str
 
 
+class UICacheRefresh(HyperglassModel):
+    """UI: Cache refresh.
+
+    Only `enable`: the UI learns the interval from `refresh_in` on each response.
+    """
+
+    enable: bool
+
+
+class UICache(HyperglassModel):
+    """UI: Cache.
+
+    Only what the UI reads. The full `Cache` model would fill in server-only fields,
+    such as `refresh.min_interval`, with their defaults rather than the configured values.
+    """
+
+    timeout: int
+    show_text: bool
+    refresh: UICacheRefresh
+
+
+class UIShare(HyperglassModel):
+    """UI: Share. Whether it is enabled and links are remembered, the times a visitor can keep a share for, and the default."""
+
+    enable: bool
+    remember_links: bool
+    timeout: int
+    timeout_choices: t.List[int]
+
+
 class UIParameters(ParamsPublic, HyperglassModel):
     """UI Configuration Parameters."""
 
-    cache: Cache
+    cache: UICache
+    share: UIShare
     web: WebPublic
     messages: Messages
     version: str

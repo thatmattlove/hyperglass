@@ -4,9 +4,9 @@
 import re
 import json
 import time
+import typing as t
 import asyncio
 import ipaddress
-import typing as t
 from uuid import uuid4
 from datetime import UTC, datetime
 
@@ -14,30 +14,40 @@ from datetime import UTC, datetime
 from redis import Redis
 from litestar import Request, Response, get, post
 from litestar.di import Provide
-from litestar.background_tasks import BackgroundTask
 from netmiko.exceptions import ReadTimeout
+from litestar.background_tasks import BackgroundTask
 
 # Project
 from hyperglass.log import log
 from hyperglass.state import HyperglassState, use_state
 from hyperglass.exceptions import HyperglassError
-from hyperglass.exceptions.public import DeviceTimeout
-from hyperglass.execution.drivers.ssh_netmiko import delay_factor_override, device_delay_factor
 from hyperglass.models.api import Query
 from hyperglass.models.data import OutputDataModel
 from hyperglass.util.typing import is_type
 from hyperglass.execution.main import execute
+from hyperglass.exceptions.public import DeviceTimeout, DeviceNotFound
 from hyperglass.models.api.response import QueryResponse
 from hyperglass.models.config.params import Params, APIParams
 from hyperglass.models.config.devices import Devices, APIDevice
+from hyperglass.execution.drivers.ssh_netmiko import device_delay_factor, delay_factor_override
 
 # Local
+from .quota import query_limit_guard
 from .state import get_state, get_params, get_devices
-from .tasks import enrich_query_output, send_webhook
-from .client_address import client_address
+from .tasks import send_webhook, enrich_query_output
+from .metrics import (
+    QUERY_METRICS_OPT,
+    set_query_labels,
+    record_query_cache,
+    record_query_success,
+    record_query_duration,
+)
+from .refresh import ForcedRefresh
+from .auxiliary import ASPathRequest, lookup_guard, enrich_public_asns, resolve_public_dns
 from .middleware import skip_state_recovery
 from .fake_output import fake_output
-from .auxiliary import ASPathRequest, lookup_guard, resolve_public_dns, enrich_public_asns
+from .client_address import client_address
+from .error_handlers import not_found_handler
 
 # Not user-configurable: an internal bound so an unreachable Redis reports
 # unhealthy promptly instead of waiting on the OS TCP connect timeout. It stays
@@ -61,6 +71,41 @@ __all__ = (
     "dns",
     "myip",
 )
+
+
+def _cache_share_fields(
+    pipeline: t.Any,
+    cache_key: str,
+    data: "Query",
+    *,
+    enabled: bool,
+    json_output: bool,
+    runtime: int,
+) -> None:
+    """Cache what a share copies with the result, so a share copies only server data (#559).
+
+    Only with `share.enable`: otherwise the cache entry is unchanged. `result_id` tells
+    this result from a later result of the same query. A share made from this result is
+    recorded on this entry, so it ends with it.
+    """
+    if not enabled:
+        return
+    fields = {
+        "query": {
+            "location": data.device.id,
+            "query_type": data.directive.id,
+            "query_type_name": data.directive.name,
+            # As validated, before input plugins transform it.
+            "target": data._validated_target,
+            "variables": dict(data.query_variables),
+        },
+        "labels": {"location": data.device.name, "query_type": data.directive.name},
+        "format": "application/json" if json_output else "text/plain",
+        "runtime": runtime,
+        "result_id": uuid4().hex,
+    }
+    for item, value in fields.items():
+        pipeline.set_map_item(cache_key, item, value)
 
 
 async def _execute_query(data: "Query") -> t.Any:
@@ -136,6 +181,7 @@ async def query_enrichment(query_id: str) -> dict:
     """Return the current output and enrichment status for a cached query."""
     if not re.fullmatch(r"hyperglass\.query\.[0-9a-f]{64}", query_id):
         return {"status": "not_found"}
+    # Project
     from hyperglass.state import use_state
 
     cache = use_state("redis")
@@ -149,10 +195,18 @@ async def query_enrichment(query_id: str) -> dict:
     }
 
 
-@get("/api/devices/{id:str}", dependencies={"devices": Provide(get_devices)})
+@get(
+    "/api/devices/{id:str}",
+    dependencies={"devices": Provide(get_devices)},
+    exception_handlers={DeviceNotFound: not_found_handler},
+)
 async def device(devices: Devices, id: str) -> APIDevice:
     """Retrieve a device by ID."""
-    return devices[id].export_api()
+    # Not `devices[id]`: its IndexError for a missing ID would be a server error.
+    match = next((item for item in devices if item.id == id), None)
+    if match is None:
+        raise DeviceNotFound(device_id=id)
+    return match.export_api()
 
 
 @get("/api/devices", dependencies={"devices": Provide(get_devices)})
@@ -181,8 +235,9 @@ _health_redis: t.Dict[str, Redis] = {}
 def ping_redis(dsn: str) -> None:
     """Ping Redis over a dedicated, short-timeout connection.
 
-    The shared connection pool has no socket timeouts, so a ping through it can
-    hang for as long as the operating system waits on an unreachable host.
+    The shared connection pool's timeouts are set by the operator
+    (`HYPERGLASS_REDIS_CONNECT_TIMEOUT`, `HYPERGLASS_REDIS_SOCKET_TIMEOUT`) and
+    can be longer than the healthcheck's own timeout, so the probe uses its own.
     """
     client = _health_redis.get(dsn)
     if client is None:
@@ -273,8 +328,8 @@ shared_health_check = SharedHealthCheck()
 
 
 # Replaces the app-wide `recover_state` hook. That hook reads Redis through the
-# shared pool, which has no timeouts, so an unreachable Redis would hang the
-# check before it runs. The checks probe Redis first, then recover state.
+# shared pool, whose timeouts the operator sets, so an unreachable Redis could
+# delay the check before it runs. The checks probe Redis first, then recover state.
 @get("/api/health", before_request=skip_state_recovery, include_in_schema=False)
 async def health() -> Response:
     """Report whether hyperglass can serve queries.
@@ -290,7 +345,11 @@ async def health() -> Response:
     )
 
 
-@post("/api/query", dependencies={"_state": Provide(get_state)})
+@post(
+    "/api/query",
+    dependencies={"_state": Provide(get_state)},
+    opt={QUERY_METRICS_OPT: True},
+)
 async def query(_state: HyperglassState, request: Request, data: Query) -> QueryResponse:
     """Ingest request data pass it to the backend application to perform the query."""
 
@@ -298,12 +357,20 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
     # Initialize cache
     cache = _state.redis
+    # Each read of `_state.params` deserializes it from Redis: read it once, so nothing
+    # reads Redis after the query is recorded as a success (#582).
+    params = _state.params
 
     # Use hashed `data` string as key for for k/v cache store so
     # each command output value is unique.
     cache_key = f"hyperglass.query.{data.digest()}"
 
     _log = log.bind(query=data.summary())
+    set_query_labels(request, data)
+
+    # After validation, so rejected requests don't count, and before the cache, so
+    # cached answers do: mixing cached and uncached queries can't get past the limit.
+    await query_limit_guard(request, params)
 
     _log.info("Starting query execution")
 
@@ -312,7 +379,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
     if (
         cache_response
         and cached_enrichment_status is None
-        and _state.params.structured.is_async_enrichment_enabled(cache_response)
+        and params.structured.is_async_enrichment_enabled(cache_response)
     ):
         _log.bind(cache_key=cache_key).debug(
             "Discarding legacy cache entry without enrichment state"
@@ -320,18 +387,26 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         cache.delete(cache_key)
         cache_response = None
 
+    # A forced query runs again only when no other request's forced run of it holds the
+    # lease and no cooldown is running; otherwise it is answered from the cache.
+    refresh = ForcedRefresh(cache, cache_key, params)
+    cache_response = refresh.check(cache_response, force=data.force)
+
     json_output = False
     cached = False
     runtime = 65535
     enrichment_status = "complete"
     enrichment_output = None
     enrichment_generation = None
+    # Device execution time of a cache miss or bypass, recorded once the query succeeds.
+    elapsedtime = None
 
     if cache_response:
         _log.bind(cache_key=cache_key).debug("Cache hit")
+        record_query_cache("hit")
 
         # If a cached response exists, reset the expiration time.
-        cache.expire(cache_key, expire_in=_state.params.cache.timeout)
+        cache.expire(cache_key, expire_in=params.cache.timeout)
 
         cached = True
         runtime = 0
@@ -340,27 +415,30 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
     elif not cache_response:
         _log.bind(cache_key=cache_key).debug("Cache miss")
+        # A forced run skips a cached result; it is not a miss.
+        record_query_cache("bypass" if refresh.forced else "miss")
 
         timestamp = data.timestamp
 
         starttime = time.time()
 
-        if _state.params.fake_output:
-            # Return fake, static data for development purposes, if enabled.
-            output = await fake_output(
-                query_type=data.query_type,
-                structured=data.device.structured_output or False,
-            )
-        else:
-            # Both attempts share the configured request deadline.
-            output = await _execute_query(data)
+        with refresh.run():
+            if params.fake_output:
+                # Return fake, static data for development purposes, if enabled.
+                output = await fake_output(
+                    query_type=data.query_type,
+                    structured=data.device.structured_output or False,
+                )
+            else:
+                # Both attempts share the configured request deadline.
+                output = await _execute_query(data)
 
         endtime = time.time()
         elapsedtime = round(endtime - starttime, 4)
         _log.debug("Runtime: {!s} seconds", elapsedtime)
 
         if output is None:
-            raise HyperglassError(message=_state.params.messages.general, level="danger")
+            raise HyperglassError(message=params.messages.general, level="danger")
 
         json_output = is_type(output, OutputDataModel)
 
@@ -372,22 +450,31 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         else:
             raw_output = str(output)
 
-        if _state.params.structured.is_async_enrichment_enabled(output):
+        if params.structured.is_async_enrichment_enabled(output):
             enrichment_status = "pending"
             enrichment_output = output
             enrichment_generation = uuid4().hex
 
+        runtime = int(round(elapsedtime, 0))
+
         with cache.pipeline() as pipeline:
+            refresh.record(pipeline)
             pipeline.set_map_item(cache_key, "output", raw_output)
             pipeline.set_map_item(cache_key, "timestamp", timestamp)
             pipeline.set_map_item(cache_key, "enrichment_status", enrichment_status)
             if enrichment_generation is not None:
                 pipeline.set_map_item(cache_key, "enrichment_generation", enrichment_generation)
-            pipeline.expire(cache_key, expire_in=_state.params.cache.timeout)
+            _cache_share_fields(
+                pipeline,
+                cache_key,
+                data,
+                enabled=params.share.enable,
+                json_output=json_output,
+                runtime=runtime,
+            )
+            pipeline.expire(cache_key, expire_in=params.cache.timeout)
 
-        _log.bind(cache_timeout=_state.params.cache.timeout).debug("Response cached")
-
-        runtime = int(round(elapsedtime, 0))
+        _log.bind(cache_timeout=params.cache.timeout).debug("Response cached")
 
     # If it does, return the cached entry
     cache_response = cache.get_map(cache_key, "output")
@@ -407,10 +494,16 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         "timestamp": timestamp,
         "format": response_format,
         "enrichment": enrichment_status,
+        "refresh_in": refresh.refresh_in(),
         "random": data.random(),
         "level": "success",
         "keywords": [],
     }
+
+    # Last, after everything that can fail: writing the cache and `refresh_in` both
+    # use Redis, and a query that fails there is counted as an error instead.
+    record_query_duration(request, elapsedtime)
+    record_query_success(request)
 
     return Response(
         response,
@@ -420,7 +513,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
             enrichment_generation=enrichment_generation,
             cache=cache,
             cache_key=cache_key,
-            params=_state.params,
+            params=params,
             data=data,
             request=request,
             timestamp=timestamp,
@@ -441,7 +534,10 @@ async def _run_query_background_tasks(
     """Run optional enrichment and webhook work after sending the response."""
     if enrichment_output is not None and enrichment_generation is not None:
         await enrich_query_output(
-            enrichment_output, cache, cache_key, enrichment_generation,
+            enrichment_output,
+            cache,
+            cache_key,
+            enrichment_generation,
             hostnames_only=params.structured.ip_enrichment.mode != "async",
         )
     await send_webhook(params=params, data=data, request=request, timestamp=timestamp)

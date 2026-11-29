@@ -18,8 +18,6 @@
 
 Hyperglass is a network looking glass. It lets customers, peers and other engineers run BGP route, BGP community, BGP AS path, ping and traceroute queries from the routers you choose, through a web interface and a REST API, without touching the routers themselves. You decide which devices, commands, targets and result formats are public.
 
-The community-maintained Hyperglass project incorporates the Ultraglass implementation. The Python package, CLI, configuration paths, environment variables and service names remain `hyperglass`. The migration is tracked in [#390](https://github.com/hyperglass-community/hyperglass/issues/390); the migration release is 3.0.0.
-
 ## Add a router in four commands
 
 The `hyperglass onboard` command writes the device entry, proves every published query against the live router, and tells you which features are still off. No hand-written YAML, no guessing at platform attributes, no finding out from a user that a query is broken.
@@ -50,12 +48,15 @@ Every command accepts `--json` for scripting. Restart Hyperglass after a save so
 | Queries | Ping and traceroute | IPv4 and IPv6, sourced from the device's configured source addresses. |
 | Queries | Custom directives | Publish any device command with its own target rules, fixed-choice select fields, per-platform syntax and version-selected fallback commands. |
 | Queries | VRF queries | Built-in VRF command forms for 16 platforms. Set `vrf` on the device entry. |
-| Results | Structured BGP tables | Parsed route tables with prefix, next hop, AS path, communities, MED, local preference, weight, age and RPKI state, plus an interactive AS path graph. Explicit opt-in on every supported platform. |
+| Results | Structured BGP tables | Parsed route tables with prefix, next hop, AS path, communities, MED, local preference, weight, age and RPKI state, plus an interactive AS path graph. On by default on every supported platform. |
 | Results | Structured traceroute | Parsed hops with per-probe RTT, loss and best, worst and last statistics per hop. |
 | Results | RPKI validation | Router-reported state, or external validation through Cloudflare or your own Routinator. |
 | Results | IP enrichment | ASN, organisation, country and IXP metadata, inline or asynchronous. Router-provided traceroute hostnames are preserved. Hops without a hostname get a bounded reverse DNS lookup for public addresses. |
 | Results | Community policy | Deny or permit listed communities, or append friendly names to them. |
 | Results | Text output | Raw device output with configurable highlighting for devices that stay in text mode. |
+| Results | Query history | Each browser keeps its successful queries and their output under "Recent queries". Open one read-only, run it again, or run it with a new target. A directive can opt out with `retain: false`. |
+| Results | Share links | Off by default. Share a cached result as a read-only link that expires after a time the user picks from `share.timeout_choices`. |
+| Results | Forced refresh | Off by default. With `cache.refresh.enable`, the requery button runs the query on the device again instead of returning the cached result, at most once per `cache.refresh.min_interval`. |
 | Devices | 26 built-in platforms | Directives and parsers included. See [Supported platforms](#supported-platforms). |
 | Devices | Any Netmiko platform | Configure other SSH or Telnet platforms with custom directives. |
 | Devices | HTTP devices | Query devices that expose an HTTP API instead of a CLI. |
@@ -70,21 +71,24 @@ Every command accepts `--json` for scripting. Restart Hyperglass after a save so
 | Web UI | Hostname targets | Resolve hostnames with Cloudflare or Google DNS-over-HTTPS, a custom resolver URL, or the Hyperglass server's own resolver. |
 | Web UI | My IP | Fill the target with the visitor's address. Server-seen by default, external lookup only after the visitor confirms, or hidden. |
 | Web UI | Branding | Logo, theme colours, fonts, greeting modal, footer links and menus, OpenGraph image and every label and message. |
-| Web UI | Self-hosted fonts | The UI build downloads fonts so visitors never contact Google Fonts. |
+| Web UI | Self-hosted fonts | The default fonts, Nunito and Fira Code, ship with Hyperglass, so the UI build works without internet access and visitors never contact Google Fonts. Set `web.theme.fonts.download: true` to self-host other fonts too; without it, browsers load them from Google Fonts. |
+| Web UI | Query links | Fill in the form from URL parameters, and copy a link to the submitted query from its results. |
 | API | REST API | Every published query is available at `/api/query`. |
-| API | OpenAPI docs | Built-in interactive documentation with configurable title, descriptions and server URL. |
-| Access control | Target rules | Prefix-list and access-list style rules per directive, including reserved, loopback and unspecified address handling. |
+| API | OpenAPI docs | Off by default. Built-in interactive documentation with configurable title, descriptions and server URL, enabled with `docs.enable: true`. |
+| Access control | Target rules | Prefix-list and access-list style rules per directive, including reserved, loopback and unspecified address handling. Link-local targets and IPv6 zone identifiers are refused by default. |
+| Access control | Query rate limit | Off by default. Limits `POST /api/query` per client, counting an IPv6 client per /64, and for all clients together. |
 | Access control | Request timeouts | A configurable `request_timeout` bounds every device connection and command. |
 | Operations | Caching | Redis-backed result cache with a configurable timeout. |
 | Operations | Logging | File logs, SSH session logs, syslog, and HTTP webhooks for Slack, Microsoft Teams or any generic endpoint. |
 | Operations | Query samples | Opt-in JSONL capture of raw and parsed query output, with size-based rotation, for debugging and parser fixtures. |
 | Operations | Support bundle | `hyperglass support-bundle` gathers version, runtime and allowlisted error metadata locally. It excludes configuration and free-form log text. Nothing is sent automatically. |
-| Operations | Container images | Build from the included Dockerfile and Compose configuration. Community image publication and scan gates are tracked in [#388](https://github.com/hyperglass-community/hyperglass/issues/388). |
+| Operations | Container images | Published at `ghcr.io/hyperglass-community/hyperglass` after the tests and a vulnerability scan, with build provenance and SPDX SBOM attestations. The image runs as an unprivileged user. The included Dockerfile and Compose configuration build your own. |
+| Operations | Health and metrics | `GET /api/health` and `hyperglass healthcheck`, which the image runs as its Docker `HEALTHCHECK`, plus optional Prometheus metrics. |
 | Operations | Lab | A Containerlab topology under `lab/` feeds real routing tables to virtual routers for regression testing. |
 
 ## Supported platforms
 
-Hyperglass ships directives and parsers for these 26 platforms. Netmiko provides the device connectivity, so other Netmiko platforms work with custom directives. Set `structured_output: true` to enable parsed output on each supported device. Omitted, `null` and `false` settings return text on every platform, including FRR, Juniper and Arista.
+Hyperglass ships directives and parsers for these 26 platforms. Netmiko provides the device connectivity, so other Netmiko platforms work with custom directives. Parsed output is on by default on every supported device. Set `structured_output: false` on a device to return text.
 
 | Platform | `platform` key | Structured BGP | Structured traceroute | Built-in VRF queries | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -175,7 +179,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Changes s
 
 ## Acknowledgements
 
-Hyperglass was created by [Matt Love](https://github.com/thatmattlove) as [thatmattlove/hyperglass](https://github.com/thatmattlove/hyperglass). The community project continues that work under the [Clear BSD License](LICENSE).
+Hyperglass was created by [Matt Love](https://github.com/thatmattlove) as [thatmattlove/hyperglass](https://github.com/thatmattlove/hyperglass), and he maintained it through 2.0.4. Since then the [hyperglass-community](https://github.com/hyperglass-community) project has developed it, with its maintainers and contributors, and 3.0.0 incorporates [Ultraglass](https://github.com/WilhelmZA/ultraglass) by [Wilhelm Schonfeldt](https://github.com/WilhelmZA) and [hyperglass-ng](https://github.com/jsenecal/hyperglass) by [Jonathan Senecal](https://github.com/jsenecal). The code is copyright Matthew Love and the Hyperglass contributors, under the [Clear BSD License](LICENSE).
 
 [CONTRIBUTORS.md](CONTRIBUTORS.md) names the people whose code, pull requests, reports and reviews are part of each release.
 

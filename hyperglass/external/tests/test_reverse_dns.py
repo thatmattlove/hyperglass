@@ -1,30 +1,32 @@
 """PTR work is bounded and cannot delay the initial traceroute response."""
 
-import asyncio
+# Standard Library
 import socket
+import asyncio
 import threading
-from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from datetime import UTC, datetime
+from unittest.mock import Mock, AsyncMock
 from concurrent.futures import ThreadPoolExecutor
 
+# Third Party
 import pytest
 
-from hyperglass.external import reverse_dns
-from hyperglass.models.data.traceroute import TracerouteResult
-from hyperglass.models.config.params import Params
+# Project
 from hyperglass.state import use_state
+from hyperglass.external import reverse_dns
+from hyperglass.models.config.params import Params
+from hyperglass.models.data.traceroute import TracerouteResult
 
 
 def set_reverse_dns(**config):
-    use_state().cache.set(
-        "params", Params(structured={"ip_enrichment": {"reverse_dns": config}})
-    )
+    use_state().cache.set("params", Params(structured={"ip_enrichment": {"reverse_dns": config}}))
 
 
 def trace():
     return TracerouteResult(
-        target="1.1.1.1", source="test",
+        target="1.1.1.1",
+        source="test",
         hops=[
             {"hop_number": 1, "ip_address": "1.1.1.1", "hostname": "supplied.example"},
             {"hop_number": 2, "ip_address": "8.8.8.8"},
@@ -49,7 +51,10 @@ async def test_ptr_deduplicates_missing_hosts_and_preserves_router_names(monkeyp
     await reverse_dns.enrich_hostnames(output)
     assert sorted(calls) == ["8.8.8.8", "9.9.9.9"]
     assert [hop.hostname for hop in output.hops] == [
-        "supplied.example", "resolved.example", "resolved.example", None,
+        "supplied.example",
+        "resolved.example",
+        "resolved.example",
+        None,
     ]
 
 
@@ -99,6 +104,7 @@ async def test_entire_ptr_batch_has_a_deadline(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_response_precedes_ptr_and_poll_receives_enriched_cache(monkeypatch):
+    # Project
     from hyperglass.api import routes
 
     state = use_state()
@@ -111,8 +117,15 @@ async def test_response_precedes_ptr_and_poll_receives_enriched_cache(monkeypatc
     enrich_ip = AsyncMock(side_effect=AssertionError("Repeated inline enrichment"))
     monkeypatch.setattr(TracerouteResult, "enrich_with_ip_enrichment", enrich_ip)
     query = SimpleNamespace(
-        summary=lambda: "trace", digest=lambda: "a" * 64, timestamp=datetime.now(UTC),
-        random=lambda: "random", device=SimpleNamespace(structured_output=True),
+        summary=lambda: "trace",
+        digest=lambda: "a" * 64,
+        timestamp=datetime.now(UTC),
+        random=lambda: "random",
+        force=False,
+        query_variables={},
+        _validated_target="192.0.2.1",
+        device=SimpleNamespace(structured_output=True, id="test", name="Test"),
+        directive=SimpleNamespace(id="traceroute", name="Traceroute"),
     )
     response = await routes.query.fn(state, SimpleNamespace(), query)
     assert response.content["enrichment"] == "pending"
@@ -126,12 +139,30 @@ async def test_response_precedes_ptr_and_poll_receives_enriched_cache(monkeypatc
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("address", [
-    "10.0.0.1", "172.16.0.1", "192.168.1.1", "127.0.0.1", "169.254.1.1",
-    "100.64.0.1", "192.0.2.1", "0.0.0.0", "224.0.0.1", "240.0.0.1",  # noqa: S104 (PTR input)
-    "::", "::1", "fc00::1", "fe80::1", "fec0::1", "ff02::1", "2001:db8::1",
-    "::ffff:10.0.0.1", "not-an-address",
-])
+@pytest.mark.parametrize(
+    "address",
+    [
+        "10.0.0.1",
+        "172.16.0.1",
+        "192.168.1.1",
+        "127.0.0.1",
+        "169.254.1.1",
+        "100.64.0.1",
+        "192.0.2.1",
+        "0.0.0.0",  # noqa: S104 (PTR input)
+        "224.0.0.1",
+        "240.0.0.1",
+        "::",
+        "::1",
+        "fc00::1",
+        "fe80::1",
+        "fec0::1",
+        "ff02::1",
+        "2001:db8::1",
+        "::ffff:10.0.0.1",
+        "not-an-address",
+    ],
+)
 async def test_nonpublic_hops_never_reach_resolver(monkeypatch, address):
     lookup = Mock(side_effect=AssertionError("Internal DNS lookup"))
     monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)
@@ -143,10 +174,13 @@ async def test_nonpublic_hops_never_reach_resolver(monkeypatch, address):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("address,canonical", [
-    ("2606:4700:4700::1111", "2606:4700:4700::1111"),
-    ("::ffff:8.8.8.8", "8.8.8.8"),
-])
+@pytest.mark.parametrize(
+    "address,canonical",
+    [
+        ("2606:4700:4700::1111", "2606:4700:4700::1111"),
+        ("::ffff:8.8.8.8", "8.8.8.8"),
+    ],
+)
 async def test_public_ipv6_and_mapped_hops_resolve(monkeypatch, address, canonical):
     lookup = Mock(return_value=("public.example", [], [canonical]))
     monkeypatch.setattr(reverse_dns.socket, "gethostbyaddr", lookup)

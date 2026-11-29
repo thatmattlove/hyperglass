@@ -1,12 +1,20 @@
-import { Box, Flex, Link, Menu, MenuButton, MenuList, Text, Tooltip } from '@chakra-ui/react';
-import dayjs from 'dayjs';
-import relativeTimePlugin from 'dayjs/plugin/relativeTime';
-import utcPlugin from 'dayjs/plugin/utc';
-import { forwardRef } from 'react';
+import {
+  Box,
+  Flex,
+  Link,
+  Menu,
+  MenuButton,
+  MenuList,
+  Text,
+  Tooltip,
+  VisuallyHidden,
+} from '@chakra-ui/react';
+import { forwardRef, useId } from 'react';
 import { Else, If, Then } from 'react-if';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useColorValue, useOpposingColor } from '~/hooks';
+import { useColorValue, useDayjsLocale, useOpposingColor } from '~/hooks';
+import { formatAge, formatText } from '~/util';
 
 import type { TextProps } from '@chakra-ui/react';
 
@@ -54,17 +62,81 @@ interface RPKIStateProps {
   active: boolean;
 }
 
-dayjs.extend(relativeTimePlugin);
-dayjs.extend(utcPlugin);
+interface MarkerProps {
+  label: string;
+  icon: Record<string, string>;
+}
+
+interface FocusableTooltipProps extends TextProps {
+  label: string;
+}
+
+/**
+ * Text with a tooltip that keyboard and touch users can open too. The text takes focus,
+ * so tabbing to it opens the tooltip, and a tap shows it on touch screens; `closeOnClick`
+ * is off so the tap that focuses it doesn't close it again.
+ *
+ * Screen readers get `label` from a visually hidden description instead of the tooltip,
+ * which exists only while it is open: the text names it with `aria-describedby`, and
+ * reading the table without moving focus reads it after the text. The tooltip wraps the
+ * text and the description because it sets `aria-describedby` on its own trigger, and
+ * removes it while closed; focus and pointer events reach it from the text.
+ */
+const FocusableTooltip = (props: FocusableTooltipProps): JSX.Element => {
+  const { label, children, ...rest } = props;
+  const descriptionId = useId();
+  return (
+    <Tooltip hasArrow label={label} placement="right" closeOnClick={false}>
+      <Box as="span" display="inline-block">
+        <Text
+          as="span"
+          tabIndex={0}
+          display="inline-block"
+          borderRadius="sm"
+          aria-describedby={descriptionId}
+          _focusVisible={{ boxShadow: 'outline', outline: 'none' }}
+          {...rest}
+        >
+          {children}
+        </Text>
+        <VisuallyHidden id={descriptionId}>{label}</VisuallyHidden>
+      </Box>
+    </Tooltip>
+  );
+};
+
+/**
+ * An icon that stands for a value, named and explained by `label`. Like
+ * `FocusableTooltip`, it takes focus, so keyboard and touch users can open the tooltip.
+ */
+const Marker = (props: MarkerProps): JSX.Element => {
+  const { label, icon } = props;
+  return (
+    <Tooltip hasArrow label={label} placement="right" closeOnClick={false}>
+      <Box
+        as="span"
+        role="img"
+        tabIndex={0}
+        display="inline-flex"
+        borderRadius="sm"
+        aria-label={label}
+        _focusVisible={{ boxShadow: 'outline', outline: 'none' }}
+      >
+        <DynamicIcon icon={icon} aria-hidden />
+      </Box>
+    </Tooltip>
+  );
+};
 
 export const MonoField = (props: MonoFieldProps): JSX.Element => {
   const { v, ...rest } = props;
+  const { web } = useConfig();
 
   // Handle empty or undefined values, but not zero values
   if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
     return (
       <Text as="span" fontSize="sm" fontFamily="mono" color="gray.500" {...rest}>
-        N/A
+        {web.text.noValue}
       </Text>
     );
   }
@@ -93,38 +165,37 @@ export const Active = (props: ActiveProps): JSX.Element => {
 
 export const Age = (props: AgeProps): JSX.Element => {
   const { inSeconds, ...rest } = props;
+  const { web } = useConfig();
+  const dayjsLocale = useDayjsLocale(web.locale);
 
   // Handle case where age is not available (e.g., MikroTik) - hide the field entirely
   if (inSeconds === -1) {
     return <></>;
   }
 
-  const now = dayjs.utc();
-  const then = now.subtract(inSeconds, 'second');
+  const { relative, absolute } = formatAge(inSeconds, web.locale, dayjsLocale);
   return (
-    <Tooltip hasArrow label={then.toString().replace('GMT', 'UTC')} placement="right">
-      <Text fontSize="sm" {...rest}>
-        {now.to(then, true)}
-      </Text>
-    </Tooltip>
+    <FocusableTooltip label={absolute} fontSize="sm" {...rest}>
+      {relative}
+    </FocusableTooltip>
   );
 };
 
 export const Weight = (props: WeightProps): JSX.Element => {
   const { weight, winningWeight, ...rest } = props;
-  const fixMeText =
-    winningWeight === 'low' ? 'Lower Weight is Preferred' : 'Higher Weight is Preferred';
+  const { web } = useConfig();
+  const label =
+    winningWeight === 'low' ? web.text.weightLowPreferred : web.text.weightHighPreferred;
   return (
-    <Tooltip hasArrow label={fixMeText} placement="right">
-      <Text fontSize="sm" fontFamily="mono" {...rest}>
-        {weight}
-      </Text>
-    </Tooltip>
+    <FocusableTooltip label={label} fontSize="sm" fontFamily="mono" {...rest}>
+      {weight}
+    </FocusableTooltip>
   );
 };
 
 export const ASPath = (props: ASPathProps): JSX.Element => {
   const { path, active, asnOrgs = {} } = props;
+  const { web } = useConfig();
   const color = useColorValue(
     // light: inactive, active
     ['blackAlpha.500', 'blackAlpha.500'],
@@ -133,13 +204,7 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
   );
 
   if (path.length === 0) {
-    return (
-      <Tooltip hasArrow label="Internal" placement="right">
-        <Link>
-          <DynamicIcon icon={{ ri: 'RiHome2Fill' }} />
-        </Link>
-      </Tooltip>
-    );
+    return <Marker label={web.text.asPathInternal} icon={{ ri: 'RiHome2Fill' }} />;
   }
 
   const paths = [] as JSX.Element[];
@@ -147,7 +212,9 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
   path.map((asn, i) => {
     const asnStr = String(asn);
     const orgName = asnOrgs?.[asnStr]?.name;
-    const tooltipLabel = orgName ? `${asnStr} - ${orgName}` : `AS${asnStr}`;
+    const tooltipLabel = orgName
+      ? `${asnStr} - ${orgName}`
+      : formatText(web.text.asPathAsn, { asn: asnStr });
     i !== 0 &&
       paths.push(
         <DynamicIcon
@@ -234,11 +301,7 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
   return (
     <If condition={communities.length === 0}>
       <Then>
-        <Tooltip placement="right" hasArrow label={web.text.noCommunities}>
-          <Link>
-            <DynamicIcon icon={{ bs: 'BsQuestionCircleFill' }} />
-          </Link>
-        </Tooltip>
+        <Marker label={web.text.noCommunities} icon={{ bs: 'BsQuestionCircleFill' }} />
       </Then>
       <Else>
         <Menu preventOverflow>

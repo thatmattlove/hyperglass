@@ -11,6 +11,11 @@
 # Unknown keys fail validation, except under logging.http, which passes extra keys
 # to the webhook. A test checks that this file covers every config key, so a new
 # key must be added here before it can be released.
+#
+# Each comment says what a setting does, what it needs to work (network access,
+# credentials, files) and whether it exposes more to visitors. "From the server"
+# means an outbound connection from the Hyperglass host; "from the browser" means
+# a connection from each visitor's browser.
 
 # ---------------------------------------------------------------------------
 # Site identity
@@ -41,15 +46,17 @@ primary_asn: 64496
 request_timeout: 90
 
 # Return static fake output instead of querying devices. For development and
-# testing only. Default: false
+# testing only; no device access is needed. Default: false
 fake_output: false
 
-# Origins allowed to call the API from a browser (CORS). Default: none allowed.
+# Origins allowed to call the API from a browser (CORS). Each origin lets scripts
+# on that site send queries through visitors' browsers. Default: none allowed.
 cors_origins:
   - "https://noc.example.com"
 
 # Common plugins loaded from the plugins folder of the application directory.
 # The file extension is optional. Names with no matching file are ignored.
+# Plugins run inside the server process with its permissions.
 # Default: none. Directive-specific plugins are set in directives.yaml instead.
 plugins:
   - "custom_validation"  # loads <app dir>/plugins/custom_validation.py
@@ -64,13 +71,92 @@ cache:
   timeout: 120
   # Show the cache icon and countdown on cached results in the UI. Default: true
   show_text: true
+  refresh:
+    # Let a query sent with `force` skip the cache and run on the device again.
+    # Exposes more: visitors can make devices run queries more often. Default: false
+    enable: false
+    # Minimum seconds between runs of one query through `force`. Must be less
+    # than timeout when enable is true. Default: 30
+    min_interval: 30
+
+# ---------------------------------------------------------------------------
+# Query rate limit (POST /api/query only)
+# ---------------------------------------------------------------------------
+
+query_limit:
+  # Limit how many queries each client, and all clients together, can send.
+  # Over the limit, a query gets HTTP 429 with messages.rate_limited and
+  # Retry-After, and no device is contacted. Answers from the cache count.
+  # Behind a reverse proxy, set web.client_ip so clients are told apart.
+  # Default: false
+  enable: false
+  # Queries per window from one IPv4 address or IPv6 /64. Each location is a
+  # query: a submission with 10 locations sends 10, so the default allows about
+  # three such submissions a minute. Default: 30
+  client_limit: 30
+  # Queries per window from all clients together. Default: 300
+  global_limit: 300
+  # Length of the counting window, in seconds. Default: 60
+  window: 60
+
+# ---------------------------------------------------------------------------
+# Share snapshots (POST/GET/DELETE /api/share)
+# ---------------------------------------------------------------------------
+
+share:
+  # Let visitors copy a cached query result into a snapshot that anyone with
+  # its link can read until it expires. Snapshots are kept in Redis outside
+  # the state that a restart clears. Exposes more: anyone with a link sees the
+  # result and its target. Adds /api/share. Default: false
+  enable: false
+  # Keep the links a browser creates, with their delete tokens, in its local
+  # storage, to copy or delete later under "Your shared links". Turn it off on
+  # kiosks and shared terminals: links then last until the page is closed or
+  # reloaded. Default: true
+  remember_links: true
+  # Seconds a snapshot is kept when the visitor doesn't choose. Must be one of
+  # timeout_choices. Reading a snapshot doesn't extend it. Default: 2592000 (30 days)
+  timeout: 2592000
+  # The longest a visitor can choose, 60 to 31536000 (1 year). Longer
+  # timeout_choices are dropped. Default: 7776000 (90 days)
+  max_timeout: 7776000
+  # The times, in seconds, a visitor can choose to keep a snapshot for.
+  # Default: 7, 30 and 90 days
+  timeout_choices:
+    - 604800
+    - 2592000
+    - 7776000
+  # Live snapshots from all clients together. When full, new shares get
+  # HTTP 503 with messages.share_unavailable; none is deleted to make room.
+  # Default: 1000
+  max_entries: 1000
+  # Bytes of one snapshot. Storage can reach max_entries x max_size (256 MiB
+  # with the defaults). Default: 262144
+  max_size: 262144
+  quota:
+    # Shares one IPv4 address or IPv6 /64 can create per window. Default: 10
+    client_limit: 10
+    # Shares all clients together can create per window. Default: 100
+    global_limit: 100
+    # Length of the counting window, in seconds. Default: 3600
+    window: 3600
+  read_quota:
+    # Snapshot reads and delete requests per window from one IPv4 address or
+    # IPv6 /64. Default: 60
+    client_limit: 60
+    # Snapshot reads and delete requests per window from all clients together.
+    # Default: 1200
+    global_limit: 1200
+    # Length of the counting window, in seconds. Default: 60
+    window: 60
 
 # ---------------------------------------------------------------------------
 # API documentation (OpenAPI / ReDoc at docs.path)
 # ---------------------------------------------------------------------------
 
 docs:
-  # Serve the API documentation. Default: true
+  # Serve the API documentation and its OpenAPI schema at path. Exposes more:
+  # anyone who can reach the site can read the schema. Default: false
   enable: true
   # Base URL used in request samples, and published as the OpenAPI server URL.
   # Default: https://lg.example.net (not published unless you set it)
@@ -105,8 +191,8 @@ docs:
 # ---------------------------------------------------------------------------
 
 logging:
-  # Existing directory for the log file, session logs and query samples.
-  # Default: /tmp
+  # Existing directory for the log file, session logs and query samples. The
+  # Hyperglass user must be able to write to it. Default: /tmp
   directory: "/var/log/hyperglass"
   # Log file format: text or json. Default: text
   format: "text"
@@ -114,14 +200,15 @@ logging:
   max_size: "50MB"
 
   # Write every SSH session, with each command and its output, to
-  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted. Use it to debug
-  # a device, then turn it off. Default: false
+  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted, but the full
+  # device output is kept. Use it to debug a device, then turn it off. Default: false
   session_log: false
 
   # Send log messages to a syslog server. Omit the block to disable syslog.
   syslog:
     # Set false to keep the block but stop sending. Default: true
     enable: true
+    # Syslog server. Needs outbound UDP to host on port from the server.
     host: "syslog.example.com"
     # Port, sent over UDP. Default: 514
     port: 514
@@ -136,9 +223,12 @@ logging:
     # msteams (Teams Workflows Adaptive Card), slack, or generic (JSON POST).
     # Default: generic
     provider: "generic"
-    # Webhook URL. A query string in the URL is kept.
+    # Webhook URL. Needs outbound HTTP or HTTPS to this URL from the server, plus
+    # outbound TCP to structured.ip_enrichment.whois_host and whois_port (default
+    # bgp.tools, 43) for the visitor lookup. A query string in the URL is kept.
     host: "https://hooks.example.com/hyperglass"
-    # Authentication for the webhook. Omit the block for none.
+    # Credentials for the webhook, if the receiver requires them. Omit the block
+    # for none.
     #   mode: basic   - sends username and password as HTTP basic auth.
     #   mode: api_key - sends password as the value of the header named in header.
     authentication:
@@ -160,7 +250,8 @@ logging:
 
   # Append one JSON object per query to a JSONL file: the request, the raw device
   # output and the parsed result. Use it to capture parser fixtures or to audit
-  # queries. Default: disabled
+  # queries. Raw output can contain internal addresses, communities and interface
+  # names; keep the file private. Default: disabled
   samples:
     enable: false
     # Output file. Default: <directory>/hyperglass_query_log.jsonl
@@ -173,6 +264,20 @@ logging:
     max_size: "50MB"
     # Rotated files kept. Minimum 1. Default: 1
     backup_count: 1
+
+# ---------------------------------------------------------------------------
+# Prometheus metrics
+# ---------------------------------------------------------------------------
+#
+# The metrics endpoint is unauthenticated. Restrict access to it at your reverse
+# proxy or firewall.
+
+metrics:
+  # Expose Prometheus metrics on the Hyperglass listener (HYPERGLASS_HOST and
+  # HYPERGLASS_PORT, default port 8001). Exposes more. Default: false
+  enable: false
+  # Path at which metrics are exposed. Default: /metrics
+  path: "/metrics"
 
 # ---------------------------------------------------------------------------
 # User-facing error messages
@@ -202,6 +307,24 @@ messages:
   no_output: "The query completed, but no matching results were found."
   # The device rejected the command or denied permission. {device_name} is filled in.
   device_command_error: "The query command failed on {device_name}."
+  # A client, or all clients together, sent more queries than query_limit allows.
+  rate_limited: "Too many requests. Please try again later."
+  # A share was requested for a result that is no longer cached (HTTP 404).
+  share_result_expired: "This result is no longer cached. Run the query again to share it."
+  # A share was requested while the result's enrichment is running (HTTP 409).
+  share_pending: "This result is still being completed. Try again in a moment."
+  # A share was requested for a directive with retain: false (HTTP 403).
+  share_not_allowed: "This result can't be shared."
+  # The snapshot would be larger than share.max_size (HTTP 413).
+  share_too_large: "This result is too large to share."
+  # share.max_entries snapshots exist, or Redis is full (HTTP 503).
+  share_unavailable: "Sharing is unavailable right now. Please try again later."
+  # The share does not exist, expired or was deleted, or the delete token is wrong (HTTP 404).
+  share_not_found: "This shared result does not exist or has expired."
+  # A share request's expiresIn is not one of share.timeout_choices (HTTP 400).
+  share_invalid_expiry: "Choose one of the offered times to keep the shared result."
+  # The share was stored in a snapshot version this version doesn't read (HTTP 422).
+  share_unsupported: "This shared result was saved in a format this version can't show."
   # Deprecated keys, accepted with a warning but never shown. No removal release is scheduled.
   # feature_not_enabled, invalid_query, invalid_field, no_response.
 
@@ -209,8 +332,9 @@ messages:
 # Structured output (tables instead of raw text)
 # ---------------------------------------------------------------------------
 #
-# Structured output is opt-in per device: set structured_output: true on each
-# device in devices.yaml. These settings control what structured results show.
+# Structured output is on by default for every device whose platform has a
+# parser. Set structured_output: false on a device in devices.yaml for text.
+# These settings control what structured results show.
 
 structured:
   # BGP community handling in structured BGP route results.
@@ -232,16 +356,21 @@ structured:
   # RPKI origin validation state on BGP routes.
   rpki:
     # router   - use the router's own RPKI state.
-    # external - look the state up with backend.
+    # external - look the state up with backend. Sends each route's prefix and
+    #            origin ASN to the backend.
     # Default: router
     mode: "external"
-    # cloudflare or routinator. Default: cloudflare
+    # cloudflare - needs outbound HTTPS (TCP 443) from the server to
+    #              rpki.cloudflare.com.
+    # routinator - needs outbound HTTP or HTTPS from the server to rpki_server_url.
+    # Default: cloudflare
     backend: "routinator"
     # Routinator HTTP API base URL. Required when backend is routinator.
     rpki_server_url: "http://rpki.example.com:8323"
 
-  # Add ASN, organisation, prefix and IXP details from BGP.tools (WHOIS, TCP port
-  # 43, outbound access required). Lookups are cached in memory per worker.
+  # Add ASN, organisation, prefix and IXP details from BGP.tools. Needs outbound
+  # TCP to whois_host on whois_port (default bgp.tools, 43) from the server.
+  # Lookups are cached in memory per worker.
   # Enrichment sends every public traceroute hop, BGP next hop and ASN to
   # BGP.tools over plain-text WHOIS, so this sample leaves it off. See "Data Sent
   # to Third Parties" (/configuration/third-party-data) before enabling it.
@@ -265,7 +394,9 @@ structured:
     # Default: 10 and 15
     whois_timeout: 10
     whois_bulk_timeout: 15
-    # PTR lookups that fill in missing traceroute hop names.
+    # PTR lookups that fill in missing traceroute hop names, with enrich_traceroute.
+    # They use the server's own system resolver, for public hop addresses only. A
+    # resolver with internal zones can return internal names for those addresses.
     reverse_dns:
       # Lookups in flight at once, per worker process. Default: 4
       workers: 4
@@ -291,10 +422,12 @@ web:
     enable: true
 
   # How the browser resolves a hostname typed as a target.
-  #   cloudflare / google - DNS-over-HTTPS from the visitor's browser.
-  #   server - resolve through /api/dns on the Hyperglass server, which asks
-  #            server_lookups.dns.resolver. Public A and AAAA records only.
-  #   custom - your own DNS-over-HTTPS endpoint in url (required).
+  #   cloudflare - HTTPS (TCP 443) from the browser to cloudflare-dns.com.
+  #   google     - HTTPS (TCP 443) from the browser to dns.google.
+  #   server     - adds /api/dns: the server asks server_lookups.dns.resolver.
+  #                Public A and AAAA records only. See the warning there.
+  #   custom     - HTTPS from the browser to your DNS-over-HTTPS endpoint in url
+  #                (required). Every visitor must be able to reach it.
   # Default: cloudflare
   dns_provider:
     name: "custom"
@@ -303,14 +436,15 @@ web:
   # How the My IP button finds the visitor's address.
   #   server   - the address the request came from (the forwarded address behind
   #              a trusted proxy). No third party is contacted.
-  #   external - look it up with myip.wtf after the visitor confirms.
+  #   external - after the visitor confirms, HTTPS (TCP 443) from the browser to
+  #              ipv4.json.myip.wtf and ipv6.json.myip.wtf.
   #   off      - hide the button.
   # Default: server
   my_ip: "server"
 
-  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names
-  # at bgp.tools.
-  # Default: false
+  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names.
+  # Needs outbound TCP to structured.ip_enrichment.whois_host and whois_port
+  # (default bgp.tools, 43) from the server. Default: false
   aspath_enrichment: false
 
   # Bounds for the lookups the server makes for /api/dns (dns_provider.name:
@@ -322,8 +456,12 @@ web:
     # Outbound lookups in flight at once, across all workers. Default: 8
     max_concurrent: 8
     dns:
-      # DNS-over-HTTPS JSON endpoint the server asks.
-      # Default: https://1.1.1.1/dns-query
+      # DNS-over-HTTPS JSON endpoint the server asks for /api/dns. Needs outbound
+      # HTTPS from the server to this URL. Default: https://1.1.1.1/dns-query
+      # WARNING: an internal resolver exposes internal and split-horizon names to
+      # every visitor. The server drops private addresses and some local suffixes,
+      # but still returns public addresses of internal names and shows whether an
+      # internal name exists. Use a public resolver, or one with no internal zones.
       resolver: "https://1.1.1.1/dns-query"
       # Default: 120 per client, 600 in total
       client_limit: 120
@@ -354,6 +492,14 @@ web:
   # Default: auto
   location_display_mode: "auto"
 
+  # Language of the route table's age column ("2 hours") and of the time in its
+  # tooltip (24-hour, in UTC), also used when the table is copied: a BCP 47 tag of a
+  # language, optional script and optional region, such as fr, pt-BR or zh-Hant-TW. A
+  # region without its own translation uses its language's (de-LU uses de); without
+  # one, the age and the tooltip are English.
+  # Default: en
+  locale: "en"
+
   # Footer links. {primary_asn} is replaced. side is left or right; order sorts
   # items on the same side; show_icon adds an external-link icon.
   # Default: a PeeringDB link for primary_asn.
@@ -383,7 +529,8 @@ web:
       side: "left"
       order: 1
 
-  # Modal shown when the page loads. file is a Markdown file and must exist.
+  # Modal shown when the page loads. file is a Markdown file and must exist and
+  # be readable by the Hyperglass user.
   # required: true makes the visitor accept before querying. Default: disabled
   greeting:
     enable: true
@@ -391,6 +538,15 @@ web:
     title: "Welcome"
     button: "Continue"
     required: false
+
+  # Recent queries: each browser keeps its own successful queries and their
+  # output in local storage, never sent to the server, and lists them on the
+  # landing page, where visitors can open, delete or clear them. limit is the
+  # number of queries kept, from 1 to 50. Turn it off for kiosks and shared
+  # terminals. Default: enabled, 10 queries
+  history:
+    enable: true
+    limit: 10
 
   # Logo and favicon. Files must exist. width is a percentage from 1 to 100.
   # Default: the Hyperglass logo, width 50%. logo.height is accepted but ignored;
@@ -407,7 +563,8 @@ web:
     image: "/etc/hyperglass/images/opengraph.png"
 
   # Your own JavaScript, loaded in the page head, and HTML, rendered beneath the
-  # app. Files must exist. Default: none
+  # app. Files must exist. The script runs in every visitor's browser, and any
+  # host it loads from must be reachable by them. Default: none
   custom_javascript: "/etc/hyperglass/custom.js"
   custom_html: "/etc/hyperglass/custom.html"
 
@@ -433,6 +590,10 @@ web:
     query_location: "Location"
     query_type: "Query Type"
     query_target: "Target"
+    # Error when the selected locations share no query type. {locations} is their
+    # names; {query_location_plural} and {query_type_plural} are the labels above
+    # with an English plural.
+    no_common_query_types: "{query_location_plural} {locations} have no {query_type_plural} in common."
     # Hostname resolution prompts.
     fqdn_tooltip: "Use {protocol}"
     fqdn_message: "Your browser has resolved {fqdn} to"
@@ -440,7 +601,7 @@ web:
     fqdn_error_button: "Try Again"
     # Cache and timing.
     cache_prefix: "Results cached for "
-    cache_icon: "Cached from {time} UTC"
+    cache_icon: "Cached from {time}"
     complete_time: "Completed in {seconds}"
     # RPKI states and the empty-communities label.
     rpki_invalid: "Invalid"
@@ -448,6 +609,10 @@ web:
     rpki_unknown: "No ROAs Exist"
     rpki_unverified: "Not Verified"
     no_communities: "No Communities"
+    # Route table: an empty cell, and the weight column's tooltip.
+    no_value: "N/A"
+    weight_low_preferred: "Lower Weight is Preferred"
+    weight_high_preferred: "Higher Weight is Preferred"
     # My IP button.
     ip_error: "Unable to determine IP Address"
     no_ip: "No {protocol} Address"
@@ -458,7 +623,91 @@ web:
     # Icon-only result buttons: tooltip and screen reader name.
     copy_output: "Copy Output"
     reload_query: "Reload Query"
+    refresh_cooldown: "Refresh available in {seconds}s"
     view_as_path: "View AS Path"
+    # Form buttons: screen reader names (the submit button's is also its tooltip).
+    submit_query: "Submit Query"
+    reset_form: "Reset"
+    # AS path of a locally originated route: tooltip and screen reader name.
+    as_path_internal: "Internal"
+    # Tooltip of an AS in an AS path whose organization isn't known.
+    as_path_asn: "AS{asn}"
+    # Results view: copy a link to the query, its confirmation, and the label of the
+    # field that shows the link when the clipboard isn't available.
+    copy_link: "Copy Link"
+    link_copied: "Link copied"
+    query_link: "Link to this query"
+    # AS path chart: modal heading ({target} is the query target) and zoom controls.
+    as_path_title: "Path to {target}"
+    zoom_in: "Zoom In"
+    zoom_out: "Zoom Out"
+    fit_nodes: "Fit Nodes"
+    # Table pagination buttons: screen reader names.
+    first_page: "First Page"
+    previous_page: "Previous Page"
+    next_page: "Next Page"
+    last_page: "Last Page"
+    # Table pagination: the page size select's screen reader name, its options
+    # ({count} is the number of rows) and the page count.
+    page_size: "Rows per page"
+    page_size_option: "Show {count}"
+    page_count: "Page {page} of {pages}"
+    # Recent queries. {time} is when the query was saved, in the viewer's time
+    # zone.
+    history_title: "Recent queries"
+    history_open: "Open"
+    history_delete: "Delete"
+    history_clear_all: "Clear all"
+    history_clear_confirm: "Delete all saved queries from this browser?"
+    history_clear_cancel: "Cancel"
+    history_back: "Back"
+    history_saved_at: "Saved {time}"
+    history_rerun: "Run again"
+    history_new_target: "New target"
+    history_location_unavailable: "No longer available: {locations}"
+    history_variable_unavailable: "No longer available: {value}"
+    # Shared result page (/?share=<id>). {time} is shown in the viewer's time
+    # zone.
+    share_title: "Shared result"
+    share_loading: "Loading the shared result..."
+    share_error: "The shared result could not be loaded. Please try again later."
+    share_result_time: "Result from {time}"
+    share_expires: "Link expires {time}"
+    share_run_query: "Run this query"
+    share_new_query: "New query"
+    # A result's Share button and its popover. Each time a visitor can keep the
+    # link for (share.timeout_choices) is shown in the largest unit it is a whole
+    # number of, with {count} in that unit.
+    share_result: "Share Result"
+    share_keep_for: "Keep for"
+    share_create: "Create Link"
+    share_link: "Link to this result"
+    share_notice: "Anyone with the link can see this result, including the target."
+    share_delete: "Delete Link"
+    share_deleted: "Link deleted"
+    # A link made from an earlier result of the same query, before it ran again
+    # ({time} in the viewer's time zone), who can delete a link, the note when it
+    # was shared again elsewhere, and what is announced when a link expires.
+    share_earlier_link: "Link to the result from {time}"
+    share_delete_scope: "You can delete the link from this browser, here or under {shares}, until it expires."
+    share_delete_rotated: "This link can't be deleted from this browser any more: the result was shared again elsewhere. It works until it expires."
+    share_link_expired: "The link has expired."
+    share_minute: "{count} minute"
+    share_minutes: "{count} minutes"
+    share_hour: "{count} hour"
+    share_hours: "{count} hours"
+    share_day: "{count} day"
+    share_days: "{count} days"
+    # Saved queries whose result has a share link, and "Your shared links", the
+    # links created in this browser.
+    history_shared: "Link shared"
+    history_share_kept: "Deleting saved queries doesn't delete their share links: they stay under {shares} and keep working until they expire."
+    shares_title: "Your shared links"
+    shares_forget: "Forget"
+    shares_clear_all: "Forget all"
+    shares_clear_confirm: "Forget every shared link in this browser? The links keep working until they expire, and can no longer be deleted from here."
+    shares_clear_cancel: "Cancel"
+    share_delete_scope_page: "You can delete the link from this page until you close or reload it."
 
   theme:
     # Force light or dark mode. Default: unset (follows the visitor's system).
@@ -467,8 +716,10 @@ web:
     fonts:
       body: "Nunito"
       mono: "Fira Code"
-      # Download non-default fonts from Google Fonts when the UI is built. The
-      # default fonts ship with hyperglass and never need network access.
+      # Download non-default fonts when the UI is built: needs outbound HTTPS
+      # (TCP 443) from the server to fonts.googleapis.com and fonts.gstatic.com.
+      # When false, browsers load a non-default font from Google. The default
+      # fonts ship with hyperglass and never need network access.
       download: false
     # Palette. Any CSS colour. The functional colours default to a palette colour:
     # primary=cyan, secondary=blue, success=green, warning=yellow, error=orange,

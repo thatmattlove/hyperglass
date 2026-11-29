@@ -24,7 +24,7 @@ if t.TYPE_CHECKING:
     from .._output import OutputType
 
 
-def parse_bird(output: t.Sequence[str]) -> "OutputDataModel":
+def parse_bird(output: t.Sequence[str], vrf: str = "default") -> "OutputDataModel":
     """Parse a BIRD `show route all` response."""
     _log = log.bind(plugin=BGPRoutePluginBird.__name__)
 
@@ -35,7 +35,7 @@ def parse_bird(output: t.Sequence[str]) -> "OutputDataModel":
         if not routes:
             return None
 
-        return bird_bgp_table(routes)
+        return bird_bgp_table(routes, vrf)
 
     except (ValueError, ValidationError) as err:
         _log.critical(err)
@@ -78,5 +78,5 @@ class BGPRoutePluginBird(OutputPlugin):
                 ):
                     return None
                 return output
-            return parse_bird(output)
+            return parse_bird(output, query.device.vrf or "default")
         return output

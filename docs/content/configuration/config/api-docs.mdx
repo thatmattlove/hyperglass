@@ -4,11 +4,19 @@ Hyperglass generates documentation for the REST API from its OpenAPI schema and 
 
 | Parameter          | Type    | Default Value                    | Description                                                                                                                                                                  |
 | :----------------- | :------ | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs.enable`      | Boolean | `true`                           | Enable or disable the REST API documentation.                                                                                                                                |
+| `docs.enable`      | Boolean | `false`                          | Enable or disable the REST API documentation. The documentation is off by default because it publishes the API schema; set `true` to serve it at `docs.path`.              |
 | `docs.path`        | String  | /api/docs                        | Path to the REST API documentation.                                                                                                                                          |
 | `docs.title`       | String  | \{site_title\} API Documentation | API docs title. `{site_title}` is replaced with the `site_title` value from the [top level parameters](/configuration/config.mdx#top-level-parameters).                      |
 | `docs.description` | String  |                                  | API docs description. Appears below the title.                                                                                                                               |
 | `docs.base_url`    | URL     | https://lg.example.net           | Server URL for request samples and the try-it console. When you leave it unset, the documentation uses the host that serves it. Set it to the public URL of your looking glass. |
+
+When `cache.refresh.enable` is `true`, a `POST /api/query` request can set `"force": true` to run the query on the device again instead of answering from the cache. Each successful response's `refresh_in` field gives the seconds until a forced query would run, or `null` when forced refresh is disabled. See [Forced refresh](/configuration/config/caching#forced-refresh).
+
+When `query_limit.enable` is `true`, a `POST /api/query` request over the limit gets HTTP 429 with a `Retry-After` header, in seconds. See [Query Rate Limit](/configuration/config/query-limit).
+
+A `GET /api/devices/{id}` request for an ID that no device has gets HTTP 404, with [`messages.not_found`](/configuration/config/messages) as `output`. `{type}` is [`web.text.query_location`](/configuration/config/web-ui) and `{name}` is the requested ID.
+
+When `share.enable` is `true`, `POST /api/share`, `GET /api/share/{id}` and `DELETE /api/share/{id}` copy a cached result into a snapshot, read it and delete it. They are not in the generated documentation; see [Share Snapshots](/configuration/config/share#api).
 
 ### Endpoint Parameters
 
@@ -33,7 +41,7 @@ The `devices`, `info`, `queries` and `query` sections each take a `title`, `desc
 
 ```yaml filename="config.yaml"
 docs:
-    enable: true
+    enable: false
     path: /api/docs
     title: "{site_title} API Documentation"
     description: ""

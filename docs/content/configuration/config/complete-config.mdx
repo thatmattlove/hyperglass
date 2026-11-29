@@ -61,12 +61,71 @@ Controls how Hyperglass caches query responses to improve performance.
 | :-------- | :--- | :------ | :---------- |
 | `cache.timeout` | Integer | `120` | Cache timeout in seconds. How long responses are cached. |
 | `cache.show_text` | Boolean | `true` | Whether to show cache timeout countdown to users. |
+| `cache.refresh.enable` | Boolean | `false` | Let a query sent with `force` run a cached query on the device again. The UI's requery button then sends `force`. See [Forced refresh](/configuration/config/caching#forced-refresh). |
+| `cache.refresh.min_interval` | Integer | `30` | Minimum seconds between runs of one query through `force`. Must be greater than 0 and less than `cache.timeout` when refresh is enabled. |
 
 #### Example: Cache Configuration
 ```yaml filename="config.yaml"
 cache:
   timeout: 300      # Cache for 5 minutes
   show_text: true   # Show "Results cached for X seconds" to users
+  refresh:
+    enable: true      # Let requests sent with `force` bypass the cache
+    min_interval: 30  # At most one forced run of a query starts every 30 seconds
+```
+
+---
+
+## Query Rate Limit
+
+Limits how many queries each client, and all clients together, can send to `POST /api/query`. Off by default. See [Query Rate Limit](/configuration/config/query-limit).
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `query_limit.enable` | Boolean | `false` | Count queries and answer those over the limit with HTTP 429. |
+| `query_limit.client_limit` | Integer | `30` | Queries per window from one client: an IPv4 address or an IPv6 /64. Each selected location is one query. |
+| `query_limit.global_limit` | Integer | `300` | Queries per window from all clients together. |
+| `query_limit.window` | Integer | `60` | Length of the counting window, in seconds, up to 2592000 (30 days). Also sent as `Retry-After`. |
+
+#### Example: Query Rate Limit
+```yaml filename="config.yaml"
+query_limit:
+  enable: true
+  client_limit: 30   # 30 queries a minute per IPv4 address or IPv6 /64
+  global_limit: 300  # 300 queries a minute from everyone
+  window: 60
+```
+
+---
+
+## Share Snapshots
+
+Lets visitors copy a cached query result into a snapshot that anyone with its link can read until it expires. Off by default. See [Share Snapshots](/configuration/config/share).
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `share.enable` | Boolean | `false` | Register `POST /api/share`, `GET /api/share/{id}` and `DELETE /api/share/{id}`, and show a [Share button](/configuration/config/share#the-share-button) on results. Sent to the UI. |
+| `share.remember_links` | Boolean | `true` | Keep the links a browser creates, with their delete tokens, in its local storage (`hyperglass.shares`), to copy or delete later under ["Your shared links"](/configuration/config/share#your-shared-links). With `false`, they are kept in the page's memory only, until it is closed or reloaded, and a browser deletes its stored links when it loads the page. Turn it off on kiosks and shared terminals. Sent to the UI. |
+| `share.timeout` | Integer | `2592000` | Seconds a snapshot is kept when the request doesn't choose (`expiresIn`). Must be one of `share.timeout_choices`. Reading a snapshot doesn't extend it. |
+| `share.max_timeout` | Integer | `7776000` | The longest a visitor can choose, from `60` to `31536000` (1 year). Longer `timeout_choices` are dropped. Lowering it doesn't shorten existing snapshots; delete them with `hyperglass share delete` or `hyperglass share clear`. Set below `timeout`, Hyperglass doesn't start (even with sharing off) until `timeout` is one of the remaining choices. |
+| `share.timeout_choices` | List of Integers | `[604800, 2592000, 7776000]` | Times, in seconds, a visitor can choose to keep a snapshot for (7, 30 and 90 days). Sent to the UI with `share.timeout`. |
+| `share.max_entries` | Integer | `1000` | Live snapshots from all clients together. When full, new shares get HTTP 503; none is deleted to make room. |
+| `share.max_size` | Integer | `262144` | Bytes of one snapshot. Larger results get HTTP 413. |
+| `share.quota.client_limit` | Integer | `10` | Shares per window from one client: an IPv4 address or an IPv6 /64. |
+| `share.quota.global_limit` | Integer | `100` | Shares per window from all clients together. |
+| `share.quota.window` | Integer | `3600` | Length of the share counting window, in seconds, up to 2592000. Also sent as `Retry-After`. |
+| `share.read_quota.client_limit` | Integer | `60` | Snapshot reads and delete requests per window from one client. |
+| `share.read_quota.global_limit` | Integer | `1200` | Snapshot reads and delete requests per window from all clients together. |
+| `share.read_quota.window` | Integer | `60` | Length of the read counting window, in seconds, up to 2592000. Also sent as `Retry-After`. |
+
+#### Example: Share Snapshots
+```yaml filename="config.yaml"
+share:
+  enable: true
+  timeout: 86400            # one day unless the visitor picks another choice
+  max_timeout: 604800       # at most a week
+  timeout_choices: [86400, 604800]
+  max_entries: 500          # at most 500 x 256 KiB = 125 MiB of snapshots
 ```
 
 ---
@@ -77,7 +136,7 @@ Controls the automatically generated API documentation. Hyperglass serves it at 
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `docs.enable` | Boolean | `true` | Enable or disable API documentation. |
+| `docs.enable` | Boolean | `false` | Enable or disable API documentation. |
 | `docs.path` | String | `/api/docs` | HTTP path where API documentation is accessible. Must start with `/`. |
 | `docs.title` | String | `{site_title} API Documentation` | API documentation title. `{site_title}` is automatically replaced. |
 | `docs.description` | String | `""` | Description appearing below the API documentation title. |
@@ -202,6 +261,24 @@ logging:
 
 ---
 
+## Metrics Configuration
+
+Exposes [Prometheus](https://prometheus.io) metrics. See [Health & Monitoring](/configuration/config/monitoring.mdx) for the metric names and labels.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `metrics.enable` | Boolean | `false` | Expose Prometheus metrics. The endpoint is unauthenticated. |
+| `metrics.path` | String | `/metrics` | Path at which metrics are exposed. |
+
+#### Example: Metrics Configuration
+```yaml filename="config.yaml"
+metrics:
+  enable: true
+  path: "/metrics"
+```
+
+---
+
 ## Messages Configuration
 
 Customize error messages and user-facing text shown in the UI and API responses.
@@ -222,6 +299,15 @@ Customize error messages and user-facing text shown in the UI and API responses.
 | `messages.no_response` | String | `No response.` | Deprecated. Accepted but not displayed. Setting it logs a warning at startup. No removal release is scheduled. |
 | `messages.no_output` | String | `The query completed, but no matching results were found.` | Shown for successful queries with empty results. |
 | `messages.device_command_error` | String | `The query command failed on {device_name}.` | Shown when a device rejects a command or denies permission to run it. |
+| `messages.rate_limited` | String | `Too many requests. Please try again later.` | Shown when a query is over the [query rate limit](/configuration/config/query-limit). |
+| `messages.share_result_expired` | String | `This result is no longer cached. Run the query again to share it.` | Returned with HTTP 404 when a [share](/configuration/config/share) is requested for a result that is no longer cached. |
+| `messages.share_pending` | String | `This result is still being completed. Try again in a moment.` | Returned with HTTP 409 when a share is requested while the result's enrichment is running. |
+| `messages.share_not_allowed` | String | `This result can't be shared.` | Returned with HTTP 403 when a share is requested for a directive with `retain: false`. |
+| `messages.share_too_large` | String | `This result is too large to share.` | Returned with HTTP 413 when a snapshot would be larger than `share.max_size`. |
+| `messages.share_unavailable` | String | `Sharing is unavailable right now. Please try again later.` | Returned with HTTP 503 when `share.max_entries` snapshots exist, or when Redis is full (`maxmemory` with `noeviction`). |
+| `messages.share_not_found` | String | `This shared result does not exist or has expired.` | Returned with HTTP 404 for a missing, expired or deleted share, or a wrong delete token. |
+| `messages.share_invalid_expiry` | String | `Choose one of the offered times to keep the shared result.` | Returned with HTTP 400 when a share request's `expiresIn` is not one of `share.timeout_choices`. |
+| `messages.share_unsupported` | String | `This shared result was saved in a format this version can't show.` | Returned with HTTP 422 for a share stored in a snapshot version this version doesn't read. |
 
 #### Example: Custom Messages
 ```yaml filename="config.yaml"
@@ -275,8 +361,8 @@ Controls how Hyperglass processes and displays structured data from network devi
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `structured.enable_for_traceroute` | Boolean | `true` | Set `false` to return text traceroute on every device. Otherwise the device's structured-output setting applies. Every platform requires explicit opt-in. |
-| `structured.enable_for_bgp_route` | Boolean | `true` | Set `false` to return text BGP routes on every device. Otherwise the device's structured-output setting applies. Every platform requires explicit opt-in. |
+| `structured.enable_for_traceroute` | Boolean | `true` | Set `false` to return text traceroute on every device. Otherwise the device's structured-output setting applies, which is on by default on platforms that have a parser. |
+| `structured.enable_for_bgp_route` | Boolean | `true` | Set `false` to return text BGP routes on every device. Otherwise the device's structured-output setting applies, which is on by default on platforms that have a parser. |
 
 #### Example: Structured Output Configuration
 ```yaml filename="config.yaml"
@@ -305,6 +391,7 @@ Extensive customization options for the web interface appearance and behavior.
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `web.location_display_mode` | String | `auto` | Location selector style: `auto`, `dropdown`, or `gallery`. |
+| `web.locale` | String | `en` | BCP 47 tag of a language, optional script and optional region, such as `fr`, `pt-BR` or `zh-Hant-TW`, for the route table's age column and the date and time in its tooltip (24-hour, always in UTC), on screen and when the table is copied. A region without its own translation uses its language's (`de-LU` uses `de`); without one, both the age and the tooltip are English. |
 | `web.my_ip` | String | `server` | How the My IP button finds the visitor's address. `server` reads it from the request to Hyperglass and shows a public address only. `external` looks it up with myip.wtf after the visitor confirms. `off` hides the button. |
 | `web.client_ip.header` | String | | Single-address request header that a trusted proxy overwrites, for example `X-Real-IP`, or `CF-Connecting-IP` behind a CDN. When unset, Hyperglass reads `X-Forwarded-For`. |
 | `web.client_ip.trusted_proxies` | List of networks | `[]` | Networks of the proxies that connect to Hyperglass. Client address headers are read only from these peers. When empty, the headers are ignored. |
@@ -393,6 +480,15 @@ web:
     required: true  # Users must agree to proceed
 ```
 
+### Query History
+
+Each browser keeps its own successful queries and lists them under "Recent queries" on the landing page. See [Query history](/configuration/config/web-ui#query-history) for what is stored.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `web.history.enable` | Boolean | `true` | Keep successful queries and their output in the visitor's browser and list them under "Recent queries". Turn it off for kiosks and shared terminals. |
+| `web.history.limit` | Integer | `10` | Number of queries each browser keeps, from 1 to 50. The oldest is removed when a new one is saved. |
+
 ### Text Customization
 
 Customize almost all text displayed in the user interface.
@@ -406,6 +502,7 @@ Customize almost all text displayed in the user interface.
 | `web.text.query_location` | String | `Location` | Label for location/router selection field. |
 | `web.text.query_type` | String | `Query Type` | Label for query type selection field. |
 | `web.text.query_target` | String | `Target` | Label for target input field. |
+| `web.text.no_common_query_types` | String | `{query_location_plural} {locations} have no {query_type_plural} in common.` | Error shown on the location field when the selected locations have no query type in common. `{locations}` is their names, separated by commas. `{query_location_plural}` and `{query_type_plural}` are `web.text.query_location` and `web.text.query_type` with an English plural (`s` added, for example); a translation can write its own words instead. |
 
 #### Title Display Mode
 
@@ -447,11 +544,100 @@ The "My IP" button automatically detects the user's public IP address and popula
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `web.text.cache_prefix` | String | `Results cached for ` | Prefix for cache countdown timer. Hyperglass adds one trailing space. |
-| `web.text.cache_icon` | String | `Cached from {time} UTC` | Tooltip for cached result indicator. |
+| `web.text.cache_icon` | String | `Cached from {time}` | Tooltip for cached result indicator. |
 | `web.text.complete_time` | String | `Completed in {seconds}` | Tooltip showing query completion time. |
 | `web.text.copy_output` | String | `Copy Output` | Tooltip and accessible name of the button that copies a result. |
 | `web.text.reload_query` | String | `Reload Query` | Tooltip and accessible name of the button that runs a query again. |
+| `web.text.refresh_cooldown` | String | `Refresh available in {seconds}s` | Shown under a result's header when its requery button is pressed before a forced refresh is allowed, counting down to zero, and announced once to screen readers. `{seconds}` is the time left. Used only with `cache.refresh.enable`. |
 | `web.text.view_as_path` | String | `View AS Path` | Tooltip and accessible name of the button that opens the AS path chart. |
+| `web.text.submit_query` | String | `Submit Query` | Tooltip and accessible name of the form's submit button. |
+| `web.text.reset_form` | String | `Reset` | Accessible name of the button that leaves the results for the form. |
+| `web.text.as_path_internal` | String | `Internal` | Tooltip and accessible name of the AS path marker of a locally originated route (an empty AS path). |
+| `web.text.as_path_asn` | String | `AS{asn}` | Tooltip of an AS in a route's AS path when its organization isn't known. `{asn}` is the AS number. |
+| `web.text.copy_link` | String | `Copy Link` | Tooltip and accessible name of the button that copies a link to the submitted query. |
+| `web.text.link_copied` | String | `Link copied` | Confirmation shown and announced after the link is copied. |
+| `web.text.query_link` | String | `Link to this query` | Label of the read-only field that shows the link when the browser can't copy it. |
+| `web.text.as_path_title` | String | `Path to {target}` | Heading of the AS path chart. `{target}` is replaced with the query target. |
+| `web.text.zoom_in` | String | `Zoom In` | Accessible name of the AS path chart's zoom in button. |
+| `web.text.zoom_out` | String | `Zoom Out` | Accessible name of the AS path chart's zoom out button. |
+| `web.text.fit_nodes` | String | `Fit Nodes` | Accessible name of the AS path chart's button that fits the whole path in view. |
+| `web.text.first_page` | String | `First Page` | Accessible name of the table button that shows the first page. |
+| `web.text.previous_page` | String | `Previous Page` | Accessible name of the table button that shows the previous page. |
+| `web.text.next_page` | String | `Next Page` | Accessible name of the table button that shows the next page. |
+| `web.text.last_page` | String | `Last Page` | Accessible name of the table button that shows the last page. |
+| `web.text.page_size` | String | `Rows per page` | Accessible name of the table's page size select. |
+| `web.text.page_size_option` | String | `Show {count}` | Each option of the table's page size select. `{count}` is replaced with the number of rows. |
+| `web.text.page_count` | String | `Page {page} of {pages}` | The table's page count. `{page}` is replaced with the current page and `{pages}` with the number of pages. |
+
+#### Query History Text
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `web.text.history_title` | String | `Recent queries` | Heading of the list of saved queries on the landing page. |
+| `web.text.history_open` | String | `Open` | Tooltip and accessible name of the button that shows a saved query's results. |
+| `web.text.history_delete` | String | `Delete` | Tooltip and accessible name of the button that deletes a saved query. |
+| `web.text.history_clear_all` | String | `Clear all` | Button that deletes every saved query, and the button that confirms it. |
+| `web.text.history_clear_confirm` | String | `Delete all saved queries from this browser?` | Question shown before every saved query is deleted. |
+| `web.text.history_clear_cancel` | String | `Cancel` | Button that keeps the saved queries. |
+| `web.text.history_back` | String | `Back` | Button that closes an opened saved query. |
+| `web.text.history_saved_at` | String | `Saved {time}` | When a query was saved. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.history_rerun` | String | `Run again` | Button that fills the form with a saved query and submits it. |
+| `web.text.history_new_target` | String | `New target` | Button that fills the form with a saved query, except its target. |
+| `web.text.history_location_unavailable` | String | `No longer available: {locations}` | Shown on the location field when a saved query's locations are no longer configured. `{locations}` is their names. |
+| `web.text.history_variable_unavailable` | String | `No longer available: {value}` | Shown on a variable's field when a saved query's value for it is no longer an option. `{value}` is the saved value. |
+
+#### Shared Result Text
+
+Text of the page that shows a [shared result](/configuration/config/share#the-shared-result-page). A link that doesn't exist (missing, expired or deleted) shows `messages.share_not_found`, one saved in a format this version can't read shows `messages.share_unsupported`, and a rate-limited request shows `messages.rate_limited`.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `web.text.share_title` | String | `Shared result` | Heading of the shared result page. |
+| `web.text.share_loading` | String | `Loading the shared result...` | Shown while the shared result loads. |
+| `web.text.share_error` | String | `The shared result could not be loaded. Please try again later.` | Shown when the shared result can't be loaded for any other reason: a server or network error, or a response the page can't read. |
+| `web.text.share_result_time` | String | `Result from {time}` | When the shared result was produced. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.share_expires` | String | `Link expires {time}` | When the share link stops working. `{time}` is shown in the viewer's locale and time zone. |
+| `web.text.share_run_query` | String | `Run this query` | Button that fills the form with the shared query, for the visitor to submit. |
+| `web.text.share_new_query` | String | `New query` | Button that leaves the shared result for an empty form. |
+
+#### Share Button Text
+
+Text of the Share button on each result and of its popover, shown when [sharing](/configuration/config/share#the-share-button) is enabled. The link is copied with `web.text.copy_link` (confirmed with `web.text.link_copied`) and its expiry shown with `web.text.share_expires`. A refused request shows the matching message: `messages.share_result_expired`, `share_pending`, `share_not_allowed`, `share_too_large`, `share_unavailable`, `share_invalid_expiry`, `share_not_found` (deleting a link the server no longer has; when the link still exists but its token was replaced, `web.text.share_delete_rotated` is shown instead) or `rate_limited`, and `messages.general` for any other failure.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `web.text.share_result` | String | `Share Result` | Tooltip and accessible name of a result's Share button, and heading of its popover. |
+| `web.text.share_keep_for` | String | `Keep for` | Label of the choice of how long the link is kept (`share.timeout_choices`, `share.timeout` selected). |
+| `web.text.share_create` | String | `Create Link` | Button that creates the link. |
+| `web.text.share_link` | String | `Link to this result` | Label of the read-only field that shows the link. |
+| `web.text.share_notice` | String | `Anyone with the link can see this result, including the target.` | Shown under a created link. |
+| `web.text.share_delete` | String | `Delete Link` | Button that deletes the link. |
+| `web.text.share_deleted` | String | `Link deleted` | Shown and announced once the link is deleted. |
+| `web.text.share_earlier_link` | String | `Link to the result from {time}` | Label of a link created for an earlier result of the same query, before it ran again (a forced refresh, or after its cache expired). `{time}` is when that result was produced, in the viewer's locale and time zone. |
+| `web.text.share_delete_scope` | String | `You can delete the link from this browser, here or under {shares}, until it expires.` | Shown under the links this browser can delete. `{shares}` is `web.text.shares_title`. The delete token is kept in this browser's storage (`hyperglass.shares`) until the link is deleted, forgotten or expires. |
+| `web.text.share_delete_rotated` | String | `This link can't be deleted from this browser any more: the result was shared again elsewhere. It works until it expires.` | Shown in place of **Delete Link** when deleting got HTTP 404 but the link still exists: the same client shared the result again from another page or browser, which replaced the token. |
+| `web.text.share_link_expired` | String | `The link has expired.` | Announced when a link expires while the popover is open. |
+| `web.text.share_minute` | String | `{count} minute` | A time to keep the link of exactly one minute. |
+| `web.text.share_minutes` | String | `{count} minutes` | A time to keep the link in minutes, when it isn't a whole number of hours. `{count}` is the number of minutes, with decimals when it isn't whole. |
+| `web.text.share_hour` | String | `{count} hour` | A time to keep the link of exactly one hour. |
+| `web.text.share_hours` | String | `{count} hours` | A time to keep the link in hours, when it is a whole number of hours but not of days. |
+| `web.text.share_day` | String | `{count} day` | A time to keep the link of exactly one day. |
+| `web.text.share_days` | String | `{count} days` | A time to keep the link in days, when it is a whole number of days. |
+
+#### Shared Links Text
+
+Text of "Your shared links", the share links created in this browser, and of the share links of saved queries, shown when [sharing](/configuration/config/share#your-shared-links) is enabled. Each link is copied with `web.text.copy_link` and deleted with `web.text.share_delete`; its field is labelled `web.text.share_link`, and its times use `web.text.share_result_time` and `web.text.share_expires`.
+
+| Parameter | Type | Default | Description |
+| :-------- | :--- | :------ | :---------- |
+| `web.text.shares_title` | String | `Your shared links` | Heading of the list of share links created in this browser. |
+| `web.text.shares_forget` | String | `Forget` | Button that removes a link this browser can no longer delete (its token was replaced) from the list. |
+| `web.text.shares_clear_all` | String | `Forget all` | Button that removes every link from the list, and the button that confirms it. |
+| `web.text.shares_clear_confirm` | String | `Forget every shared link in this browser? The links keep working until they expire, and can no longer be deleted from here.` | Question shown before every link is removed from the list. |
+| `web.text.shares_clear_cancel` | String | `Cancel` | Button that keeps the links. |
+| `web.text.share_delete_scope_page` | String | `You can delete the link from this page until you close or reload it.` | Shown in place of `share_delete_scope` with `share.remember_links: false`, when links are kept in the page's memory only. |
+| `web.text.history_shared` | String | `Link shared` | Shown on a saved query whose result has a share link that hasn't expired. |
+| `web.text.history_share_kept` | String | `Deleting saved queries doesn't delete their share links: they stay under {shares} and keep working until they expire.` | Shown before every saved query is deleted, when any of them has a share link. `{shares}` is `web.text.shares_title`. |
 
 #### BGP/RPKI Status Text
 
@@ -462,6 +648,9 @@ The "My IP" button automatically detects the user's public IP address and popula
 | `web.text.rpki_unknown` | String | `No ROAs Exist` | Text for RPKI unknown routes. |
 | `web.text.rpki_unverified` | String | `Not Verified` | Text for RPKI unverified routes. |
 | `web.text.no_communities` | String | `No Communities` | Text when route has no BGP communities. |
+| `web.text.no_value` | String | `N/A` | Text in a route table cell that has no value. |
+| `web.text.weight_low_preferred` | String | `Lower Weight is Preferred` | Tooltip of a route's weight when the device prefers the lower weight. |
+| `web.text.weight_high_preferred` | String | `Higher Weight is Preferred` | Tooltip of a route's weight when the device prefers the higher weight. |
 
 #### Example: Complete Text Customization
 ```yaml filename="config.yaml"
@@ -715,6 +904,11 @@ This example sets every key that `config.yaml` accepts, with a comment that expl
 # Unknown keys fail validation, except under logging.http, which passes extra keys
 # to the webhook. A test checks that this file covers every config key, so a new
 # key must be added here before it can be released.
+#
+# Each comment says what a setting does, what it needs to work (network access,
+# credentials, files) and whether it exposes more to visitors. "From the server"
+# means an outbound connection from the Hyperglass host; "from the browser" means
+# a connection from each visitor's browser.
 
 # ---------------------------------------------------------------------------
 # Site identity
@@ -745,15 +939,17 @@ primary_asn: 64496
 request_timeout: 90
 
 # Return static fake output instead of querying devices. For development and
-# testing only. Default: false
+# testing only; no device access is needed. Default: false
 fake_output: false
 
-# Origins allowed to call the API from a browser (CORS). Default: none allowed.
+# Origins allowed to call the API from a browser (CORS). Each origin lets scripts
+# on that site send queries through visitors' browsers. Default: none allowed.
 cors_origins:
   - "https://noc.example.com"
 
 # Common plugins loaded from the plugins folder of the application directory.
 # The file extension is optional. Names with no matching file are ignored.
+# Plugins run inside the server process with its permissions.
 # Default: none. Directive-specific plugins are set in directives.yaml instead.
 plugins:
   - "custom_validation"  # loads <app dir>/plugins/custom_validation.py
@@ -768,13 +964,92 @@ cache:
   timeout: 120
   # Show the cache icon and countdown on cached results in the UI. Default: true
   show_text: true
+  refresh:
+    # Let a query sent with `force` skip the cache and run on the device again.
+    # Exposes more: visitors can make devices run queries more often. Default: false
+    enable: false
+    # Minimum seconds between runs of one query through `force`. Must be less
+    # than timeout when enable is true. Default: 30
+    min_interval: 30
+
+# ---------------------------------------------------------------------------
+# Query rate limit (POST /api/query only)
+# ---------------------------------------------------------------------------
+
+query_limit:
+  # Limit how many queries each client, and all clients together, can send.
+  # Over the limit, a query gets HTTP 429 with messages.rate_limited and
+  # Retry-After, and no device is contacted. Answers from the cache count.
+  # Behind a reverse proxy, set web.client_ip so clients are told apart.
+  # Default: false
+  enable: false
+  # Queries per window from one IPv4 address or IPv6 /64. Each location is a
+  # query: a submission with 10 locations sends 10, so the default allows about
+  # three such submissions a minute. Default: 30
+  client_limit: 30
+  # Queries per window from all clients together. Default: 300
+  global_limit: 300
+  # Length of the counting window, in seconds. Default: 60
+  window: 60
+
+# ---------------------------------------------------------------------------
+# Share snapshots (POST/GET/DELETE /api/share)
+# ---------------------------------------------------------------------------
+
+share:
+  # Let visitors copy a cached query result into a snapshot that anyone with
+  # its link can read until it expires. Snapshots are kept in Redis outside
+  # the state that a restart clears. Exposes more: anyone with a link sees the
+  # result and its target. Adds /api/share. Default: false
+  enable: false
+  # Keep the links a browser creates, with their delete tokens, in its local
+  # storage, to copy or delete later under "Your shared links". Turn it off on
+  # kiosks and shared terminals: links then last until the page is closed or
+  # reloaded. Default: true
+  remember_links: true
+  # Seconds a snapshot is kept when the visitor doesn't choose. Must be one of
+  # timeout_choices. Reading a snapshot doesn't extend it. Default: 2592000 (30 days)
+  timeout: 2592000
+  # The longest a visitor can choose, 60 to 31536000 (1 year). Longer
+  # timeout_choices are dropped. Default: 7776000 (90 days)
+  max_timeout: 7776000
+  # The times, in seconds, a visitor can choose to keep a snapshot for.
+  # Default: 7, 30 and 90 days
+  timeout_choices:
+    - 604800
+    - 2592000
+    - 7776000
+  # Live snapshots from all clients together. When full, new shares get
+  # HTTP 503 with messages.share_unavailable; none is deleted to make room.
+  # Default: 1000
+  max_entries: 1000
+  # Bytes of one snapshot. Storage can reach max_entries x max_size (256 MiB
+  # with the defaults). Default: 262144
+  max_size: 262144
+  quota:
+    # Shares one IPv4 address or IPv6 /64 can create per window. Default: 10
+    client_limit: 10
+    # Shares all clients together can create per window. Default: 100
+    global_limit: 100
+    # Length of the counting window, in seconds. Default: 3600
+    window: 3600
+  read_quota:
+    # Snapshot reads and delete requests per window from one IPv4 address or
+    # IPv6 /64. Default: 60
+    client_limit: 60
+    # Snapshot reads and delete requests per window from all clients together.
+    # Default: 1200
+    global_limit: 1200
+    # Length of the counting window, in seconds. Default: 60
+    window: 60
 
 # ---------------------------------------------------------------------------
 # API documentation (OpenAPI / ReDoc at docs.path)
 # ---------------------------------------------------------------------------
 
 docs:
-  # Serve the API documentation. Default: true
+  # Serve the API documentation and its OpenAPI schema at path. Exposes more:
+  # anyone who can reach the site can read the schema. Default: false
   enable: true
   # Base URL used in request samples, and published as the OpenAPI server URL.
   # Default: https://lg.example.net (not published unless you set it)
@@ -809,8 +1084,8 @@ docs:
 # ---------------------------------------------------------------------------
 
 logging:
-  # Existing directory for the log file, session logs and query samples.
-  # Default: /tmp
+  # Existing directory for the log file, session logs and query samples. The
+  # Hyperglass user must be able to write to it. Default: /tmp
   directory: "/var/log/hyperglass"
   # Log file format: text or json. Default: text
   format: "text"
@@ -818,14 +1093,15 @@ logging:
   max_size: "50MB"
 
   # Write every SSH session, with each command and its output, to
-  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted. Use it to debug
-  # a device, then turn it off. Default: false
+  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted, but the full
+  # device output is kept. Use it to debug a device, then turn it off. Default: false
   session_log: false
 
   # Send log messages to a syslog server. Omit the block to disable syslog.
   syslog:
     # Set false to keep the block but stop sending. Default: true
     enable: true
+    # Syslog server. Needs outbound UDP to host on port from the server.
     host: "syslog.example.com"
     # Port, sent over UDP. Default: 514
     port: 514
@@ -840,9 +1116,12 @@ logging:
     # msteams (Teams Workflows Adaptive Card), slack, or generic (JSON POST).
     # Default: generic
     provider: "generic"
-    # Webhook URL. A query string in the URL is kept.
+    # Webhook URL. Needs outbound HTTP or HTTPS to this URL from the server, plus
+    # outbound TCP to structured.ip_enrichment.whois_host and whois_port (default
+    # bgp.tools, 43) for the visitor lookup. A query string in the URL is kept.
     host: "https://hooks.example.com/hyperglass"
-    # Authentication for the webhook. Omit the block for none.
+    # Credentials for the webhook, if the receiver requires them. Omit the block
+    # for none.
     #   mode: basic   - sends username and password as HTTP basic auth.
     #   mode: api_key - sends password as the value of the header named in header.
     authentication:
@@ -864,7 +1143,8 @@ logging:
 
   # Append one JSON object per query to a JSONL file: the request, the raw device
   # output and the parsed result. Use it to capture parser fixtures or to audit
-  # queries. Default: disabled
+  # queries. Raw output can contain internal addresses, communities and interface
+  # names; keep the file private. Default: disabled
   samples:
     enable: false
     # Output file. Default: <directory>/hyperglass_query_log.jsonl
@@ -877,6 +1157,20 @@ logging:
     max_size: "50MB"
     # Rotated files kept. Minimum 1. Default: 1
     backup_count: 1
+
+# ---------------------------------------------------------------------------
+# Prometheus metrics
+# ---------------------------------------------------------------------------
+#
+# The metrics endpoint is unauthenticated. Restrict access to it at your reverse
+# proxy or firewall.
+
+metrics:
+  # Expose Prometheus metrics on the Hyperglass listener (HYPERGLASS_HOST and
+  # HYPERGLASS_PORT, default port 8001). Exposes more. Default: false
+  enable: false
+  # Path at which metrics are exposed. Default: /metrics
+  path: "/metrics"
 
 # ---------------------------------------------------------------------------
 # User-facing error messages
@@ -906,6 +1200,24 @@ messages:
   no_output: "The query completed, but no matching results were found."
   # The device rejected the command or denied permission. {device_name} is filled in.
   device_command_error: "The query command failed on {device_name}."
+  # A client, or all clients together, sent more queries than query_limit allows.
+  rate_limited: "Too many requests. Please try again later."
+  # A share was requested for a result that is no longer cached (HTTP 404).
+  share_result_expired: "This result is no longer cached. Run the query again to share it."
+  # A share was requested while the result's enrichment is running (HTTP 409).
+  share_pending: "This result is still being completed. Try again in a moment."
+  # A share was requested for a directive with retain: false (HTTP 403).
+  share_not_allowed: "This result can't be shared."
+  # The snapshot would be larger than share.max_size (HTTP 413).
+  share_too_large: "This result is too large to share."
+  # share.max_entries snapshots exist, or Redis is full (HTTP 503).
+  share_unavailable: "Sharing is unavailable right now. Please try again later."
+  # The share does not exist, expired or was deleted, or the delete token is wrong (HTTP 404).
+  share_not_found: "This shared result does not exist or has expired."
+  # A share request's expiresIn is not one of share.timeout_choices (HTTP 400).
+  share_invalid_expiry: "Choose one of the offered times to keep the shared result."
+  # The share was stored in a snapshot version this version doesn't read (HTTP 422).
+  share_unsupported: "This shared result was saved in a format this version can't show."
   # Deprecated keys, accepted with a warning but never shown. No removal release is scheduled.
   # feature_not_enabled, invalid_query, invalid_field, no_response.
 
@@ -913,8 +1225,9 @@ messages:
 # Structured output (tables instead of raw text)
 # ---------------------------------------------------------------------------
 #
-# Structured output is opt-in per device: set structured_output: true on each
-# device in devices.yaml. These settings control what structured results show.
+# Structured output is on by default for every device whose platform has a
+# parser. Set structured_output: false on a device in devices.yaml for text.
+# These settings control what structured results show.
 
 structured:
   # BGP community handling in structured BGP route results.
@@ -936,16 +1249,21 @@ structured:
   # RPKI origin validation state on BGP routes.
   rpki:
     # router   - use the router's own RPKI state.
-    # external - look the state up with backend.
+    # external - look the state up with backend. Sends each route's prefix and
+    #            origin ASN to the backend.
     # Default: router
     mode: "external"
-    # cloudflare or routinator. Default: cloudflare
+    # cloudflare - needs outbound HTTPS (TCP 443) from the server to
+    #              rpki.cloudflare.com.
+    # routinator - needs outbound HTTP or HTTPS from the server to rpki_server_url.
+    # Default: cloudflare
     backend: "routinator"
     # Routinator HTTP API base URL. Required when backend is routinator.
     rpki_server_url: "http://rpki.example.com:8323"
 
-  # Add ASN, organisation, prefix and IXP details from BGP.tools (WHOIS, TCP port
-  # 43, outbound access required). Lookups are cached in memory per worker.
+  # Add ASN, organisation, prefix and IXP details from BGP.tools. Needs outbound
+  # TCP to whois_host on whois_port (default bgp.tools, 43) from the server.
+  # Lookups are cached in memory per worker.
   # Enrichment sends every public traceroute hop, BGP next hop and ASN to
   # BGP.tools over plain-text WHOIS, so this sample leaves it off. See "Data Sent
   # to Third Parties" (/configuration/third-party-data) before enabling it.
@@ -969,7 +1287,9 @@ structured:
     # Default: 10 and 15
     whois_timeout: 10
     whois_bulk_timeout: 15
-    # PTR lookups that fill in missing traceroute hop names.
+    # PTR lookups that fill in missing traceroute hop names, with enrich_traceroute.
+    # They use the server's own system resolver, for public hop addresses only. A
+    # resolver with internal zones can return internal names for those addresses.
     reverse_dns:
       # Lookups in flight at once, per worker process. Default: 4
       workers: 4
@@ -995,10 +1315,12 @@ web:
     enable: true
 
   # How the browser resolves a hostname typed as a target.
-  #   cloudflare / google - DNS-over-HTTPS from the visitor's browser.
-  #   server - resolve through /api/dns on the Hyperglass server, which asks
-  #            server_lookups.dns.resolver. Public A and AAAA records only.
-  #   custom - your own DNS-over-HTTPS endpoint in url (required).
+  #   cloudflare - HTTPS (TCP 443) from the browser to cloudflare-dns.com.
+  #   google     - HTTPS (TCP 443) from the browser to dns.google.
+  #   server     - adds /api/dns: the server asks server_lookups.dns.resolver.
+  #                Public A and AAAA records only. See the warning there.
+  #   custom     - HTTPS from the browser to your DNS-over-HTTPS endpoint in url
+  #                (required). Every visitor must be able to reach it.
   # Default: cloudflare
   dns_provider:
     name: "custom"
@@ -1007,14 +1329,15 @@ web:
   # How the My IP button finds the visitor's address.
   #   server   - the address the request came from (the forwarded address behind
   #              a trusted proxy). No third party is contacted.
-  #   external - look it up with myip.wtf after the visitor confirms.
+  #   external - after the visitor confirms, HTTPS (TCP 443) from the browser to
+  #              ipv4.json.myip.wtf and ipv6.json.myip.wtf.
   #   off      - hide the button.
   # Default: server
   my_ip: "server"
 
-  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names
-  # at bgp.tools.
-  # Default: false
+  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names.
+  # Needs outbound TCP to structured.ip_enrichment.whois_host and whois_port
+  # (default bgp.tools, 43) from the server. Default: false
   aspath_enrichment: false
 
   # Bounds for the lookups the server makes for /api/dns (dns_provider.name:
@@ -1026,8 +1349,12 @@ web:
     # Outbound lookups in flight at once, across all workers. Default: 8
     max_concurrent: 8
     dns:
-      # DNS-over-HTTPS JSON endpoint the server asks.
-      # Default: https://1.1.1.1/dns-query
+      # DNS-over-HTTPS JSON endpoint the server asks for /api/dns. Needs outbound
+      # HTTPS from the server to this URL. Default: https://1.1.1.1/dns-query
+      # WARNING: an internal resolver exposes internal and split-horizon names to
+      # every visitor. The server drops private addresses and some local suffixes,
+      # but still returns public addresses of internal names and shows whether an
+      # internal name exists. Use a public resolver, or one with no internal zones.
       resolver: "https://1.1.1.1/dns-query"
       # Default: 120 per client, 600 in total
       client_limit: 120
@@ -1058,6 +1385,14 @@ web:
   # Default: auto
   location_display_mode: "auto"
 
+  # Language of the route table's age column ("2 hours") and of the time in its
+  # tooltip (24-hour, in UTC), also used when the table is copied: a BCP 47 tag of a
+  # language, optional script and optional region, such as fr, pt-BR or zh-Hant-TW. A
+  # region without its own translation uses its language's (de-LU uses de); without
+  # one, the age and the tooltip are English.
+  # Default: en
+  locale: "en"
+
   # Footer links. {primary_asn} is replaced. side is left or right; order sorts
   # items on the same side; show_icon adds an external-link icon.
   # Default: a PeeringDB link for primary_asn.
@@ -1087,7 +1422,8 @@ web:
       side: "left"
       order: 1
 
-  # Modal shown when the page loads. file is a Markdown file and must exist.
+  # Modal shown when the page loads. file is a Markdown file and must exist and
+  # be readable by the Hyperglass user.
   # required: true makes the visitor accept before querying. Default: disabled
   greeting:
     enable: true
@@ -1095,6 +1431,15 @@ web:
     title: "Welcome"
     button: "Continue"
     required: false
+
+  # Recent queries: each browser keeps its own successful queries and their
+  # output in local storage, never sent to the server, and lists them on the
+  # landing page, where visitors can open, delete or clear them. limit is the
+  # number of queries kept, from 1 to 50. Turn it off for kiosks and shared
+  # terminals. Default: enabled, 10 queries
+  history:
+    enable: true
+    limit: 10
 
   # Logo and favicon. Files must exist. width is a percentage from 1 to 100.
   # Default: the Hyperglass logo, width 50%. logo.height is accepted but ignored;
@@ -1111,7 +1456,8 @@ web:
     image: "/etc/hyperglass/images/opengraph.png"
 
   # Your own JavaScript, loaded in the page head, and HTML, rendered beneath the
-  # app. Files must exist. Default: none
+  # app. Files must exist. The script runs in every visitor's browser, and any
+  # host it loads from must be reachable by them. Default: none
   custom_javascript: "/etc/hyperglass/custom.js"
   custom_html: "/etc/hyperglass/custom.html"
 
@@ -1137,6 +1483,10 @@ web:
     query_location: "Location"
     query_type: "Query Type"
     query_target: "Target"
+    # Error when the selected locations share no query type. {locations} is their
+    # names; {query_location_plural} and {query_type_plural} are the labels above
+    # with an English plural.
+    no_common_query_types: "{query_location_plural} {locations} have no {query_type_plural} in common."
     # Hostname resolution prompts.
     fqdn_tooltip: "Use {protocol}"
     fqdn_message: "Your browser has resolved {fqdn} to"
@@ -1144,7 +1494,7 @@ web:
     fqdn_error_button: "Try Again"
     # Cache and timing.
     cache_prefix: "Results cached for "
-    cache_icon: "Cached from {time} UTC"
+    cache_icon: "Cached from {time}"
     complete_time: "Completed in {seconds}"
     # RPKI states and the empty-communities label.
     rpki_invalid: "Invalid"
@@ -1152,6 +1502,10 @@ web:
     rpki_unknown: "No ROAs Exist"
     rpki_unverified: "Not Verified"
     no_communities: "No Communities"
+    # Route table: an empty cell, and the weight column's tooltip.
+    no_value: "N/A"
+    weight_low_preferred: "Lower Weight is Preferred"
+    weight_high_preferred: "Higher Weight is Preferred"
     # My IP button.
     ip_error: "Unable to determine IP Address"
     no_ip: "No {protocol} Address"
@@ -1162,7 +1516,91 @@ web:
     # Icon-only result buttons: tooltip and screen reader name.
     copy_output: "Copy Output"
     reload_query: "Reload Query"
+    refresh_cooldown: "Refresh available in {seconds}s"
     view_as_path: "View AS Path"
+    # Form buttons: screen reader names (the submit button's is also its tooltip).
+    submit_query: "Submit Query"
+    reset_form: "Reset"
+    # AS path of a locally originated route: tooltip and screen reader name.
+    as_path_internal: "Internal"
+    # Tooltip of an AS in an AS path whose organization isn't known.
+    as_path_asn: "AS{asn}"
+    # Results view: copy a link to the query, its confirmation, and the label of the
+    # field that shows the link when the clipboard isn't available.
+    copy_link: "Copy Link"
+    link_copied: "Link copied"
+    query_link: "Link to this query"
+    # AS path chart: modal heading ({target} is the query target) and zoom controls.
+    as_path_title: "Path to {target}"
+    zoom_in: "Zoom In"
+    zoom_out: "Zoom Out"
+    fit_nodes: "Fit Nodes"
+    # Table pagination buttons: screen reader names.
+    first_page: "First Page"
+    previous_page: "Previous Page"
+    next_page: "Next Page"
+    last_page: "Last Page"
+    # Table pagination: the page size select's screen reader name, its options
+    # ({count} is the number of rows) and the page count.
+    page_size: "Rows per page"
+    page_size_option: "Show {count}"
+    page_count: "Page {page} of {pages}"
+    # Recent queries. {time} is when the query was saved, in the viewer's time
+    # zone.
+    history_title: "Recent queries"
+    history_open: "Open"
+    history_delete: "Delete"
+    history_clear_all: "Clear all"
+    history_clear_confirm: "Delete all saved queries from this browser?"
+    history_clear_cancel: "Cancel"
+    history_back: "Back"
+    history_saved_at: "Saved {time}"
+    history_rerun: "Run again"
+    history_new_target: "New target"
+    history_location_unavailable: "No longer available: {locations}"
+    history_variable_unavailable: "No longer available: {value}"
+    # Shared result page (/?share=<id>). {time} is shown in the viewer's time
+    # zone.
+    share_title: "Shared result"
+    share_loading: "Loading the shared result..."
+    share_error: "The shared result could not be loaded. Please try again later."
+    share_result_time: "Result from {time}"
+    share_expires: "Link expires {time}"
+    share_run_query: "Run this query"
+    share_new_query: "New query"
+    # A result's Share button and its popover. Each time a visitor can keep the
+    # link for (share.timeout_choices) is shown in the largest unit it is a whole
+    # number of, with {count} in that unit.
+    share_result: "Share Result"
+    share_keep_for: "Keep for"
+    share_create: "Create Link"
+    share_link: "Link to this result"
+    share_notice: "Anyone with the link can see this result, including the target."
+    share_delete: "Delete Link"
+    share_deleted: "Link deleted"
+    # A link made from an earlier result of the same query, before it ran again
+    # ({time} in the viewer's time zone), who can delete a link, the note when it
+    # was shared again elsewhere, and what is announced when a link expires.
+    share_earlier_link: "Link to the result from {time}"
+    share_delete_scope: "You can delete the link from this browser, here or under {shares}, until it expires."
+    share_delete_rotated: "This link can't be deleted from this browser any more: the result was shared again elsewhere. It works until it expires."
+    share_link_expired: "The link has expired."
+    share_minute: "{count} minute"
+    share_minutes: "{count} minutes"
+    share_hour: "{count} hour"
+    share_hours: "{count} hours"
+    share_day: "{count} day"
+    share_days: "{count} days"
+    # Saved queries whose result has a share link, and "Your shared links", the
+    # links created in this browser.
+    history_shared: "Link shared"
+    history_share_kept: "Deleting saved queries doesn't delete their share links: they stay under {shares} and keep working until they expire."
+    shares_title: "Your shared links"
+    shares_forget: "Forget"
+    shares_clear_all: "Forget all"
+    shares_clear_confirm: "Forget every shared link in this browser? The links keep working until they expire, and can no longer be deleted from here."
+    shares_clear_cancel: "Cancel"
+    share_delete_scope_page: "You can delete the link from this page until you close or reload it."
 
   theme:
     # Force light or dark mode. Default: unset (follows the visitor's system).
@@ -1171,8 +1609,10 @@ web:
     fonts:
       body: "Nunito"
       mono: "Fira Code"
-      # Download non-default fonts from Google Fonts when the UI is built. The
-      # default fonts ship with hyperglass and never need network access.
+      # Download non-default fonts when the UI is built: needs outbound HTTPS
+      # (TCP 443) from the server to fonts.googleapis.com and fonts.gstatic.com.
+      # When false, browsers load a non-default font from Google. The default
+      # fonts ship with hyperglass and never need network access.
       download: false
     # Palette. Any CSS colour. The functional colours default to a palette colour:
     # primary=cyan, secondary=blue, success=green, warning=yellow, error=orange,

@@ -16,11 +16,12 @@ from hyperglass.state import use_state
 from hyperglass.settings import Settings
 from hyperglass.cli.onboard.files import YamlFile
 from hyperglass.cli.onboard.probe import cases, probe, field_coverage
+from hyperglass.exceptions.private import ConfigError
 from hyperglass.cli.onboard.runtime import runtime
 from hyperglass.models.config.devices import Device
 from hyperglass.execution.drivers.ssh_netmiko import NetmikoConnection, collect_commands
 
-runner = CliRunner(mix_stderr=False)
+runner = CliRunner()
 
 ENTRY = {
     "name": "Test FRR",
@@ -47,7 +48,7 @@ def config(tmp_path, monkeypatch):
     return tmp_path
 
 
-@pytest.mark.parametrize("structured_answer, structured", [("", False), ("y", True)])
+@pytest.mark.parametrize("structured_answer, structured", [("", True), ("n", False)])
 def test_device_prompts_validate_and_do_not_publish_credentials(
     config, structured_answer, structured
 ):
@@ -182,6 +183,15 @@ def test_runtime_does_not_replace_server_configuration(config):
     assert server.plugins("output") == plugins
 
 
+def test_runtime_rejects_custom_directive_with_builtin_id(config):
+    """Onboarding refuses a built-in id, as startup does (#516)."""
+    directive = {"name": "Ping", "field": None, "rules": [{"condition": None, "command": "x"}]}
+    (config / "directives.yaml").write_text(yaml.safe_dump({"__hyperglass_frr_ping__": directive}))
+    with pytest.raises(ConfigError) as error, runtime():
+        pass
+    assert "'__hyperglass_frr_ping__'" in error.value.message
+
+
 def test_cases_cover_offered_builtins_and_families(config):
     with runtime() as state:
         queries = list(cases(state.devices[0], TARGETS))
@@ -253,6 +263,7 @@ def test_fields_keep_zero_values_and_report_unverified():
 
 
 def test_check_does_not_request_version_for_vrf_commands(config, monkeypatch):
+    # Project
     from hyperglass.cli.onboard import check
 
     monkeypatch.setattr(check, "cache_available", lambda: True)
@@ -462,3 +473,24 @@ def test_invalid_yaml_does_not_leak_credential_lines(config):
     assert result.exit_code == 1
     assert json.loads(result.stdout)["error"] == "Invalid YAML configuration"
     assert "secret-invalid-yaml" not in result.stdout + result.stderr
+
+
+def test_port_prompt_rejects_out_of_range_values():
+    """The port prompt asks again until it gets an integer from 1 to 65535."""
+    # Third Party
+    import typer
+
+    # Project
+    from hyperglass.cli.onboard.prompts import Port, prompt
+
+    app = typer.Typer()
+
+    @app.command()
+    def main():
+        typer.echo(prompt("Port", default=22, type=Port, err=True))
+
+    result = runner.invoke(app, [], input="0\n65536\nssh\n2222\n")
+
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert result.stdout.strip() == "2222"
+    assert result.stderr.count("Error:") == 3

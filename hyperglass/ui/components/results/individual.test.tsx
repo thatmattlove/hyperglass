@@ -1,9 +1,11 @@
 import { Accordion } from '@chakra-ui/react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { BiError } from 'react-icons/bi';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IMPORT_WAIT, makeConfig, renderWithProviders, testConfig } from '~/__tests__/render';
 import { useFormState } from '~/hooks';
+import { formatTimestamp } from '~/util';
 import { Result } from './individual';
 
 import type { Config } from '~/types';
@@ -136,13 +138,15 @@ async function settled(): Promise<void> {
   await waitFor(() => expect(statusIcon()).toBeInTheDocument(), IMPORT_WAIT);
 }
 
-/**
- * Wait until a query that threw has settled. `Result` only flags and expands a result
- * when the response body arrives, so a failed request leaves it collapsed.
- */
-async function failed(): Promise<void> {
-  await waitFor(() => expect(header()).toBeEnabled(), IMPORT_WAIT);
-  await waitFor(() => expect(statusIcon()).toBeInTheDocument(), IMPORT_WAIT);
+/** The drawing of the header's status icon, to tell the error icon from the success icon. */
+function statusIconPath(): string | null | undefined {
+  return statusIcon()?.querySelector('path')?.getAttribute('d');
+}
+
+/** The drawing of the error icon the header shows for a failed query. */
+function errorIconPath(): string | null | undefined {
+  const { container } = render(<BiError />);
+  return container.querySelector('path')?.getAttribute('d');
 }
 
 /**
@@ -166,8 +170,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmount before resetting the store. Testing Library's own cleanup runs after this
+  // hook, and zustand 5 delivers the reset to a mounted `Result` at once: it would query
+  // the emptied form with the real `fetch`, and that request fails during the next test.
+  cleanup();
   useFormState.setState(initialFormState, true);
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -209,6 +218,7 @@ describe('Result', () => {
       renderResult();
       await settled();
 
+      expect(statusIconPath()).not.toBe(errorIconPath());
       await userEvent.hover(statusIcon() as Element);
 
       expect(
@@ -312,41 +322,70 @@ describe('Result', () => {
     ])('shows the message for %s', async (_, error, message) => {
       stubFetch(vi.fn(async () => Promise.reject(error)));
       renderResult();
-      await failed();
+      await settled();
 
       expect(screen.getByRole('alert', { hidden: true })).toHaveTextContent(message);
     });
 
-    // A request that fails without a response body (timeout, network error, non-JSON
-    // body) is not treated as an error: the result stays collapsed and the header shows
-    // the success icon. This documents current behaviour, which #509 tracks as a bug;
-    // the test changes when #509 is fixed.
-    it('leaves a failed request collapsed and unflagged', async () => {
-      stubFetch(vi.fn(async () => Promise.reject(new Error('Timeout exceeded'))));
+    // A request that fails without an error body (#509). `useLGQuery` surfaces each of
+    // these as an `error` with no `data`.
+    it.each([
+      [
+        // `fetchWithTimeout` aborts the request once `requestTimeout` passes.
+        'a timed out request',
+        async () => Promise.reject(new DOMException('This operation was aborted', 'AbortError')),
+        testConfig.messages.requestTimeout,
+      ],
+      [
+        'a network error',
+        async () => Promise.reject(new TypeError('Failed to fetch')),
+        'Failed To Fetch',
+      ],
+      [
+        'a response that is not JSON',
+        async () =>
+          ({
+            json: async () => Promise.reject(new SyntaxError('Unexpected token <')),
+            statusText: 'bad gateway',
+          }) as unknown as Response,
+        'Bad Gateway',
+      ],
+    ])('expands and flags %s as an error', async (_, impl, message) => {
+      stubFetch(vi.fn(impl));
       renderResult();
-      await failed();
+      await settled();
 
-      expect(header()).toHaveAttribute('aria-expanded', 'false');
+      const alert = screen.getByRole('alert', { hidden: true });
+      expect(alert).toHaveTextContent(message);
+      expect(alert).toHaveAttribute('data-status', 'error');
+      expect(screen.queryByText(testConfig.web.text.cachePrefix.trim())).not.toBeInTheDocument();
+      expect(statusIconPath()).toBe(errorIconPath());
       await userEvent.hover(statusIcon() as Element);
       expect(
-        await screen.findByRole('tooltip', { name: 'Completed in 0 seconds' }, IMPORT_WAIT),
+        await screen.findByRole('tooltip', { name: message }, IMPORT_WAIT),
       ).toBeInTheDocument();
     });
 
-    it('shows the response status text when the body is not JSON', async () => {
-      stubFetch(
-        vi.fn(
-          async () =>
-            ({
-              json: async () => Promise.reject(new SyntaxError('Unexpected token <')),
-              statusText: 'bad gateway',
-            }) as unknown as Response,
-        ),
+    it('shows the error when a requery fails', async () => {
+      const fetch = stubFetch(
+        vi
+          .fn()
+          .mockResolvedValueOnce({ json: async () => response({ output: 'first' }) })
+          .mockRejectedValueOnce(new TypeError('Failed to fetch')),
       );
-      renderResult();
-      await failed();
+      const { container } = renderResult();
+      await settled();
+      const successIconPath = statusIconPath();
 
-      expect(screen.getByRole('alert', { hidden: true })).toHaveTextContent('Bad Gateway');
+      await userEvent.click(actionButtons()[1]);
+
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
+        'Failed To Fetch',
+      );
+      expect(container.querySelector('pre')).not.toBeInTheDocument();
+      expect(statusIconPath()).toBe(errorIconPath());
+      expect(statusIconPath()).not.toBe(successIconPath);
     });
 
     it('shows a toast and nothing else for an unknown device', async () => {
@@ -416,6 +455,89 @@ describe('Result', () => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(useFormState.getState().responses.router_one.output).toBe('second');
     });
+
+    it('forces a fresh run when refresh is enabled, then shows the cooldown', async () => {
+      const config = makeConfig({ cache: { refresh: { enable: true } } });
+      const fetch = stubFetch(
+        vi
+          .fn()
+          .mockResolvedValueOnce({
+            json: async () => response({ output: 'first', cached: true, refresh_in: 0 }),
+          })
+          .mockResolvedValueOnce({
+            json: async () => response({ output: 'second', refresh_in: 30 }),
+          }),
+      );
+      const { container } = renderResult({ config });
+      await settled();
+
+      await userEvent.click(actionButtons()[1]);
+      await waitFor(() => expect(container.querySelector('pre')).toHaveTextContent('second'));
+      const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(init.body));
+      expect(bodies.map(body => body.force)).toEqual([undefined, true]);
+      // The forced run ran on the device: the new output is the feedback, no countdown yet.
+      expect(screen.queryByText(/^Refresh available in/, { ignore: '[aria-live]' })).toBeNull();
+
+      // A second click within `refresh_in` sends nothing and says how long to wait.
+      await userEvent.click(actionButtons()[1]);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      // The visible countdown, under the header rather than in the row of buttons, so it
+      // doesn't widen that row; the live region announces the same text once.
+      const countdown = screen.getByText(/^Refresh available in (30|29)s$/, {
+        ignore: '[aria-live]',
+      });
+      expect(countdown).toBeVisible();
+      expect(countdown).toHaveAttribute('aria-hidden', 'true');
+      expect(header().parentElement?.contains(countdown)).toBe(false);
+    });
+
+    it('lets the header shrink so the buttons stay in the results box', async () => {
+      // The results box clips its overflow; a header that can't shrink pushed the buttons
+      // out of it on a narrow screen with a long device name.
+      stubFetch(answer(response()));
+      renderResult();
+      await settled();
+
+      const style = getComputedStyle(header());
+      expect(style.flexShrink).toBe('1');
+      expect(style.minWidth).toBe('0px');
+      // A name without break opportunities, such as a long hostname, wraps too.
+      expect(getComputedStyle(screen.getByText('Router One')).overflowWrap).toBe('anywhere');
+    });
+
+    it('shows the cooldown at once when a forced request is answered from the cache', async () => {
+      const config = makeConfig({ cache: { refresh: { enable: true } } });
+      const fetch = stubFetch(
+        vi
+          .fn()
+          .mockResolvedValueOnce({ json: async () => response({ output: 'first', refresh_in: 0 }) })
+          .mockResolvedValueOnce({
+            json: async () => response({ output: 'first', cached: true, refresh_in: 20 }),
+          }),
+      );
+      renderResult({ config });
+      await settled();
+
+      await userEvent.click(actionButtons()[1]);
+
+      expect(
+        await screen.findByText(/^Refresh available in (20|19)s$/, { ignore: '[aria-live]' }),
+      ).toBeVisible();
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not force a run when refresh is disabled', async () => {
+      const fetch = stubFetch(answer(response({ refresh_in: null })));
+      renderResult();
+      await settled();
+
+      await userEvent.click(actionButtons()[1]);
+      await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(header()).toBeEnabled());
+
+      expect('force' in JSON.parse(fetch.mock.calls[1][1].body)).toBe(false);
+      expect(screen.queryByText(/^Refresh available in/)).toBeNull();
+    });
   });
 
   describe('cache indicator', () => {
@@ -427,7 +549,15 @@ describe('Result', () => {
       expect(screen.getByText(testConfig.web.text.cachePrefix.trim())).toBeInTheDocument();
     });
 
-    it('shows the cache time in a tooltip on wide screens', async () => {
+    it("shows the cache time in a tooltip on wide screens, in the viewer's time zone", async () => {
+      // The backend's timestamp is naive UTC. Run in a zone that isn't UTC (UTC-5 in
+      // November), so the formatted time differs from the raw value. `util/timestamp.test.ts`
+      // covers the conversion itself; this checks the tooltip uses it.
+      const timestamp = '2026-11-20 08:00:00';
+      vi.stubEnv('TZ', 'America/Toronto');
+      // Same locale as the component (the runner's), with the zone given explicitly.
+      const expected = formatTimestamp(timestamp, { timeZone: 'America/Toronto' });
+      expect(expected).not.toBe(timestamp);
       // Match only the open-ended widest breakpoint query, so Chakra picks a desktop layout.
       vi.spyOn(window, 'matchMedia').mockImplementation(
         query =>
@@ -442,7 +572,7 @@ describe('Result', () => {
             dispatchEvent: () => false,
           }) as MediaQueryList,
       );
-      stubFetch(answer(response({ cached: true, timestamp: '2026-11-20 08:00:00' })));
+      stubFetch(answer(response({ cached: true, timestamp })));
       const { container } = renderResult();
       await settled();
 
@@ -458,13 +588,8 @@ describe('Result', () => {
 
       await userEvent.hover(lightning);
 
-      expect(
-        await screen.findByRole(
-          'tooltip',
-          { name: 'Cached from 2026-11-20 08:00:00 UTC' },
-          IMPORT_WAIT,
-        ),
-      ).toBeInTheDocument();
+      const tooltip = await screen.findByRole('tooltip', {}, IMPORT_WAIT);
+      expect(tooltip.textContent).toBe(`Cached from ${expected}`);
     });
 
     it('hides the cache countdown for a fresh response', async () => {

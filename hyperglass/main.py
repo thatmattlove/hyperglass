@@ -3,18 +3,28 @@
 # Standard Library
 import os
 import sys
+import atexit
+import shutil
 import typing as t
 import asyncio
 import logging
+import tempfile
+from pathlib import Path
 
 # Third Party
 import uvicorn
+from redis.exceptions import TimeoutError as RedisTimeoutError
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 # Local
 from .log import LibInterceptHandler, init_logger, configure_syslog, enable_file_logging
 from .util import get_node_version, remove_ipv6_networks_from_no_proxy
 from .settings import Settings
 from .constants import MIN_NODE_VERSION, MIN_PYTHON_VERSION, __version__
+
+# Same as `hyperglass.api.metrics.REDIS_UNAVAILABLE`, which can't be imported here:
+# importing `hyperglass.api` reads state from Redis.
+REDIS_UNREACHABLE = (RedisConnectionError, RedisTimeoutError)
 
 # Ensure the Python version meets the minimum requirements.
 pretty_version = ".".join(tuple(str(v) for v in MIN_PYTHON_VERSION))
@@ -78,12 +88,45 @@ def unregister_all_plugins() -> None:
         manager().reset()
 
 
+def prepare_metrics_dir() -> Path:
+    """Prepare prometheus_client's multiprocess directory.
+
+    Each uvicorn worker is a separate process with its own metric values, so
+    workers write them to a shared directory that the metrics endpoint
+    aggregates. prometheus_client selects this mode when it is first imported,
+    so this must run before any worker imports it (i.e. before the app is
+    imported), and the directory must be emptied between runs.
+
+    The default is a new directory under the system temporary directory, which
+    the container's non-root user can write to, unlike the application path's
+    parent directories.
+    """
+    configured = os.environ.get("PROMETHEUS_MULTIPROC_DIR")
+
+    if not configured:
+        path = Path(tempfile.mkdtemp(prefix="hyperglass-metrics-"))
+        atexit.register(shutil.rmtree, path, ignore_errors=True)
+        os.environ["PROMETHEUS_MULTIPROC_DIR"] = str(path)
+        return path
+
+    path = Path(configured)
+    path.mkdir(parents=True, exist_ok=True)
+    # Values left by a previous run would otherwise be added to this run's.
+    for stale in path.glob("*.db"):
+        stale.unlink()
+    return path
+
+
 def start(*, log_level: t.Union[str, int], workers: int) -> None:
     """Start hyperglass via ASGI server."""
     # Local
     from .plugins import register_all_plugins
 
     register_all_plugins()
+
+    if use_state("params").metrics.enable:
+        metrics_dir = prepare_metrics_dir()
+        log.bind(directory=str(metrics_dir)).debug("Prepared metrics directory")
 
     if not Settings.disable_ui:
         asyncio.run(build_ui())
@@ -160,7 +203,11 @@ def run(workers: int = None):
         log.bind(version=__version__).critical("Stopping hyperglass")
     except Exception as error:
         log.critical(error)
-        # Handle app exceptions.
+        # Handle app exceptions. Clearing state and unregistering plugins both write
+        # to Redis, so skip them when Redis is unreachable rather than wait on it
+        # again; the next start clears state anyway.
+        if isinstance(error, REDIS_UNREACHABLE):
+            raise error
         if not Settings.dev_mode:
             state = use_state()
             state.clear()

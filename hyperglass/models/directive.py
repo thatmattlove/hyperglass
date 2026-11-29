@@ -264,6 +264,51 @@ def is_link_local(target: IPvAnyNetwork) -> bool:
     return target.subnet_of(network)
 
 
+def zone_allowed(target: IPvAnyNetwork, *, allow_link_local: bool = False) -> bool:
+    """Return whether a zoned target may be queried (#439).
+
+    A zone lets a visitor choose the router interface for the query, so zones are refused
+    unless the rule sets `allow_link_local`. Even then only a link-local host address may
+    carry one: a zone on a prefix or a global address has no valid use.
+    """
+    return (
+        allow_link_local
+        and target.prefixlen == target.max_prefixlen
+        and target.network_address in IPV6_LINK_LOCAL
+    )
+
+
+def refused_class(
+    target: IPvAnyNetwork,
+    *,
+    allow_loopback: bool = False,
+    allow_unspecified: bool = False,
+    allow_link_local: bool = False,
+    allow_reserved: bool = False,
+) -> t.Optional[str]:
+    """Return the address class that refuses the target, or `None` (#173).
+
+    The classes follow Python's `ipaddress` flags, which hold for a prefix only when the
+    whole prefix is in the class. Loopback and unspecified are checked first, so `::1` and
+    `::` need only `allow_loopback` or `allow_unspecified`, although IPv6 `::/8` is also
+    reserved. Documentation ranges, such as 192.0.2.0/24, are not reserved. Link-local is
+    IPv4 169.254.0.0/16 and IPv6 fe80::/10, so fe80::/64 is link-local and ::/0 is not. A
+    zone is checked before any class, so no other option admits it (#439). Without options,
+    every class is refused.
+    """
+    if getattr(target.network_address, "scope_id", None) is not None:
+        return None if zone_allowed(target, allow_link_local=allow_link_local) else "Zoned"
+    if target.is_loopback:
+        return None if allow_loopback else "Loopback"
+    if target.is_unspecified:
+        return None if allow_unspecified else "Unspecified"
+    if is_link_local(target):
+        return None if allow_link_local else "Link-local"
+    if target.is_reserved and not allow_reserved:
+        return "Reserved"
+    return None
+
+
 class RuleWithIP(Rule):
     """Base IP-based rule."""
 
@@ -305,39 +350,18 @@ class RuleWithIP(Rule):
         return False
 
     def refused_class(self, target: IPvAnyNetwork) -> t.Optional[str]:
-        """Return the address class that refuses the target, or `None` (#173).
-
-        The classes follow Python's `ipaddress` flags, which hold for a prefix only when the
-        whole prefix is in the class. Loopback and unspecified are checked first, so `::1` and
-        `::` need only `allow_loopback` or `allow_unspecified`, although IPv6 `::/8` is also
-        reserved. Documentation ranges, such as 192.0.2.0/24, are not reserved. Link-local is
-        IPv4 169.254.0.0/16 and IPv6 fe80::/10, so fe80::/64 is link-local and ::/0 is not. A
-        zone is checked before any class, so no other option admits it (#439).
-        """
-        if getattr(target.network_address, "scope_id", None) is not None:
-            return None if self.zone_allowed(target) else "Zoned"
-        if target.is_loopback:
-            return None if self.allow_loopback else "Loopback"
-        if target.is_unspecified:
-            return None if self.allow_unspecified else "Unspecified"
-        if is_link_local(target):
-            return None if self.allow_link_local else "Link-local"
-        if target.is_reserved and not self.allow_reserved:
-            return "Reserved"
-        return None
+        """Return the address class that refuses the target under this rule's options."""
+        return refused_class(
+            target,
+            allow_loopback=self.allow_loopback,
+            allow_unspecified=self.allow_unspecified,
+            allow_link_local=self.allow_link_local,
+            allow_reserved=self.allow_reserved,
+        )
 
     def zone_allowed(self, target: IPvAnyNetwork) -> bool:
-        """Return whether a zoned target may be queried (#439).
-
-        A zone lets a visitor choose the router interface for the query, so zones are refused
-        unless the rule sets `allow_link_local`. Even then only a link-local host address may
-        carry one: a zone on a prefix or a global address has no valid use.
-        """
-        return (
-            self.allow_link_local
-            and target.prefixlen == target.max_prefixlen
-            and target.network_address in IPV6_LINK_LOCAL
-        )
+        """Return whether this rule's options allow a zoned target."""
+        return zone_allowed(target, allow_link_local=self.allow_link_local)
 
     def validate_target(self, target: str, *, multiple: bool) -> bool:
         """Validate an IP address target against this rule's conditions."""
@@ -499,6 +523,9 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
     multiple: bool = False
     multiple_separator: str = " "
     variables: t.Dict[str, Variable] = {}
+    # Whether the UI may keep this directive's results: in the browser's query history,
+    # and in share links (#559). `False` keeps its output out of both.
+    retain: bool = True
 
     @field_validator("variables")
     @classmethod
@@ -554,12 +581,37 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
 
     def validate_target(self, target: str) -> bool:
         """Validate a target against all configured rules."""
+        has_ip_rules = any(isinstance(rule, RuleWithIP) for rule in self.rules)
         for rule in self.rules:
             valid = rule.validate_target(target, multiple=self.multiple)
             if valid is True:
+                if has_ip_rules and not isinstance(rule, RuleWithIP):
+                    self.check_address_class(rule, target)
                 return True
             continue
         raise InputValidationError(error="No matched validation rules", target=target)
+
+    def check_address_class(self, rule: Rule, target: t.Union[t.List[str], str]) -> None:
+        """Refuse an IP target that a rule other than an IP rule accepted (#495).
+
+        The `allow_*` options belong to IP rules, and are checked only by an IP rule that
+        contains the target and accepts it. A target that no IP rule contains could otherwise
+        reach a later pattern rule or a rule without validation, which accepted it whatever its
+        class; a rule placed before the IP rules accepts targets before they are checked. In a
+        directive with IP rules, such a target gets the IP rule defaults: zoned, loopback,
+        unspecified, link-local and reserved targets are refused.
+        """
+        for value in target if isinstance(target, list) else [target]:
+            try:
+                network = ip_network(value, strict=False)
+            except ValueError:
+                continue
+            refused = refused_class(network)
+            if refused is not None:
+                rule._passed = False
+                raise InputValidationError(
+                    error="{kind} targets are not allowed", target=value, kind=refused
+                )
 
     def normalize_target(self, target: t.Union[t.List[str], str]) -> t.Union[t.List[str], str]:
         """Canonicalize explicit IP prefixes before validation and execution."""
@@ -617,6 +669,7 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
             "groups": self.groups,
             "description": self.field.description if self.field is not None else "",
             "info": None,
+            "retain": self.retain,
         }
 
         if self.info is not None:

@@ -1,10 +1,9 @@
-// This rule isn't needed because react-table does this for us, for better or worse.
-/* eslint react/jsx-key: 0 */
 import { Flex, Text } from '@chakra-ui/react';
 import { usePagination, useSortBy, useTable } from 'react-table';
 import { If, Then, Else } from 'react-if';
+import { useConfig } from '~/context';
 import { CardBody, CardFooter, CardHeader, DynamicIcon } from '~/elements';
-import { useMobile } from '~/hooks';
+import { useMobile, useStrf } from '~/hooks';
 import { TableMain } from './table';
 import { TableCell } from './cell';
 import { TableHead } from './head';
@@ -42,6 +41,8 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
   } = props;
 
   const isMobile = useMobile();
+  const { web } = useConfig();
+  const strF = useStrf();
 
   const defaultColumn = {
     minWidth: 100,
@@ -90,6 +91,8 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
   return (
     <CardBody>
       {heading && <CardHeader>{heading}</CardHeader>}
+      {/* No key= on the mapped rows and cells below: react-table supplies each key through
+          the spread get*Props() result. */}
       <TableMain {...getTableProps()}>
         <TableHead>
           {headerGroups.map((headerGroup, i) => (
@@ -164,21 +167,20 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
             mr={2}
             onClick={() => gotoPage(0)}
             isDisabled={!canPreviousPage}
+            aria-label={web.text.firstPage}
             icon={<DynamicIcon icon={{ fi: 'FiChevronsLeft' }} boxSize={4} />}
           />
           <TableIconButton
             mr={2}
             onClick={() => previousPage()}
             isDisabled={!canPreviousPage}
+            aria-label={web.text.previousPage}
             icon={<DynamicIcon icon={{ fa: 'FaChevronLeft' }} boxSize={3} />}
           />
         </Flex>
         <Flex justifyContent="center" alignItems="center">
           <Text fontSize="sm" mr={4} whiteSpace="nowrap">
-            Page{' '}
-            <strong>
-              {pageIndex + 1} of {pageOptions.length}
-            </strong>{' '}
+            {strF(web.text.pageCount, { page: pageIndex + 1, pages: pageOptions.length })}
           </Text>
           {!isMobile && (
             <PageSelect
@@ -194,11 +196,13 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
             ml={2}
             onClick={nextPage}
             isDisabled={!canNextPage}
+            aria-label={web.text.nextPage}
             icon={<DynamicIcon icon={{ fa: 'FaChevronRight' }} boxSize={3} />}
           />
           <TableIconButton
             ml={2}
             isDisabled={!canNextPage}
+            aria-label={web.text.lastPage}
             icon={<DynamicIcon icon={{ fi: 'FiChevronsRight' }} boxSize={4} />}
             onClick={() => gotoPage(pageCount ? pageCount - 1 : 1)}
           />
