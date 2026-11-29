@@ -8,7 +8,7 @@
   <h3>The network looking glass that tries to make the internet better.</h3>
   <br/>
 
-[**Documentation**](docs/content/index.mdx)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[**Upstream live demo**](https://demo.hyperglass.dev/)
+[**Documentation**](docs/content/index.mdx)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[**Live Demo**](https://demo.hyperglass.dev/)
 
 [![CI](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml) [![Coverage](https://coveralls.io/repos/github/hyperglass-community/hyperglass/badge.svg?branch=main)](https://coveralls.io/github/hyperglass-community/hyperglass?branch=main)
 
