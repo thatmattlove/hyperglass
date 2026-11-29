@@ -95,16 +95,22 @@ def test_runtime_disable_blocks_registered_routes(lookups):
         "::ffff:127.0.0.1",
         "64:ff9b::a00:1",
         "2002:7f00:1::",
+        "fec0::1",
+        "64:ff9b:1::a00:1",
+        "64:ff9b::808:808",
+        "3fff::1",
     ],
 )
 def test_dns_never_returns_private_or_special_answers(lookups, address):
     # Project
     from hyperglass.api.routes import dns
 
-    code, record = (28, "AAAA") if ":" in address else (1, "A")
+    code, record, public = (
+        (28, "AAAA", "2606:4700::1111") if ":" in address else (1, "A", "1.1.1.1")
+    )
     lookups[0].return_value = {
         "Status": 0,
-        "Answer": [{"type": code, "data": address}, {"type": code, "data": "1.1.1.1"}],
+        "Answer": [{"type": code, "data": address}, {"type": code, "data": public}],
     }
     configure(dns_provider={"name": "server"})
     with create_test_client([dns]) as client:

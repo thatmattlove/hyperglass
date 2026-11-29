@@ -3,6 +3,7 @@
 # Standard Library
 import re
 import typing as t
+from ipaddress import IPv4Address, IPv6Address, IPv6Network, ip_address
 
 # Third Party
 from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
@@ -10,9 +11,14 @@ from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
 # Project
 from hyperglass.constants import DRIVER_MAP, SUPPORTED_DRIVERS
 
-if t.TYPE_CHECKING:
-    # Standard Library
-    from ipaddress import IPv4Address, IPv6Address
+# Never public, whatever Python's tables say: the NAT64 well-known prefix (RFC 6052),
+# which Python counts as global, the NAT64 local-use prefix (RFC 8215), and the
+# documentation prefix 3fff::/20 (RFC 9637), which Python 3.12.3 counts as global.
+_NOT_PUBLIC_IPV6 = (
+    IPv6Network("64:ff9b::/96"),
+    IPv6Network("64:ff9b:1::/48"),
+    IPv6Network("3fff::/20"),
+)
 
 
 def validate_platform(_type: str) -> t.Tuple[bool, t.Union[None, str]]:
@@ -44,13 +50,40 @@ def get_driver(_type: str, driver: t.Optional[str]) -> str:
     raise ValueError("{} is not a supported driver.".format(driver))
 
 
+def public_unicast(address: t.Union[str, IPv4Address, IPv6Address]) -> bool:
+    """Whether an address is a public unicast address.
+
+    Use this before disclosing, resolving or looking up an address that came from
+    outside. IPv4-mapped addresses are judged by the IPv4 address they embed. Scoped
+    IPv6 addresses, site-local `fec0::/10`, multicast and NAT64 are rejected although
+    Python counts them as global, and 6to4 and Teredo whatever they embed. Anything
+    that is not an address is rejected.
+    """
+    if isinstance(address, str):
+        try:
+            address = ip_address(address)
+        except ValueError:
+            return False
+    if isinstance(address, IPv6Address):
+        if address.scope_id is not None or address.is_site_local:
+            return False
+        if address.sixtofour is not None or address.teredo is not None:
+            return False
+        if any(address in network for network in _NOT_PUBLIC_IPV6):
+            return False
+        if address.ipv4_mapped is not None:
+            address = address.ipv4_mapped
+    return address.is_global and not (
+        address.is_multicast or address.is_reserved or address.is_link_local
+    )
+
+
 def resolve_hostname(
     hostname: str,
 ) -> t.Generator[t.Union["IPv4Address", "IPv6Address"], None, None]:
     """Resolve a hostname via DNS/hostfile."""
     # Standard Library
     from socket import gaierror, getaddrinfo
-    from ipaddress import ip_address
 
     # Project
     from hyperglass.log import log

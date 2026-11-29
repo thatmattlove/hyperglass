@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Fixed
 
 - Label the structured BGP results of Extreme EXOS and MikroTik devices that have a `vrf` with that VRF, as the other platforms do, instead of `default` ([#637](https://github.com/hyperglass-community/hyperglass/issues/637)).
+- Use one check for public addresses in `/api/dns`, `/api/myip`, PTR lookups of traceroute hops and IP enrichment. They disagreed, and some accepted addresses that aren't public: `/api/dns` and `/api/myip` accepted site-local IPv6 (`fec0::/10`), `/api/myip`, PTR lookups and IP enrichment accepted scoped IPv6 addresses such as `2606:4700::1111%1`, and IP enrichment sent shared address space (`100.64.0.0/10`) and site-local IPv6 to bgp.tools. All four now reject non-global, loopback, unspecified, link-local, site-local, multicast and reserved addresses, scoped IPv6 addresses, 6to4, Teredo and NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`) addresses, the IPv6 documentation prefixes `2001:db8::/32` and `3fff::/20`, and IPv4-mapped addresses whose embedded IPv4 address isn't public. Contributors should use `hyperglass.util.validation.public_unicast()` for this check ([#633](https://github.com/hyperglass-community/hyperglass/issues/633)).
 
 ## 3.0.0-rc.3 - 2026-11-28
 

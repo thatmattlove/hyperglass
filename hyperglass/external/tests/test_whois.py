@@ -109,6 +109,13 @@ NON_ROUTABLE = [
     "239.1.1.1",
     "ff02::1",
     "ff0e::1",
+    # Neither private nor public, so the old check sent them to bgp.tools (#633).
+    "100.64.0.1",
+    "fec0::1",
+    # Never sent, but `default_ip_targets` queued them because Python calls them global.
+    "64:ff9b::a00:1",
+    "64:ff9b::808:808",
+    "2606:4700::1111%1",
 ]
 
 
@@ -126,6 +133,24 @@ async def test_unspecified_and_multicast_addresses_are_not_looked_up(monkeypatch
     default_data, query_targets = ip_enrichment.default_ip_targets(address)
     assert query_targets == []
     assert address in default_data
+
+
+@pytest.mark.parametrize(
+    "address,label",
+    [
+        ("10.0.0.1", "Private Address"),
+        ("fe80::1", "Link Local Address"),
+        ("fec0::1", "Site Local Address"),
+        ("ff0e::1", "Multicast Address"),
+        ("100.64.0.1", "Reserved Address"),
+        ("64:ff9b::808:808", "Reserved Address"),
+        ("2606:4700::1111%1", "Reserved Address"),
+    ],
+)
+def test_default_ip_targets_keeps_special_address_labels(address, label):
+    default_data, query_targets = ip_enrichment.default_ip_targets(address)
+    assert query_targets == []
+    assert default_data[address]["rir"] == label
 
 
 def test_public_addresses_are_still_looked_up():
