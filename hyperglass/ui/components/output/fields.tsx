@@ -41,11 +41,11 @@ interface HideableFieldProps extends TextProps {
 }
 
 interface AgeProps extends TextProps {
-  inSeconds: number;
+  inSeconds: number | null;
 }
 
 interface WeightProps extends TextProps {
-  weight: number;
+  weight: number | null;
   winningWeight: 'low' | 'high';
 }
 
@@ -57,7 +57,7 @@ interface ASPathProps {
 }
 
 interface NextHopProps extends TextProps {
-  ip: string;
+  ip: string | null;
   asn?: string | null;
   org?: string | null;
   country?: string | null;
@@ -180,7 +180,7 @@ export const Age = (props: AgeProps): JSX.Element => {
   const dayjsLocale = useDayjsLocale(web.locale);
 
   // Handle case where age is not available (e.g., MikroTik) - hide the field entirely
-  if (inSeconds === -1) {
+  if (inSeconds === null || isBlankValue(inSeconds) || inSeconds === -1) {
     return <></>;
   }
 
@@ -197,6 +197,10 @@ export const Weight = (props: WeightProps): JSX.Element => {
   const { web } = useConfig();
   const label =
     winningWeight === 'low' ? web.text.weightLowPreferred : web.text.weightHighPreferred;
+  // A missing weight has nothing to explain: show the blank, as other plain values do.
+  if (isBlankValue(weight)) {
+    return <MonoField v={null} />;
+  }
   return (
     <FocusableTooltip label={label} fontSize="sm" fontFamily="mono" {...rest}>
       {weight}
@@ -259,15 +263,25 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
 
 export const NextHop = (props: NextHopProps): JSX.Element => {
   const { ip, asn, org, country, ...rest } = props;
+  const { web } = useConfig();
 
   // "ASN - ORG", as the AS path tooltips show it. Shared with the copy-to-clipboard text.
   const tooltipLabel = formatAsnOrg(asn, org);
+  // A missing next hop shows the blank, as other plain values do.
+  const blank = isBlankValue(ip);
+  const shown = blank ? web.text.noValue : ip;
 
   if (tooltipLabel === null) {
     // No enrichment data, just show the IP
     return (
-      <Text as="span" fontSize="sm" fontFamily="mono" {...rest}>
-        {ip}
+      <Text
+        as="span"
+        fontSize="sm"
+        fontFamily="mono"
+        color={blank ? 'gray.500' : undefined}
+        {...rest}
+      >
+        {shown}
       </Text>
     );
   }
@@ -275,8 +289,14 @@ export const NextHop = (props: NextHopProps): JSX.Element => {
   // Show tooltip with ASN - ORG format
   return (
     <Tooltip hasArrow label={tooltipLabel} placement="top">
-      <Text as="span" fontSize="sm" fontFamily="mono" {...rest}>
-        {ip}
+      <Text
+        as="span"
+        fontSize="sm"
+        fontFamily="mono"
+        color={blank ? 'gray.500' : undefined}
+        {...rest}
+      >
+        {shown}
       </Text>
     </Tooltip>
   );

@@ -6,10 +6,8 @@
 /**
  * Determine if a value is missing: `null`, `undefined`, an empty string, or one of the strings
  * `'None'` and `'null'`, which parsers emit for missing values. Zero and `false` are values.
- *
- * The type guard narrows only the `false` branch: a blank string is not `null`.
  */
-export function isBlankValue<T>(value: T | null | undefined): value is null | undefined {
+export function isBlankValue(value: unknown): boolean {
   if (value === null || value === undefined) {
     return true;
   }
@@ -18,6 +16,9 @@ export function isBlankValue<T>(value: T | null | undefined): value is null | un
   }
   return false;
 }
+
+/** An `AS` prefix on an ASN (`AS64496`) or an exchange point (`ASIXP`), not on other labels. */
+const AS_PREFIX = /^AS(?=\d|IXP$)/;
 
 /**
  * Name an ASN with its organisation, as `"<asn> - <org>"`. Drops an `AS` prefix from the ASN.
@@ -29,10 +30,9 @@ export function formatAsnOrg(
 ): string | null {
   const parts = [] as string[];
   if (!isBlankValue(asn)) {
-    const asnText = String(asn);
-    parts.push(asnText.startsWith('AS') ? asnText.slice(2) : asnText);
+    parts.push(String(asn).replace(AS_PREFIX, ''));
   }
-  if (!isBlankValue(org)) {
+  if (typeof org === 'string' && !isBlankValue(org)) {
     parts.push(org);
   }
   return parts.length === 0 ? null : parts.join(' - ');

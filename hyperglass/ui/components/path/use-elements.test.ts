@@ -37,3 +37,14 @@ test('buildElements - skips traceroute hops whose ASN is missing or a parser pla
   expect(nodes.map(node => node.id).sort()).toEqual(['13335', '174', '65000', 'IXP-IXP']);
   expect(nodes.find(node => node.id === 'IXP-IXP')?.data?.name).toBe('IXP');
 });
+
+test('buildElements - labels a node by its ASN when its organisation is a placeholder', () => {
+  const data = {
+    routes: [route([65000, 174])],
+    asn_organizations: { '174': { name: 'None' } },
+  } as unknown as BGPStructuredOutput;
+  const elements = [...buildElements({ asn: '65000', name: 'Lab' }, data)];
+  const node = elements.find(element => element.id === '174');
+
+  expect(node && 'data' in node ? node.data?.name : undefined).toBe('AS174');
+});

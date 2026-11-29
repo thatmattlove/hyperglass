@@ -154,7 +154,8 @@ export function useTableToString(
                 else if (accessor === 'next_hop') {
                   // The next hop's tooltip label, as the route table shows it.
                   const enrichment = formatAsnOrg(route.next_hop_asn, route.next_hop_org);
-                  value = enrichment ? `${value} (${enrichment})` : value;
+                  const ip = formatValue(value);
+                  value = enrichment ? `${ip} (${enrichment})` : ip;
                 } else {
                   const fmtFunc = getFmtFunc(accessor) as (v: typeof value) => string;
                   value = fmtFunc(value);

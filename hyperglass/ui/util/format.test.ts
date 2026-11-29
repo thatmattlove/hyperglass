@@ -33,6 +33,14 @@ describe('formatAsnOrg', () => {
     expect(formatAsnOrg('AS64496', 'Example Networks')).toBe('64496 - Example Networks');
   });
 
+  it('drops an AS prefix from an exchange point', () => {
+    expect(formatAsnOrg('ASIXP', 'Example IX')).toBe('IXP - Example IX');
+  });
+
+  it.each(['ASTRA', 'AS', 'AS-SET-EXAMPLE'])('keeps the label %j, which is not an ASN', label => {
+    expect(formatAsnOrg(label, null)).toBe(label);
+  });
+
   it('keeps an exchange point', () => {
     expect(formatAsnOrg('IXP', 'Example IX')).toBe('IXP - Example IX');
   });

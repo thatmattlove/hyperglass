@@ -13,15 +13,17 @@ export const TRACEROUTE_BLANK = '—';
 /** Shown in place of a missing round-trip time (a probe that timed out). */
 export const TRACEROUTE_NO_RTT = '*';
 
+/** A hop's text value, or `null` when it is missing. */
+function presentText(value: string | null | undefined): string | null {
+  return typeof value === 'string' && !isBlankValue(value) ? value : null;
+}
+
 /**
  * Format a hop's ASN for display, without an `AS` prefix. Exchange-point hops keep the literal
  * `IXP`. Returns `null` when the ASN is missing.
  */
 export function formatHopASN(asn: string | null | undefined): string | null {
-  if (isBlankValue(asn)) {
-    return null;
-  }
-  return asn;
+  return presentText(asn);
 }
 
 /**
@@ -29,21 +31,12 @@ export function formatHopASN(asn: string | null | undefined): string | null {
  * `ip_address`. Returns `null` when neither is set.
  */
 export function formatHopIP(hop: Pick<TracerouteHop, 'display_ip' | 'ip_address'>): string | null {
-  if (!isBlankValue(hop.display_ip)) {
-    return hop.display_ip;
-  }
-  if (!isBlankValue(hop.ip_address)) {
-    return hop.ip_address;
-  }
-  return null;
+  return presentText(hop.display_ip) ?? presentText(hop.ip_address);
 }
 
 /** Format a hop's hostname for display. Returns `null` when the hostname is missing. */
 export function formatHopHostname(hostname: string | null | undefined): string | null {
-  if (isBlankValue(hostname)) {
-    return null;
-  }
-  return hostname;
+  return presentText(hostname);
 }
 
 /** Format a round-trip time in milliseconds. Returns `null` when the RTT is missing. */

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig, renderWithProviders } from '~/__tests__/render';
@@ -124,13 +124,36 @@ describe('RPKIState', () => {
 });
 
 describe('NextHop', () => {
+  /** Hover `element` and wait as long as a tooltip takes to open. */
+  async function hoverAndSettle(element: Element): Promise<void> {
+    await userEvent.hover(element);
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  }
+
+  it('opens its tooltip within that wait when the next hop is enriched', async () => {
+    renderWithProviders(<NextHop ip="2001:db8::1" asn="AS64496" org="Example Networks" />);
+
+    await hoverAndSettle(screen.getByText('2001:db8::1'));
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent('64496 - Example Networks');
+  });
+
   it('shows no tooltip for a placeholder organisation', async () => {
     renderWithProviders(<NextHop ip="2001:db8::1" asn={null} org="None" />);
+    const ip = screen.getByText('2001:db8::1');
 
-    await userEvent.hover(screen.getByText('2001:db8::1'));
-    await new Promise(resolve => setTimeout(resolve, 100));
+    await hoverAndSettle(ip);
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(ip).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('shows web.text.no_value for a missing next hop', () => {
+    renderWithProviders(<NextHop ip={null} />, {
+      config: makeConfig({ web: { text: { noValue: 'n. d.' } } }),
+    });
+
+    expect(screen.getByText('n. d.')).toBeInTheDocument();
   });
 });
 

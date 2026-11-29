@@ -134,10 +134,16 @@ export function* buildElements(
     let previous = base.asn;
     for (const [idx, asn] of pathGroup.entries()) {
       let node = asn;
-      let name = asnOrgs[asn]?.name || (asn === '0' ? 'Private/Unknown' : `AS${asn}`);
+      const orgName = asnOrgs[asn]?.name;
+      let name =
+        typeof orgName === 'string' && !isBlankValue(orgName)
+          ? orgName
+          : asn === '0'
+            ? 'Private/Unknown'
+            : `AS${asn}`;
       if (asn === 'IXP') {
         const ixpName = pathGroupOrgs[groupIdx]?.[idx];
-        name = isBlankValue(ixpName) ? 'IXP' : ixpName;
+        name = typeof ixpName === 'string' && !isBlankValue(ixpName) ? ixpName : 'IXP';
         node = `IXP-${name}`;
       }
       if (!nodes.has(node)) {

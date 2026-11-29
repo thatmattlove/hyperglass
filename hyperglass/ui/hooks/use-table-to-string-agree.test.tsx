@@ -5,10 +5,10 @@
  * Testing Library treats the rendered table as outside the accessibility tree under jsdom, so
  * rows and cells are found with DOM queries, and role queries inside them pass `hidden: true`.
  */
-import { renderHook, screen, waitFor, within } from '@testing-library/react';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
-import { makeConfig, renderWithProviders } from '~/__tests__/render';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeConfig, renderWithProviders, testConfig } from '~/__tests__/render';
 import { BGPTable } from '~/components/output/bgp-table';
 import { TracerouteTable } from '~/components/output/traceroute-table';
 import { HyperglassContext } from '~/context';
@@ -16,13 +16,31 @@ import { useTableToString } from './use-table-to-string';
 
 import type { Config } from '~/types';
 
+// Icons load through dynamic imports. Render each as a marker naming the icon, so a test can
+// tell which one a cell shows (the active route's check or the inactive route's cross).
+vi.mock('~/elements', async importOriginal => {
+  const actual = await importOriginal<typeof import('~/elements')>();
+  return {
+    ...actual,
+    DynamicIcon: ({ icon }: { icon: Record<string, string> }) => (
+      <span data-icon={Object.values(icon).join()} />
+    ),
+  };
+});
+
 const config = makeConfig({
+  // The fixture hides the Active column; show it to compare it too.
+  parsedDataFields: testConfig.parsedDataFields.map(([header, accessor, align]) =>
+    accessor === 'active' ? [header, accessor, 'center'] : [header, accessor, align],
+  ) as Config['parsedDataFields'],
   web: {
     text: {
       noValue: 'n. d.',
       asPathInternal: 'Interne',
       noCommunities: 'Aucune communauté',
+      rpkiInvalid: 'Invalide',
       rpkiValid: 'Valide',
+      rpkiUnknown: 'Aucun ROA',
       rpkiUnverified: 'Non vérifié',
     },
   },
@@ -43,22 +61,93 @@ function tableRows(): HTMLElement[][] {
   return rows.map(row => Array.from(row.querySelectorAll<HTMLElement>('td')));
 }
 
+/**
+ * Hover `element` and wait as long as a tooltip takes to open. `noTooltip` asserts after this,
+ * and the tests that use it first check, with this same wait, that a tooltip does open.
+ */
+async function hoverAndSettle(element: Element): Promise<void> {
+  await userEvent.hover(element);
+  await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+}
+
+/** Assert that hovering `element` opens no tooltip and that nothing describes it. */
+async function expectNoTooltip(element: Element): Promise<void> {
+  await hoverAndSettle(element);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  expect(element).not.toHaveAttribute('aria-describedby');
+}
+
 /** Hover `element` and return the text of the tooltip it opens, then close it. */
 async function tooltipText(element: Element): Promise<string> {
-  await userEvent.hover(element);
-  const tooltip = await screen.findByRole('tooltip');
-  const text = tooltip.textContent ?? '';
+  await hoverAndSettle(element);
+  // Synchronous on purpose: proves `hoverAndSettle` waits long enough for `expectNoTooltip`.
+  const text = screen.getByRole('tooltip').textContent ?? '';
   await userEvent.unhover(element);
   await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
   return text;
 }
 
+/** The copied BGP text as one `{header: value}` record per route. */
+function copiedRoutes(output: StructuredResponse): Record<string, string>[] {
+  const text = copy('192.0.2.0/24', { output, timestamp: '2026-01-01 00:00:00' } as QueryResponse);
+  const records: Record<string, string>[] = [];
+  let last = '';
+  for (const line of text.split('\n')) {
+    const route = line.match(/^ {2}- ([^:]+): (.*)$/);
+    const field = line.match(/^ {4}- ([^:]+): ?(.*)$/);
+    const item = line.match(/^ {6}- (.*)$/);
+    if (route) {
+      records.push({ [route[1]]: route[2] });
+    } else if (field) {
+      last = field[1];
+      records[records.length - 1][last] = field[2];
+    } else if (item) {
+      const record = records[records.length - 1];
+      record[last] = [record[last], item[1]].filter(Boolean).join('\n');
+    }
+  }
+  return records;
+}
+
+/** The BGP table's cells for each route, keyed by column header. */
+function tableRoutes(): Record<string, HTMLElement>[] {
+  const headers = config.parsedDataFields.filter(([, , align]) => align !== null);
+  return tableRows().map(cells =>
+    Object.fromEntries(headers.map(([header], i) => [header, cells[i]])),
+  );
+}
+
+/** A BGP response holding `routes`. */
+function bgpOutput(routes: Record<string, unknown>[]): StructuredResponse {
+  return {
+    vrf: 'default',
+    count: routes.length,
+    routes,
+    winning_weight: 'high',
+    asn_organizations: { '64496': { name: 'Example Networks' } },
+  } as unknown as StructuredResponse;
+}
+
+// 2026-11-24 10:00:00 UTC; the first route was learned two hours before.
+const NOW = Date.UTC(2026, 10, 24, 10, 0, 0);
+const TWO_HOURS = 2 * 60 * 60;
+
 describe('copied BGP routes match the table', () => {
-  const routes = [
+  beforeEach(() => {
+    // Only `Date` is faked, so the age and its time are the same in the table and the copy.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const output = bgpOutput([
     {
       prefix: '2001:db8:1000::/36',
       active: true,
-      age: -1,
+      age: TWO_HOURS,
       weight: 0,
       med: 0,
       local_preference: 100,
@@ -74,7 +163,7 @@ describe('copied BGP routes match the table', () => {
       filtered: false,
     },
     {
-      // Missing values, parser placeholders, and an RPKI state the UI doesn't know.
+      // Parser placeholders for missing values.
       prefix: '192.0.2.0/24',
       active: false,
       age: -1,
@@ -89,62 +178,40 @@ describe('copied BGP routes match the table', () => {
       source_as: null,
       source_rid: 'None',
       peer_rid: '',
-      rpki_state: 7,
+      rpki_state: 0,
       filtered: false,
     },
-  ];
-  const output = {
-    vrf: 'default',
-    count: routes.length,
-    routes,
-    winning_weight: 'high',
-    asn_organizations: { '64496': { name: 'Example Networks' } },
-  } as unknown as StructuredResponse;
-
-  /** The copied text as one `{header: value}` record per route. */
-  function copiedRoutes(): Record<string, string>[] {
-    const text = copy('192.0.2.0/24', {
-      output,
-      timestamp: '2026-01-01 00:00:00',
-    } as QueryResponse);
-    const records: Record<string, string>[] = [];
-    let last = '';
-    for (const line of text.split('\n')) {
-      const route = line.match(/^ {2}- ([^:]+): (.*)$/);
-      const field = line.match(/^ {4}- ([^:]+): ?(.*)$/);
-      const item = line.match(/^ {6}- (.*)$/);
-      if (route) {
-        records.push({ [route[1]]: route[2] });
-      } else if (field) {
-        last = field[1];
-        records[records.length - 1][last] = field[2];
-      } else if (item) {
-        const record = records[records.length - 1];
-        record[last] = [record[last], item[1]].filter(Boolean).join('\n');
-      }
-    }
-    return records;
-  }
-
-  /** The table's cells for each route, keyed by column header. */
-  function tableRoutes(): Record<string, HTMLElement>[] {
-    const headers = config.parsedDataFields.filter(([, , align]) => align !== null);
-    return tableRows().map(cells =>
-      Object.fromEntries(headers.map(([header], i) => [header, cells[i]])),
-    );
-  }
+    {
+      // Missing values the other columns can have.
+      prefix: '198.51.100.0/24',
+      active: false,
+      age: null,
+      weight: null,
+      med: 10,
+      local_preference: 200,
+      as_path: [64500],
+      communities: ['64500:1'],
+      next_hop: null,
+      next_hop_asn: null,
+      next_hop_org: null,
+      source_as: 64500,
+      source_rid: null,
+      peer_rid: 'None',
+      rpki_state: 2,
+      filtered: false,
+    },
+  ]);
 
   it('copies the same plain values, with the configured blank for missing ones', () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
+    const copied = copiedRoutes(output);
     const table = tableRoutes();
 
+    expect(table).toHaveLength(3);
     for (const [i, cells] of table.entries()) {
       for (const header of ['Local Preference', 'MED', 'Peer']) {
         expect(copied[i][header]).toBe(cells[header].textContent);
       }
-      // The weight cell also holds its tooltip's description for screen readers.
-      expect(copied[i].Weight).toBe(cells.Weight.querySelector('[tabindex]')?.textContent);
       expect(copied[i].Prefix.replace(/ \((active path|candidate|filtered)\)$/, '')).toBe(
         cells.Prefix.textContent,
       );
@@ -152,34 +219,75 @@ describe('copied BGP routes match the table', () => {
     expect(copied[1].MED).toBe('n. d.');
     expect(copied[1]['Local Preference']).toBe('n. d.');
     expect(copied[1].Peer).toBe('n. d.');
+    expect(copied[2].Peer).toBe('n. d.');
+  });
+
+  it('copies the weight the table shows, with the configured blank for a missing one', () => {
+    renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
+    const copied = copiedRoutes(output);
+
+    // A weight cell also holds its tooltip's description for screen readers.
+    const shown = tableRoutes().map(
+      cells => (cells.Weight.querySelector('[tabindex]') ?? cells.Weight).textContent,
+    );
+    expect(copied.map(route => route.Weight)).toEqual(shown);
+    expect(shown).toEqual(['0', '100', 'n. d.']);
+  });
+
+  it('copies the age and its tooltip time, and leaves it out when the table hides it', () => {
+    renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
+    const copied = copiedRoutes(output);
+    const [first, second, third] = tableRoutes();
+
+    const age = first.Age.querySelector('[tabindex]') as Element;
+    const description = document.getElementById(age.getAttribute('aria-describedby') ?? '');
+    expect(copied[0].Age).toBe(`${age.textContent} (${description?.textContent})`);
+    expect(copied[0].Age).toBe('2 hours (Tue, Nov 24, 2026, 08:00:00 UTC)');
+
+    for (const [i, cells] of [second, third].entries()) {
+      expect(cells.Age.textContent).toBe('');
+      expect(copied[i + 1]).not.toHaveProperty('Age');
+    }
+  });
+
+  it('copies whether the route is active as the table marks it', () => {
+    renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
+    const copied = copiedRoutes(output);
+
+    const marked = tableRoutes().map(cells => {
+      const icon = cells.Active.querySelector('[data-icon]')?.getAttribute('data-icon');
+      return { FaCheckCircle: 'yes', MdCancel: 'no' }[icon ?? ''];
+    });
+    expect(copied.map(route => route.Active)).toEqual(marked);
+    expect(marked).toEqual(['yes', 'no', 'no']);
   });
 
   it('copies the originator only when the table shows it', () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
+    const copied = copiedRoutes(output);
     const table = tableRoutes();
 
     expect(copied[0].Originator).toBe(table[0].Originator.textContent);
-    expect(table[1].Originator.textContent).toBe('');
-    expect(copied[1]).not.toHaveProperty('Originator');
+    for (const i of [1, 2]) {
+      expect(table[i].Originator.textContent).toBe('');
+      expect(copied[i]).not.toHaveProperty('Originator');
+    }
   });
 
-  it('copies the RPKI label the table shows, including for an unknown state', async () => {
+  it('copies the RPKI label the table shows', async () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
-    const table = tableRoutes();
+    const copied = copiedRoutes(output);
 
-    for (const [i, cells] of table.entries()) {
+    for (const [i, cells] of tableRoutes().entries()) {
       const icon = cells['RPKI State'].firstElementChild as Element;
       expect(copied[i]['RPKI State']).toBe(await tooltipText(icon));
     }
-    expect(copied[0]['RPKI State']).toBe('Valide');
-    expect(copied[1]['RPKI State']).toBe('Non vérifié');
+    expect(copied.map(route => route['RPKI State'])).toEqual(['Valide', 'Invalide', 'Aucun ROA']);
   });
 
   it('copies each ASN of the AS path with the name its tooltip shows', async () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
+    const copied = copiedRoutes(output);
     const [first, second] = tableRoutes();
 
     const links = within(first['AS Path']).getAllByRole('link', { hidden: true });
@@ -194,8 +302,8 @@ describe('copied BGP routes match the table', () => {
 
   it('copies the next hop with the ASN and name its tooltip shows', async () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
-    const [first, second] = tableRoutes();
+    const copied = copiedRoutes(output);
+    const [first, second, third] = tableRoutes();
 
     const ip = within(first['Next Hop']).getByText('2001:db8::1');
     expect(copied[0]['Next Hop']).toBe(`2001:db8::1 (${await tooltipText(ip)})`);
@@ -203,14 +311,16 @@ describe('copied BGP routes match the table', () => {
 
     // A placeholder organisation is no enrichment: no tooltip, nothing added.
     expect(copied[1]['Next Hop']).toBe(second['Next Hop'].textContent);
-    await userEvent.hover(within(second['Next Hop']).getByText('192.0.2.254'));
-    await new Promise(resolve => setTimeout(resolve, 100));
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await expectNoTooltip(within(second['Next Hop']).getByText('192.0.2.254'));
+
+    // A missing next hop shows the configured blank.
+    expect(third['Next Hop'].textContent).toBe('n. d.');
+    expect(copied[2]['Next Hop']).toBe('n. d.');
   });
 
   it('copies the communities the table lists, or its no-communities label', () => {
     renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
-    const copied = copiedRoutes();
+    const copied = copiedRoutes(output);
     const [first, second] = tableRoutes();
 
     const listed = Array.from(
@@ -222,6 +332,37 @@ describe('copied BGP routes match the table', () => {
     expect(copied[1].Communities).toBe(
       within(second.Communities).getByRole('img', { hidden: true }).getAttribute('aria-label'),
     );
+  });
+});
+
+describe('a copied route with an RPKI state the UI does not know', () => {
+  const output = bgpOutput([
+    {
+      prefix: '2001:db8:2000::/36',
+      active: true,
+      age: -1,
+      weight: 0,
+      med: 0,
+      local_preference: 100,
+      as_path: [64496],
+      communities: [],
+      next_hop: '2001:db8::1',
+      source_as: 64496,
+      source_rid: '',
+      peer_rid: '2001:db8::2',
+      rpki_state: 7,
+      filtered: false,
+    },
+  ]);
+
+  it('shows and copies the unverified label', async () => {
+    renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
+    const copied = copiedRoutes(output);
+    const [cells] = tableRoutes();
+
+    const icon = cells['RPKI State'].firstElementChild as Element;
+    expect(copied[0]['RPKI State']).toBe(await tooltipText(icon));
+    expect(copied[0]['RPKI State']).toBe('Non vérifié');
   });
 });
 
