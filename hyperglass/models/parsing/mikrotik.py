@@ -9,7 +9,7 @@ from pydantic import ConfigDict
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.settings import Settings
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
@@ -186,13 +186,13 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
         route["local_preference"] = int(val) if val.isdigit() else 100
     elif key in (".communities", "communities", "bgp-communities"):
         if val and val.lower() != "none":
-            route["communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["communities"] = parse_communities(val)
     elif key in (".large-communities", "large-communities", "bgp-large-communities"):
         if val and val.lower() != "none":
-            route["large_communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["large_communities"] = parse_communities(val)
     elif key in (".ext-communities", "ext-communities", "bgp-ext-communities"):
         if val and val.lower() != "none":
-            route["ext_communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["ext_communities"] = parse_communities(val)
     elif key == "rpki":
         clean_val = val.strip().strip('"').lower()
         route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, RPKIState.UNKNOWN)

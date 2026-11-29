@@ -8,7 +8,7 @@ from pydantic import ConfigDict, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.util import parse_asn, parse_as_path, parse_communities
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -74,7 +74,7 @@ class OpenBGPDRib(_OpenBGPDBase):
                 "med": route.metric,
                 "local_preference": route.localpref,
                 "as_path": route.aspath,
-                "communities": [*route.communities, *route.large_communities],
+                "communities": parse_communities([*route.communities, *route.large_communities]),
                 "next_hop": route.exit_nexthop,
                 # Aggregator AS: used as the origin only when the AS path is empty.
                 "source_as": route.aggregator_as,

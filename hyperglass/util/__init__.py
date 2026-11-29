@@ -23,6 +23,7 @@ from .validation import (
     get_driver,
     parse_as_path,
     resolve_hostname,
+    parse_communities,
     validate_platform,
 )
 from .system_info import cpu_count, check_python, get_system_info, get_node_version
@@ -48,6 +49,7 @@ __all__ = (
     "move_files",
     "parse_as_path",
     "parse_asn",
+    "parse_communities",
     "parse_exception",
     "remove_ipv6_networks_from_no_proxy",
     "repr_from_attrs",

@@ -10,7 +10,7 @@ from pydantic import ConfigDict
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.util import parse_asn, parse_as_path, parse_communities
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -248,29 +248,15 @@ def _extract_route_entries(  # noqa: C901 - vendor route-field state machine
             elif info.startswith("Qos information :"):
                 route_data["qos"] = remove_prefix(info, "Qos information : ")
             elif info.startswith("Community:"):
-                communities_str = remove_prefix(info, "Community: ")
-                if communities_str and communities_str.lower() != "none":
-                    communities = [
-                        c.strip().replace("<", "").replace(">", "")
-                        for c in communities_str.split(", ")
-                    ]
-                    route_data["communities"] = [c for c in communities if c]
+                route_data["communities"] = parse_communities(remove_prefix(info, "Community: "))
             elif info.startswith("Large-Community:"):
-                large_communities_str = remove_prefix(info, "Large-Community: ")
-                if large_communities_str and large_communities_str.lower() != "none":
-                    large_communities = [
-                        c.strip().replace("<", "").replace(">", "")
-                        for c in large_communities_str.split(", ")
-                    ]
-                    route_data["large_communities"] = [c for c in large_communities if c]
+                route_data["large_communities"] = parse_communities(
+                    remove_prefix(info, "Large-Community: ")
+                )
             elif info.startswith("Ext-Community:"):
-                ext_communities_str = remove_prefix(info, "Ext-Community: ")
-                if ext_communities_str and ext_communities_str.lower() != "none":
-                    ext_communities = [
-                        c.strip().replace("<", "").replace(">", "")
-                        for c in ext_communities_str.split(", ")
-                    ]
-                    route_data["ext_communities"] = [c for c in ext_communities if c]
+                route_data["ext_communities"] = parse_communities(
+                    remove_prefix(info, "Ext-Community: ")
+                )
             elif info.startswith("AS-path"):
                 values = info.split(",")
                 for v in values:
@@ -348,7 +334,7 @@ def _brief_route(prefix: str, flags: str, values: dict) -> HuaweiRouteEntry:
         duration=-1,
         as_path=as_path,
         as_path_known=as_path_known,
-        communities=re.findall(r"\d+:\d+(?::\d+)?", values.get("Community", "")),
+        communities=parse_communities(values.get("Community")),
         is_valid="*" in flags,
         is_best=">" in flags,
     )

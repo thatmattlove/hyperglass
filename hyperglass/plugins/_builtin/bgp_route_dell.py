@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_asn, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -35,7 +35,8 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
     if None in as_path:
         raise ValueError("Invalid ASN")
     community = re.search(
-        r"^[ \t]*Communities[ \t]*:[ \t]*([^\n]*(?:\n[ \t]+\d+:\d+[^\n]*)*)",
+        # Values wrap onto indented lines; the next `Label :` line ends the list.
+        r"^[ \t]*Communities[ \t]*:[ \t]*([^\n]*(?:\n[ \t]+(?![^\n:]*:(?:[ \t]|$))[^\n]*)*)",
         block,
         re.MULTILINE,
     )
@@ -49,7 +50,7 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
         "med": int(attrs[1]),
         "local_preference": int(attrs[2]),
         "weight": int(attrs[3]),
-        "communities": re.findall(r"\d+:\d+(?::\d+)?", community[1]) if community else [],
+        "communities": parse_communities(community[1]) if community else [],
         "age": -1,
         "rpki_state": 3,
     }

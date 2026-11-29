@@ -148,3 +148,53 @@ def parse_as_path(value: t.Union[str, t.Sequence[t.Union[int, str]]]) -> t.List[
             if asn is not None:
                 as_path.append(asn)
     return as_path
+
+
+# FRR's JSON `community.list` spells well-known communities in camelCase while its
+# CLI and `community.string` use the hyphenated names (bgpd/bgp_community.c).
+_FRR_JSON_COMMUNITY_NAMES = {
+    "noExport": "no-export",
+    "noAdvertise": "no-advertise",
+    "localAs": "local-AS",
+    "noPeer": "no-peer",
+    "gracefulShutdown": "graceful-shutdown",
+    "acceptown": "accept-own",
+    "acceptownnexthop": "accept-own-nexthop",
+    "llgrStale": "llgr-stale",
+    "noLlgr": "no-llgr",
+    "routeFilterTranslatedV4": "route-filter-translated-v4",
+    "routeFilterV4": "route-filter-v4",
+    "routeFilterTranslatedV6": "route-filter-translated-v6",
+    "routeFilterV6": "route-filter-v6",
+}
+
+# Huawei prints extended communities as `RT <64501 : 1>`.
+_BRACKETED_EXT_COMMUNITY = re.compile(r"(\S+)\s+<([^<>]*\s:\s[^<>]*)>")
+
+
+def parse_communities(
+    value: t.Union[None, str, t.Iterable[t.Union[str, int]]],
+) -> t.List[str]:
+    """Read BGP communities from a device's community text or list.
+
+    Keeps every community form as the device spells it: standard (`65000:1`),
+    large (`65000:1:2`), extended (`RT:65000:1`, `target:192.0.2.1:100`) and
+    well-known names (`no-export`, `local-AS`, `NO_EXPORT_SUBCONFED`). Values are
+    separated by whitespace or commas, so no result contains a comma. Huawei's
+    angle brackets and Junos' `large:` prefix are removed, FRR's JSON names get
+    FRR's CLI spelling, and `none`, `(null)` and `...` placeholders are dropped.
+    """
+    if value is None:
+        return []
+    items = [value] if isinstance(value, str) else [str(item) for item in value]
+    communities = []
+    for item in items:
+        item = _BRACKETED_EXT_COMMUNITY.sub(
+            lambda m: m[1] + ":" + re.sub(r"\s*:\s*", ":", m[2].strip()), item
+        )
+        for token in re.split(r"[\s,]+", item.replace("<", " ").replace(">", " ")):
+            if not token or token.lower() in ("none", "(null)") or not token.strip("."):
+                continue
+            token = token.removeprefix("large:")
+            communities.append(_FRR_JSON_COMMUNITY_NAMES.get(token, token))
+    return communities

@@ -6,7 +6,7 @@ import typing as t
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 ROUTE = re.compile(r"^Route: (?P<prefix>\S+), Peer (?P<peer>[^,\s]+)(?P<flags>.*)$")
@@ -62,7 +62,7 @@ def parse_extreme_exos_routes(output: str) -> t.List[t.Dict[str, t.Any]]:
         elif line.startswith("As-PATH:"):
             route["as_path"] = parse_as_path(line.split(":", 1)[1])
         elif line.startswith("Community:"):
-            route["communities"] = line.split(":", 1)[1].split()
+            route["communities"] = parse_communities(line.split(":", 1)[1])
         elif line.startswith("BGP Route Statistics"):
             route = None
     return routes

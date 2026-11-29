@@ -1,0 +1,72 @@
+"""Every parser keeps well-known and extended communities (#636)."""
+
+# Standard Library
+import json
+from pathlib import Path
+
+# Local
+from .._builtin.bgp_route_frr import parse_frr
+from .._builtin.bgp_route_dell import parse_dell
+from .._builtin.bgp_route_comware import parse_comware
+from .._builtin.bgp_route_juniper import parse_juniper
+from .._builtin.bgp_routestr_huawei import parse_huawei
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_dell_keeps_well_known_communities_and_wrapped_lines():
+    text = (FIXTURES / "dell-os9-live" / "default-route4.txt").read_text()
+    text = text.replace(
+        "  65000:777",
+        "  65000:777 no-export\n  no-advertise RT:65000:1\n Extended Communities : 65000:999",
+    )
+    (route,) = parse_dell(text).routes
+    assert route.communities == ["65000:777", "no-export", "no-advertise", "RT:65000:1"]
+
+
+def test_comware_keeps_well_known_communities():
+    text = (FIXTURES / "comware-reference" / "route6.txt").read_text()
+    text = text.replace(
+        " State           : valid, external, best, bgp-rib-only",
+        " Community       : <65000:1>, <65000:2>, no-export\n"
+        " State           : valid, external, best, bgp-rib-only",
+    )
+    route = parse_comware(text).routes[0]
+    assert route.communities == ["65000:1", "65000:2", "no-export"]
+
+
+def test_huawei_brief_table_keeps_well_known_communities():
+    text = (FIXTURES / "huawei-vrp" / "community4.txt").read_text()
+    text = text.replace("<37195:302>", "<37195:302>, no-export", 1)
+    table = parse_huawei((text,))
+    assert table.routes[0].communities == ["37195:302", "no-export"]
+    assert table.routes[1].communities == ["37195:302"]
+
+
+def test_huawei_detail_keeps_well_known_communities():
+    text = (FIXTURES / "huawei-vrpv8-live" / "route4.txt").read_text()
+    text = text.replace("Community: <13335:10045>", "Community: <13335:10045>, no-export")
+    (route,) = parse_huawei((text,)).routes
+    assert route.communities == ["13335:10045", "no-export"]
+
+
+def test_frr_json_well_known_names_use_the_cli_spelling():
+    data = json.loads((FIXTURES / "frr-live" / "community6_detail.json").read_text())
+    path = data["routes"]["2606:4700:4700::/48"]["paths"][0]
+    path["community"] = {
+        "string": "65000:777 no-export local-AS",
+        "list": ["65000:777", "noExport", "localAs"],
+    }
+    route = parse_frr((json.dumps(data),)).routes[0]
+    assert route.communities == ["65000:777", "no-export", "local-AS", "65000:777:1"]
+
+
+def test_juniper_keeps_well_known_extended_and_large_communities():
+    text = (FIXTURES / "juniper-live" / "community4-otc.xml").read_text()
+    text = text.replace(
+        "<community>37195:302</community>",
+        "<community>37195:302</community><community>no-export</community>"
+        "<community>target:65000:1</community><community>large:65000:1:2</community>",
+    )
+    route = parse_juniper([text]).routes[0]
+    assert route.communities == ["37195:302", "no-export", "target:65000:1", "65000:1:2"]
