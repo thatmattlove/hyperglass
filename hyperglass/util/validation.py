@@ -127,27 +127,28 @@ def parse_asn(value: t.Union[int, str]) -> t.Optional[int]:
     return None
 
 
-# AS path segment delimiters: confederations use parentheses, AS_SETs use braces or brackets.
+# AS path segment delimiters. Parentheses enclose a confederation sequence and braces
+# an AS_SET. Square brackets enclose a confederation set on FRR and OpenBGPD (and the
+# Quagga-derived CLIs) and the router's own local AS on Junos; neither is part of
+# the path the route was received with.
 AS_PATH_SEGMENTS = {"(": ")", "[": "]", "{": "}"}
+# Segments whose members are dropped from the path.
+AS_PATH_HIDDEN = {")", "]"}
 
 
-def parse_as_path(
-    value: t.Union[str, t.Sequence[t.Union[int, str]]], *, strict: bool = False
-) -> t.List[int]:
-    """Convert an AS path string or list to integer ASNs.
+def _parse_as_list(value: t.Sequence[t.Union[int, str]], *, strict: bool) -> t.List[int]:
+    """Read one ASN per item of an already split AS path."""
+    as_path = [parse_asn(token) for token in value]
+    if strict and None in as_path:
+        raise ValueError(f"Invalid AS path: {value!r}")
+    return [asn for asn in as_path if asn is not None]
 
-    Confederation segments in parentheses are internal to the confederation and are
-    dropped. AS_SET members in brackets or braces are kept. Commas and whitespace
-    both separate ASNs.
 
-    By default, tokens that are not ASNs (such as origin codes) are skipped. With
-    `strict`, any such token or an unbalanced segment raises `ValueError`, for parsers
-    that refuse an unfamiliar format rather than risk misreading it.
-    """
-    tokens = re.findall(r"[()\[\]{}]|[^\s(),\[\]{}]+", value) if isinstance(value, str) else value
+def _parse_as_text(value: str, *, strict: bool) -> t.List[int]:
+    """Read a printed AS path, dropping hidden segments."""
     as_path = []
     closers = []
-    for token in tokens:
+    for token in re.findall(r"[()\[\]{}]|[^\s(),\[\]{}]+", value):
         if token in AS_PATH_SEGMENTS:
             closers.append(AS_PATH_SEGMENTS[token])
         elif token in AS_PATH_SEGMENTS.values():
@@ -156,7 +157,7 @@ def parse_as_path(
             elif strict:
                 raise ValueError(f"Unbalanced AS path segment: {value!r}")
         elif (asn := parse_asn(token)) is not None:
-            if ")" not in closers:
+            if not AS_PATH_HIDDEN.intersection(closers):
                 as_path.append(asn)
         elif strict:
             raise ValueError(f"Invalid AS path token {token!r}: {value!r}")
@@ -273,3 +274,22 @@ def parse_communities(
     else:
         tokens = [str(item) for item in value]
     return [c for c in (_normalise_community(token) for token in tokens) if c]
+
+
+def parse_as_path(
+    value: t.Union[str, t.Sequence[t.Union[int, str]]], *, strict: bool = False
+) -> t.List[int]:
+    """Convert an AS path string or list to integer ASNs.
+
+    Confederation segments in parentheses and square brackets are internal to the
+    confederation and are dropped, as is a Junos local AS in square brackets. AS_SET
+    members in braces are kept. Commas and whitespace both separate ASNs. A list is
+    read as one ASN per item, without segments.
+
+    By default, tokens that are not ASNs (such as origin codes) are skipped. With
+    `strict`, any such token or an unbalanced segment raises `ValueError`, for parsers
+    that refuse an unfamiliar format rather than risk misreading it.
+    """
+    if not isinstance(value, str):
+        return _parse_as_list(value, strict=strict)
+    return _parse_as_text(value, strict=strict)

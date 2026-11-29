@@ -260,9 +260,9 @@ def _extract_route_entries(  # noqa: C901 - vendor route-field state machine
             elif info.startswith("AS-path"):
                 # An AS_SET may itself contain commas, so read the path up to
                 # the origin attribute before splitting the remaining fields.
-                as_path_str, _, rest = info.partition(", origin ")
+                as_path_str, *rest = re.split(r",\s*(?=origin\b)", info, maxsplit=1)
                 route_data["as_path"] = _as_path(remove_prefix(as_path_str, "AS-path"))
-                for v in f"origin {rest}".split(",") if rest else []:
+                for v in rest[0].split(",") if rest else []:
                     v = v.strip()
                     if v.startswith("origin"):
                         route_data["origin"] = remove_prefix(v, "origin ")

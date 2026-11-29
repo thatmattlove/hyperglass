@@ -33,6 +33,9 @@ CASES = [
     ("64500 {1 2}", [64500, 1, 2], 2),
     ("64500 {1,2}", [64500, 1, 2], 2),
     ("(65001) 64500 {1.10 2}", [64500, 65546, 2], 2),
+    # FRR-style confederation set: its private ASNs must not become the origin.
+    ("[65001 65002] 222", [222], 222),
+    ("[65001 65002]", [], None),
 ]
 GARBAGE = ["64500 bogus", "64500 {1 2", "(65001 64500"]
 
@@ -98,9 +101,10 @@ def mikrotik(path: str):
 
 def arcos_segments(path: str) -> list:
     """Build OpenConfig AS segments for a textual path."""
-    kinds = {"(": "AS_CONFED_SEQUENCE", "{": "AS_SET", ")": "AS_SEQ", "}": "AS_SEQ"}
+    kinds = {"(": "AS_CONFED_SEQUENCE", "[": "AS_CONFED_SET", "{": "AS_SET"}
+    kinds.update({")": "AS_SEQ", "]": "AS_SEQ", "}": "AS_SEQ"})
     segments, kind = [], "AS_SEQ"
-    for token in re.findall(r"[(){}]|[^\s(){},]+", path):
+    for token in re.findall(r"[()\[\]{}]|[^\s()\[\]{},]+", path):
         if token in kinds:
             kind = kinds[token]
         elif segments and segments[-1]["type"] == kind:
@@ -110,12 +114,16 @@ def arcos_segments(path: str) -> list:
     return [{"state": segment} for segment in segments]
 
 
-def arcos(path: str):
+def arcos_with(segments: list):
     data = json.loads((FIXTURES / "arcos-reference/route4.json").read_text())
     afi = data["network-instance"][0]["protocol"][0]["bgp"]["rib"]["afi-safi"][1]
     route = afi["ipv6-unicast"]["loc-rib"]["route"][0]
-    route["state"]["as-path"]["as-segment"] = arcos_segments(path)
+    route["state"]["as-path"]["as-segment"] = segments
     return parse_arcos(json.dumps(data), "2001:db8::/32").routes[0]
+
+
+def arcos(path: str):
+    return arcos_with(arcos_segments(path))
 
 
 VENDORS = {
@@ -160,8 +168,55 @@ def test_empty_path_is_local(vendor):
     assert route.source_as == LOCAL_AS.get(vendor, primary_asn())
 
 
-@pytest.mark.parametrize("vendor", ["dell", "aoscx", "comware", "fortinet", "panos"])
+@pytest.mark.parametrize(
+    "vendor", ["dell", "aoscx", "comware", "fortinet", "panos", "huawei_detail"]
+)
 @pytest.mark.parametrize("path", GARBAGE)
 def test_strict_plugins_reject_unknown_tokens(vendor, path):
     with pytest.raises(ValueError):
         VENDORS[vendor](path)
+
+
+@pytest.mark.parametrize(
+    "segment",
+    [
+        # The type on the enclosing segment, the members in its state.
+        {"type": "AS_CONFED_SEQUENCE", "state": {"member": [65001, 65002]}},
+        # The type in config, the members in state.
+        {"config": {"type": "AS_CONFED_SET"}, "state": {"member": [65001, 65002]}},
+    ],
+)
+def test_arcos_confederation_type_outside_members(segment):
+    route = arcos_with([segment, {"state": {"type": "AS_SEQ", "member": [64500, 13335]}}])
+    assert route.as_path == [64500, 13335]
+    assert route.source_as == 13335
+
+
+def test_huawei_detail_origin_without_space():
+    text = (FIXTURES / "huawei-vrp/route4.txt").read_text()
+    text = text.replace("AS-path 65000 37239 13335, origin igp", "AS-path 65000 13335,origin igp")
+    route = HuaweiBGPTable.parse_text(text).routes[0]
+    assert route.as_path == [65000, 13335]
+    assert route.origin == "igp"
+
+
+@pytest.mark.parametrize(
+    "path,expected",
+    [
+        # ASN 0 is reserved and never part of a path (RFC 7607).
+        ("0", []),
+        ("65000,0,13335", [65000, 13335]),
+        # RouterOS separates ASNs with commas, inside a segment too.
+        ("(65001,65002),64500", [64500]),
+    ],
+)
+def test_mikrotik_paths(path, expected):
+    route = mikrotik(path)
+    assert route.as_path == expected
+    assert route.source_as == (expected[-1] if expected else primary_asn())
+
+
+def test_fortinet_aggregator_suffix_stays_text():
+    """A path line with an aggregator note is not a bare AS path; keep the device text."""
+    with pytest.raises(ValueError):
+        fortinet("222, (aggregated by 222 10.0.0.1)")

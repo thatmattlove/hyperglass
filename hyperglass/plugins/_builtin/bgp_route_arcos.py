@@ -57,23 +57,48 @@ def _merged_state(node: dict) -> dict:
     return dict(node)
 
 
+def _segments(obj: t.Any, kind: str = "") -> t.Iterator[t.Tuple[str, list]]:
+    """Yield each AS path segment's type and members.
+
+    OpenConfig may put the type beside the members, on the enclosing segment, or in
+    its `config` or `state`, so a segment inherits the type of the node it is in.
+    """
+    if isinstance(obj, list):
+        for value in obj:
+            yield from _segments(value, kind)
+        return
+    if not isinstance(obj, dict):
+        return
+    nodes = [obj, *(obj[key] for key in ("config", "state") if isinstance(obj.get(key), dict))]
+    kind = next(
+        (
+            str(value).upper()
+            for node in nodes
+            if (value := _first_key(node, "type", "as-path-type"))
+        ),
+        kind,
+    )
+    members = _first_key(obj, "member", "members")
+    if isinstance(members, (str, int)):
+        members = [members]
+    if isinstance(members, list) and members and not isinstance(members[0], dict):
+        yield kind, members
+    for value in obj.values():
+        yield from _segments(value, kind)
+
+
 def _as_members(node: dict) -> t.List[int]:
     raw = _first_key(node, "as-path", "as_path")
     if raw is None:
         raw = node
     members: t.List = []
     found = False
-    for candidate in _walk(raw):
-        kind = str(_first_key(candidate, "type", "as-path-type") or "").upper()
-        segment = _first_key(candidate, "member", "members")
-        if isinstance(segment, (str, int)):
-            segment = [segment]
-        if isinstance(segment, list) and segment and not isinstance(segment[0], dict):
-            found = True
-            # Confederation segments are internal, as in `parse_as_path`; AS_SET
-            # members are kept like sequence members.
-            if "CONFED" not in kind:
-                members.extend(segment)
+    for kind, segment in _segments(raw):
+        found = True
+        # Confederation segments are internal, as in `parse_as_path`; AS_SET
+        # members are kept like sequence members.
+        if "CONFED" not in kind:
+            members.extend(segment)
     if found:
         return parse_as_path(members, strict=True)
     if isinstance(raw, list) and raw and not isinstance(raw[0], dict):
