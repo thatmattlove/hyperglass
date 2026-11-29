@@ -30,7 +30,7 @@ ERRORS: t.Dict[str, t.Type[HyperglassError]] = {
 
 
 def _skip(path: Path) -> bool:
-    """Skip the UI, external plugins and tests, as the linters do."""
+    """Skip the UI, external plugins and tests."""
     parts = path.relative_to(PACKAGE).parts
     return parts[0] == "ui" or parts[:2] == ("plugins", "external") or "tests" in parts
 
