@@ -10,7 +10,7 @@
 
 [**Documentation**](docs/content/index.mdx)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;[**Upstream live demo**](https://demo.hyperglass.dev/)
 
-[![CI](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml)
+[![CI](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hyperglass-community/hyperglass/actions/workflows/ci.yml) [![Coverage](https://coveralls.io/repos/github/hyperglass-community/hyperglass/badge.svg?branch=main)](https://coveralls.io/github/hyperglass-community/hyperglass?branch=main)
 
 </div>
 
