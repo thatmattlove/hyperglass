@@ -21,8 +21,10 @@ from .typing import is_type, is_series
 from .validation import (
     parse_asn,
     get_driver,
+    is_community,
     parse_as_path,
     resolve_hostname,
+    parse_communities,
     validate_platform,
 )
 from .system_info import cpu_count, check_python, get_system_info, get_node_version
@@ -43,11 +45,13 @@ __all__ = (
     "get_fmt_keys",
     "get_node_version",
     "get_system_info",
+    "is_community",
     "is_series",
     "is_type",
     "move_files",
     "parse_as_path",
     "parse_asn",
+    "parse_communities",
     "parse_exception",
     "remove_ipv6_networks_from_no_proxy",
     "repr_from_attrs",

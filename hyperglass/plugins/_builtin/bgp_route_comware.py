@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_asn, parse_communities
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
@@ -46,7 +46,7 @@ def _route(prefix: str, block: str) -> dict:
         return int(match[1]) if match else default
 
     peer = re.fullmatch(r"(\S+)\s*\(([^)]+)\)", fields.get("from", ""))
-    communities = re.findall(r"\d+:\d+(?::\d+)?", fields.get("community", ""))
+    communities = parse_communities(fields.get("community"))
     return {
         "prefix": prefix,
         "active": "best" in re.split(r"[,\s]+", fields["state"]),

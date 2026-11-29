@@ -9,7 +9,7 @@ from pydantic import ConfigDict, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.util import parse_asn, parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -88,7 +88,7 @@ class FRRPath(_FRRBase):
             new["aggregatorAs"] = parse_asn(values["aggregatorAs"]) or 0
         community = values.get("community", {"list": []})
         large_community = values.get("largeCommunity", {"list": []})
-        new["community"] = [*community["list"], *large_community["list"]]
+        new["community"] = parse_communities([*community["list"], *large_community["list"]])
         if "lastUpdate" in values:
             new["lastUpdate"] = values["lastUpdate"]["epoch"]
         bestpath = values.get("bestpath", {})

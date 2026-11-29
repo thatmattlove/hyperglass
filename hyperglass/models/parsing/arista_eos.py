@@ -9,7 +9,7 @@ from pydantic import Field, ConfigDict, field_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.util import parse_asn, parse_as_path, parse_communities
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -141,10 +141,12 @@ class AristaBGPTable(_AristaBase):
                 # block. Therefore, we must verify it exists before including its data.
                 communities = []
                 if route.route_detail is not None:
-                    communities = [
-                        *route.route_detail.community_list,
-                        *route.route_detail.large_community_list,
-                    ]
+                    communities = parse_communities(
+                        [
+                            *route.route_detail.community_list,
+                            *route.route_detail.large_community_list,
+                        ]
+                    )
 
                 routes.append(
                     {

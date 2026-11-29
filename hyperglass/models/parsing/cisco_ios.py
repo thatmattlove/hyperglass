@@ -8,7 +8,7 @@ from ipaddress import ip_network
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -107,9 +107,9 @@ def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> None:
     elif stripped.startswith("Origin "):
         _apply_attributes(route, stripped)
     elif stripped.startswith("Community: "):
-        route["communities"].extend(stripped.removeprefix("Community: ").split())
+        route["communities"].extend(parse_communities(stripped.removeprefix("Community: ")))
     elif stripped.startswith("Large Community: "):
-        route["communities"].extend(stripped.removeprefix("Large Community: ").split())
+        route["communities"].extend(parse_communities(stripped.removeprefix("Large Community: ")))
     if match := UPDATED.search(stripped):
         route["age"] = _age(match)
     if match := RPKI_DETAIL.search(stripped):

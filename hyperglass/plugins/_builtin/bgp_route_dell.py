@@ -9,13 +9,34 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_asn, is_community, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
 from .._output import OutputPlugin
 
 PEER = re.compile(r"^[ \t]*([\da-fA-F:.]+)[ \t]*\(([\d.]+)\)([^\n]*)", re.MULTILINE)
+
+
+def _communities(block: str) -> t.List[str]:
+    """Read the community list, which wraps onto indented lines below its label.
+
+    A wrapped line continues the list only while every value on it is a community,
+    so a following `Path Id 3` or `Last update:Mon` line is not read as one.
+    """
+    lines = block.splitlines()
+    for index, line in enumerate(lines):
+        label = re.match(r"^[ \t]*Communities[ \t]*:[ \t]*(.*)$", line)
+        if not label:
+            continue
+        communities = parse_communities(label[1])
+        for wrapped in lines[index + 1 :]:
+            values = parse_communities(wrapped)
+            if not wrapped[:1].isspace() or not values or not all(map(is_community, values)):
+                break
+            communities.extend(values)
+        return communities
+    return []
 
 
 def _path(prefix: str, block: str, peer: re.Match) -> dict:
@@ -34,11 +55,6 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
     as_path = [parse_asn(asn) for asn in value.split()]
     if None in as_path:
         raise ValueError("Invalid ASN")
-    community = re.search(
-        r"^[ \t]*Communities[ \t]*:[ \t]*([^\n]*(?:\n[ \t]+\d+:\d+[^\n]*)*)",
-        block,
-        re.MULTILINE,
-    )
     return {
         "prefix": prefix,
         "as_path": as_path,
@@ -49,7 +65,7 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
         "med": int(attrs[1]),
         "local_preference": int(attrs[2]),
         "weight": int(attrs[3]),
-        "communities": re.findall(r"\d+:\d+(?::\d+)?", community[1]) if community else [],
+        "communities": _communities(block),
         "age": -1,
         "rpki_state": 3,
     }

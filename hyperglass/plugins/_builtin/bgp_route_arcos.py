@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_asn, is_community, parse_communities
 from hyperglass.models.data import BGPRouteTable
 from hyperglass.exceptions.private import ParsingError
 
@@ -92,9 +92,12 @@ def _communities(node: dict) -> t.List[str]:
     for candidate in _walk(node):
         value = _first_key(candidate, "community", "communities")
         if isinstance(value, list):
-            found.extend(str(item) for item in value if not isinstance(item, dict) and item)
-        elif isinstance(value, str) and value.strip() and ":" in value:
-            found.extend(item for item in value.replace(",", " ").split() if item)
+            found.extend(parse_communities(item for item in value if not isinstance(item, dict)))
+        elif isinstance(value, str):
+            # Only a string made of communities, not some other `community` leaf.
+            values = parse_communities(value)
+            if all(map(is_community, values)):
+                found.extend(values)
     # Preserve order while dropping duplicates introduced by nested state copies.
     seen = set()
     unique = []

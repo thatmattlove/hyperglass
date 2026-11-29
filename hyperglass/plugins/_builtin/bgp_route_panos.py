@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_asn, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -41,7 +41,7 @@ def _path(prefix: re.Match, block: str) -> dict:
         "local_preference": int(fields["Local Preference"]),
         "med": int(fields["MED"]),
         "weight": int(fields["Weight"]),
-        "communities": fields.get("Community", "").split(),
+        "communities": parse_communities(fields.get("Community")),
         "age": -1,
         "rpki_state": 3,
     }

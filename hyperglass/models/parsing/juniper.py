@@ -8,7 +8,7 @@ from pydantic import ConfigDict, field_validator, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, deep_convert_keys
+from hyperglass.util import parse_asn, parse_as_path, deep_convert_keys, parse_communities
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -162,7 +162,7 @@ class JuniperRouteTableEntry(JuniperBase):
 
     @field_validator("communities", mode="before")
     def validate_communities(cls, value):
-        """Flatten community list and drop Junos' `large:` prefix."""
+        """Flatten the community list; `parse_communities` drops Junos' `large:` prefix."""
         flat = []
         blocks = value if isinstance(value, t.List) else [value]
         for block in blocks:
@@ -172,7 +172,7 @@ class JuniperRouteTableEntry(JuniperBase):
             if isinstance(community, str):
                 community = [community]
             flat.extend(community)
-        return [c.removeprefix("large:") for c in flat]
+        return parse_communities(flat)
 
 
 class JuniperRouteTable(JuniperBase):
