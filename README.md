@@ -74,7 +74,7 @@ Every command accepts `--json` for scripting. Restart Hyperglass after a save so
 | Web UI | Self-hosted fonts | The default fonts, Nunito and Fira Code, ship with Hyperglass, so the UI build works without internet access and visitors never contact Google Fonts. Set `web.theme.fonts.download: true` to self-host other fonts too; without it, browsers load them from Google Fonts. |
 | Web UI | Query links | Fill in the form from URL parameters, and copy a link to the submitted query from its results. |
 | API | REST API | Every published query is available at `/api/query`. |
-| API | OpenAPI docs | Built-in interactive documentation with configurable title, descriptions and server URL. |
+| API | OpenAPI docs | Off by default. Built-in interactive documentation with configurable title, descriptions and server URL, enabled with `docs.enable: true`. |
 | Access control | Target rules | Prefix-list and access-list style rules per directive, including reserved, loopback and unspecified address handling. Link-local targets and IPv6 zone identifiers are refused by default. |
 | Access control | Query rate limit | Off by default. Limits `POST /api/query` per client, counting an IPv6 client per /64, and for all clients together. |
 | Access control | Request timeouts | A configurable `request_timeout` bounds every device connection and command. |
