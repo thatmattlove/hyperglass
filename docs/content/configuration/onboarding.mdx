@@ -170,8 +170,10 @@ External RPKI: router
 RPKI backend: cloudflare
 RPKI cache: unreachable
   Set: Set HYPERGLASS_REDIS_DSN to a reachable Redis database
-enrich_traceroute: True
-enrich_bgproute: True
+enrich_traceroute: False
+  Set: structured.ip_enrichment.enrich_traceroute: true
+enrich_bgproute: False
+  Set: structured.ip_enrichment.enrich_bgproute: true
 Server DNS: cloudflare
   Set: web.dns_provider.name: server
 My IP: server
@@ -189,8 +191,8 @@ PASS	Structured traceroute
 OFF	External RPKI
 PASS	RPKI backend
 OFF	RPKI cache
-PASS	enrich_traceroute
-PASS	enrich_bgproute
+OFF	enrich_traceroute
+OFF	enrich_bgproute
 OFF	Server DNS
 PASS	My IP
 UNKNOWN	Self-hosted fonts

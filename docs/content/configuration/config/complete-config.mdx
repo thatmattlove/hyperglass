@@ -346,8 +346,8 @@ Controls how Hyperglass processes and displays structured data from network devi
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `structured.ip_enrichment.mode` | String | `inline` | `inline` enriches before the response. `async` enriches after the response is returned. |
-| `structured.ip_enrichment.enrich_traceroute` | Boolean | `true` | Add ASN, organization and IP data to traceroute hops from real-time BGP.tools lookups. |
-| `structured.ip_enrichment.enrich_bgproute` | Boolean | `true` | Add ASN and organization data to BGP routes. When `false`, the UI loads enrichment when you view the AS path. |
+| `structured.ip_enrichment.enrich_traceroute` | Boolean | `false` | Add ASN, organization and IP data to traceroute hops from real-time BGP.tools lookups. |
+| `structured.ip_enrichment.enrich_bgproute` | Boolean | `false` | Add ASN and organization data to BGP routes. When `false`, the UI loads enrichment when you view the AS path. |
 | `structured.ip_enrichment.whois_host` | String | `bgp.tools` | WHOIS server for ASN, prefix and organization lookups. `/api/aspath/enrich` uses it too. |
 | `structured.ip_enrichment.whois_port` | Integer | `43` | TCP port of the WHOIS server. |
 | `structured.ip_enrichment.whois_timeout` | Float | `10` | Seconds allowed for a single-address WHOIS lookup. |
@@ -1245,19 +1245,19 @@ structured:
   # Add ASN, organisation, prefix and IXP details from BGP.tools (WHOIS, TCP port
   # 43, outbound access required). Lookups are cached in memory per worker.
   # Enrichment sends every public traceroute hop, BGP next hop and ASN to
-  # BGP.tools over plain-text WHOIS. It is on by default; this sample turns it
-  # off. See "Data Sent to Third Parties" (/configuration/third-party-data).
+  # BGP.tools over plain-text WHOIS, so this sample leaves it off. See "Data Sent
+  # to Third Parties" (/configuration/third-party-data) before enabling it.
   ip_enrichment:
     # inline - enrich before returning the result.
     # async  - return the result first, then enrich it in the background; the UI
     #          fetches the enriched result.
     # Default: inline
     mode: "async"
-    # Enrich traceroute hops with ASN, organisation, prefix and IXP. Default: true
+    # Enrich traceroute hops with ASN, organisation, prefix and IXP. Default: false
     enrich_traceroute: false
     # Enrich BGP routes with AS path organisation names and next-hop details when
     # the query runs. When false, the UI loads AS path names when the user opens
-    # the AS path. Default: true
+    # the AS path. Default: false
     enrich_bgproute: false
     # WHOIS server for ASN, prefix and organisation lookups. /api/aspath/enrich
     # (web.aspath_enrichment) uses it too. Default: bgp.tools, port 43

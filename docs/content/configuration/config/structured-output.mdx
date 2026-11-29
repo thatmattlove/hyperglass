@@ -29,8 +29,8 @@ PTR enrichment uses the system resolver for at most 32 distinct hop addresses. I
 | `structured.communities.mode`                | String          | deny          | Use `deny` to deny any communities listed, `permit` to _only_ permit communities listed, or `name` to append friendly names. |
 | `structured.communities.items`               | List of Strings |               | List of communities to match (used by `deny` and `permit` modes). |
 | `structured.communities.names`               | Dict            |               | Dictionary mapping BGP community codes to friendly names. Required, with at least one entry, when `mode` is `name`. |
-| `structured.ip_enrichment.enrich_traceroute` | Boolean         | true          | Enrich traceroute hops with ASN, organisation, prefix, IXP details and missing hostnames. |
-| `structured.ip_enrichment.enrich_bgproute`   | Boolean         | true          | Enrich BGP routes with AS path organisation names and next-hop details when the query runs. When `false`, the UI loads AS path organisation names when the user opens the AS path. |
+| `structured.ip_enrichment.enrich_traceroute` | Boolean         | false         | Enrich traceroute hops with ASN, organisation, prefix, IXP details and missing hostnames. |
+| `structured.ip_enrichment.enrich_bgproute`   | Boolean         | false         | Enrich BGP routes with AS path organisation names and next-hop details when the query runs. When `false`, the UI loads AS path organisation names when the user opens the AS path. |
 | `structured.ip_enrichment.mode`              | String          | inline        | `inline` enriches the result before Hyperglass returns it. `async` returns the result first, then enriches it in the background and the UI fetches the enriched result. |
 | `structured.ip_enrichment.whois_host`        | String          | bgp.tools     | WHOIS server for ASN, prefix and organisation lookups. `/api/aspath/enrich` uses it too. |
 | `structured.ip_enrichment.whois_port`        | Integer         | 43            | TCP port of the WHOIS server. |
@@ -216,7 +216,7 @@ BGP route enrichment has two modes for ASN and organization lookups.
 
 #### Early Enrichment (On-Query)
 
-When `enrich_bgproute: true` (default), Hyperglass enriches each route when the query runs:
+When `enrich_bgproute: true`, Hyperglass enriches each route when the query runs:
 
 - AS path entries show organization names.
 - Next-hop IPs show the peer ASN and organization, for example `192.0.2.1 (ASN Organization)`.
@@ -231,7 +231,7 @@ structured:
 
 #### Lazy Enrichment (On-Demand)
 
-When `enrich_bgproute: false`, Hyperglass does not enrich routes when the query runs:
+When `enrich_bgproute: false` (default), Hyperglass does not enrich routes when the query runs:
 
 - The query returns without enrichment lookups.
 - Organization names load when the user opens the AS path.

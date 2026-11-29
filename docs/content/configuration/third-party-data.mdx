@@ -5,12 +5,12 @@ import { Callout } from "nextra/components";
 Some Hyperglass features contact services that you do not run. This page lists each one, what it receives, and the setting that controls it. Hyperglass also connects to your own devices, to Redis and to any webhook receiver you configure. Those connections are not covered here, except where the receiver can be a third-party service.
 
 <Callout type="info">
-    IP enrichment is on by default, so the default configuration sends traceroute hops, BGP next hops and ASNs to BGP.tools. Set `structured.ip_enrichment.enrich_traceroute: false` and `enrich_bgproute: false` to send nothing. The [sample configuration](/configuration/config/complete-config#complete-example-configuration) enables none of the server-side third-party lookups below. Review this page before you turn any of them on.
+    The [sample configuration](/configuration/config/complete-config#complete-example-configuration) enables none of the server-side third-party lookups below. Review this page before you turn any of them on.
 </Callout>
 
 | Service | Sent from | What it receives | When | Controlling setting |
 | :------ | :-------- | :--------------- | :--- | :------------------ |
-| BGP.tools WHOIS | Hyperglass server | Every public traceroute hop address, each public BGP next hop, and the ASNs found in those results. | Each traceroute or BGP route query, inline or in the background. | `structured.ip_enrichment.enrich_traceroute`, `structured.ip_enrichment.enrich_bgproute` (both `true` by default). The server is set by `structured.ip_enrichment.whois_host`. |
+| BGP.tools WHOIS | Hyperglass server | Every public traceroute hop address, each public BGP next hop, and the ASNs found in those results. | Each traceroute or BGP route query, inline or in the background. | `structured.ip_enrichment.enrich_traceroute`, `structured.ip_enrichment.enrich_bgproute` (both `false` by default). The server is set by `structured.ip_enrichment.whois_host`. |
 | BGP.tools WHOIS | Hyperglass server | The ASNs in an AS path, when a visitor opens the AS path view. | On demand, from `/api/aspath/enrich`. | `web.aspath_enrichment` (`false` by default). |
 | BGP.tools WHOIS | Hyperglass server | The visitor's public IP address. | Each query, while webhooks are enabled. | `logging.http.enable`. See [HTTP Logging](/configuration/config/logging#http-logging). |
 | Webhook receiver (Slack, Microsoft Teams or your endpoint) | Hyperglass server | The query location, type and target, the visitor's address and its BGP.tools network details, the visitor's `User-Agent`, `Referer`, `Accept-Encoding`, `Accept-Language`, `X-Real-IP` and `X-Forwarded-For` headers, and a timestamp. | Each query. | `logging.http` (`provider`, `host`, `enable`). |
