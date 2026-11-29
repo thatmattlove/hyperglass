@@ -97,6 +97,8 @@ def test_runtime_disable_blocks_registered_routes(lookups):
         "2002:7f00:1::",
         "fec0::1",
         "64:ff9b:1::a00:1",
+        "64:ff9b::808:808",
+        "3fff::1",
     ],
 )
 def test_dns_never_returns_private_or_special_answers(lookups, address):

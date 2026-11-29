@@ -40,6 +40,8 @@ def client():
         ({"x-real-ip": "fc00::1"}, 6, None),
         ({"x-real-ip": "fec0::1"}, 6, None),
         ({"x-real-ip": "64:ff9b::a00:1"}, 6, None),
+        ({"x-real-ip": "64:ff9b::808:808"}, 6, None),
+        ({"x-real-ip": "2606:4700::1111%1"}, 6, None),
         ({"x-real-ip": "ff02::1"}, 6, None),
         ({"x-real-ip": "::ffff:127.0.0.1"}, 4, None),
     ),

@@ -14,9 +14,8 @@ PUBLIC = [
     "8.8.8.8",
     "2606:4700:4700::1111",
     "2620:fe::fe",
-    # IPv4-mapped and NAT64 well-known prefix addresses embedding a public IPv4 address.
+    # IPv4-mapped, embedding a public IPv4 address.
     "::ffff:8.8.8.8",
-    "64:ff9b::808:808",
 ]
 
 NOT_PUBLIC = [
@@ -45,6 +44,9 @@ NOT_PUBLIC = [
     "ff0e::1",  # Global-scope multicast: Python reports it as global.
     "2001:db8::1",
     "::8.8.8.8",  # Deprecated IPv4-compatible.
+    "3fff::1",  # Documentation (RFC 9637): Python 3.12.3 reports it as global.
+    "3fff:fff:ffff::1",
+    "5f00::1",  # SRv6 SIDs (RFC 9602).
     # Scoped (zoned) addresses, even with a public address part.
     "fe80::1%eth0",
     "2606:4700:4700::1111%1",
@@ -53,7 +55,8 @@ NOT_PUBLIC = [
     "::ffff:127.0.0.1",
     "::ffff:169.254.169.254",
     "::ffff:224.0.0.1",
-    # NAT64 well-known prefix with a non-public IPv4 address: Python reports it as global.
+    # NAT64 well-known prefix, whatever it embeds: Python reports it as global.
+    "64:ff9b::808:808",
     "64:ff9b::a00:1",
     "64:ff9b::7f00:1",
     "64:ff9b::a9fe:a9fe",
