@@ -11,16 +11,17 @@ from pydantic import ConfigDict
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "unknown": 2,
-    "unverified": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "unknown": RPKIState.UNKNOWN,
+    "unverified": RPKIState.UNVERIFIED,
 }
 
 

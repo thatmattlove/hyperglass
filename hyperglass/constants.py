@@ -1,5 +1,8 @@
 """Constant definitions used throughout the application."""
 
+# Standard Library
+from enum import IntEnum
+
 __name__ = "hyperglass"
 __version__ = "3.0.0rc3"
 __author__ = "Matt Love and the Hyperglass contributors"
@@ -15,6 +18,23 @@ METADATA = (__name__, __version__, __author__, __copyright__, __license__)
 MIN_PYTHON_VERSION = (3, 11)
 
 MIN_NODE_VERSION = (22, 13)
+
+
+class RPKIState(IntEnum):
+    """RPKI origin validation state of a route.
+
+    The integer values are part of the API contract: they are serialized to
+    the UI (which maps them to the `web.text.rpki_*` labels) and cached in
+    Redis, so they must never change.
+    """
+
+    INVALID = 0
+    VALID = 1
+    # No ROA covers the prefix (RFC 6811 NotFound).
+    UNKNOWN = 2
+    # Not validated: no RPKI data, an internal route, or a failed lookup.
+    UNVERIFIED = 3
+
 
 TARGET_FORMAT_SPACE = ("huawei", "huawei_vrpv8")
 

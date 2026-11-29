@@ -12,6 +12,7 @@ from pydantic import ValidationInfo, field_validator, model_validator
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.constants import RPKIState
 from hyperglass.external.rpki import rpki_state, rpki_states
 from hyperglass.external.ip_enrichment import TargetDetail
 
@@ -38,12 +39,12 @@ def defer_rpki() -> t.Iterator[None]:
 def _rpki_target(prefix: str, as_path: t.List[int], value: int) -> t.Union[t.Tuple[str, int], int]:
     """Return the (prefix, origin ASN) pair to validate externally, or the final state."""
     if len(as_path) == 0:
-        # Internal route, i.e. AS_PATH length 0: RPKI Unknown.
-        return 3
+        # Internal route, i.e. AS_PATH length 0: not validated.
+        return RPKIState.UNVERIFIED
     try:
         net = ip_network(prefix)
     except ValueError:
-        return 3
+        return RPKIState.UNVERIFIED
     # Only do external RPKI lookups for global prefixes.
     if not net.is_global:
         return value

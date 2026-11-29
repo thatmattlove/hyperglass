@@ -9,15 +9,16 @@ from pydantic import ConfigDict, model_validator
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "not-found": 2,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "not-found": RPKIState.UNKNOWN,
 }
 
 
@@ -79,7 +80,7 @@ class OpenBGPDRib(_OpenBGPDBase):
                 "source_as": route.aggregator_as,
                 "source_rid": route.aggregator_id,
                 "peer_rid": route.peer_rid,
-                "rpki_state": RPKI_STATE_MAP.get(route.ovs, 3),
+                "rpki_state": RPKI_STATE_MAP.get(route.ovs, RPKIState.UNVERIFIED),
             }
             for route in self.rib
         ]

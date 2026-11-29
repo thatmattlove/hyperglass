@@ -10,16 +10,17 @@ from pydantic import Field, ConfigDict, field_validator
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "notFound": 2,
-    "notValidated": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "notFound": RPKIState.UNKNOWN,
+    "notValidated": RPKIState.UNVERIFIED,
 }
 
 WINNING_WEIGHT = "high"
@@ -132,7 +133,9 @@ class AristaBGPTable(_AristaBase):
 
             for route in entries.bgp_route_paths:
                 as_path = self._get_as_path(route.as_path_entry.as_path)
-                rpki_state = RPKI_STATE_MAP.get(route.route_type.origin_validity, 3)
+                rpki_state = RPKI_STATE_MAP.get(
+                    route.route_type.origin_validity, RPKIState.UNVERIFIED
+                )
 
                 # BGP AS Path and BGP Community queries do not include the routeDetail
                 # block. Therefore, we must verify it exists before including its data.

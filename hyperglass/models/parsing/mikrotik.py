@@ -11,16 +11,17 @@ from pydantic import ConfigDict
 from hyperglass.log import log
 from hyperglass.util import parse_as_path
 from hyperglass.settings import Settings
+from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "unknown": 2,
-    "unverified": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "unknown": RPKIState.UNKNOWN,
+    "unverified": RPKIState.UNVERIFIED,
 }
 
 
@@ -75,7 +76,7 @@ class MikrotikRouteEntry(MikrotikBase):
     belongs_to: str = ""  # BGP session identifier
     is_active: bool = False
     is_filtered: bool = False
-    rpki_state: int = RPKI_STATE_MAP.get("unknown", 2)
+    rpki_state: int = RPKIState.UNKNOWN
 
     @property
     def next_hop(self) -> str:
@@ -194,7 +195,7 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
             route["ext_communities"] = [c.strip() for c in val.split(",") if c.strip()]
     elif key == "rpki":
         clean_val = val.strip().strip('"').lower()
-        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, 2)
+        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, RPKIState.UNKNOWN)
     elif key == "belongs-to":
         route["belongs_to"] = val
     elif key == "contribution":
@@ -270,7 +271,7 @@ def _parse_route_block(block: t.List[str]) -> t.Optional[MikrotikRouteEntry]:
         "belongs_to": "",
         "is_active": False,
         "is_filtered": False,
-        "rpki_state": RPKI_STATE_MAP.get("unknown", 2),
+        "rpki_state": RPKIState.UNKNOWN,
     }
 
     # Find all key=value tokens in the entire block
