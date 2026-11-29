@@ -258,13 +258,13 @@ def _extract_route_entries(  # noqa: C901 - vendor route-field state machine
                     remove_prefix(info, "Ext-Community: ")
                 )
             elif info.startswith("AS-path"):
-                values = info.split(",")
-                for v in values:
+                # An AS_SET may itself contain commas, so read the path up to
+                # the origin attribute before splitting the remaining fields.
+                as_path_str, _, rest = info.partition(", origin ")
+                route_data["as_path"] = _as_path(remove_prefix(as_path_str, "AS-path"))
+                for v in f"origin {rest}".split(",") if rest else []:
                     v = v.strip()
-                    if v.startswith("AS-path"):
-                        as_path_str = remove_prefix(v, "AS-path ")
-                        route_data["as_path"] = parse_as_path(as_path_str)
-                    elif v.startswith("origin"):
+                    if v.startswith("origin"):
                         route_data["origin"] = remove_prefix(v, "origin ")
                     elif v.startswith("MED"):
                         try:
@@ -313,18 +313,26 @@ def _extract_route_entries(  # noqa: C901 - vendor route-field state machine
     return routes
 
 
+def _as_path(value: str) -> t.List[int]:
+    """Read a VRP AS path, which uses asdot for 4-byte ASNs and `Nil` when empty."""
+    value = value.strip()
+    if value == "Nil":
+        return []
+    try:
+        return parse_as_path(value, strict=True)
+    except ValueError as err:
+        raise ValueError(f"Unsupported Huawei AS path: {value}") from err
+
+
 def _brief_route(prefix: str, flags: str, values: dict) -> HuaweiRouteEntry:
     """Map only attributes present in a brief VRP response."""
     # The brief community table has a Community column instead of Path/Ogn.
     as_path_known = "Path/Ogn" in values
     path = values.get("Path/Ogn", "").strip()
-    # VRP prints 4-byte ASNs in asdot (`5.280`). AS sets cannot be represented
-    # losslessly by this model.
-    if path and not re.fullmatch(r"(?:\d+(?:\.\d+)?\s+)*(?:\d+(?:\.\d+)?)?\s*[ie?]", path):
+    # The origin code is printed directly after the last ASN (`13335i`).
+    if path and path[-1] not in "ie?":
         raise ValueError(f"Unsupported Huawei AS path: {path}")
-    as_path = [parse_asn(asn) for asn in re.findall(r"\d+(?:\.\d+)?", path)]
-    if None in as_path:
-        raise ValueError(f"Unsupported Huawei AS path: {path}")
+    as_path = _as_path(path[:-1])
     return HuaweiRouteEntry(
         prefix=str(ip_network(prefix)),
         original_next_hop=str(ip_address(values.get("NextHop", "").strip())),

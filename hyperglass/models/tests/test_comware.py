@@ -110,7 +110,7 @@ def test_origin_as_is_last_asn(family, original, path, origin):
     "mutation",
     [
         lambda s: s.replace("Paths: 2", "Paths: 3"),
-        lambda s: s.replace("AS-path         : 200", "AS-path         : {200,300}"),
+        lambda s: s.replace("AS-path         : 200", "AS-path         : {200 300"),
         lambda s: s.replace("Original nexthop: 10.2.1.2", "Original nexthop: invalid"),
     ],
 )

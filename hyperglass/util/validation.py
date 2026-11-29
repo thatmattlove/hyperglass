@@ -127,26 +127,41 @@ def parse_asn(value: t.Union[int, str]) -> t.Optional[int]:
     return None
 
 
-def parse_as_path(value: t.Union[str, t.Sequence[t.Union[int, str]]]) -> t.List[int]:
-    """Convert an AS path string or list to integer ASNs, skipping non-ASN tokens.
+# AS path segment delimiters: confederations use parentheses, AS_SETs use braces or brackets.
+AS_PATH_SEGMENTS = {"(": ")", "[": "]", "{": "}"}
+
+
+def parse_as_path(
+    value: t.Union[str, t.Sequence[t.Union[int, str]]], *, strict: bool = False
+) -> t.List[int]:
+    """Convert an AS path string or list to integer ASNs.
 
     Confederation segments in parentheses are internal to the confederation and are
-    dropped. AS_SET members in brackets or braces are kept.
-    """
-    if not isinstance(value, str):
-        return [asn for asn in (parse_asn(token) for token in value) if asn is not None]
+    dropped. AS_SET members in brackets or braces are kept. Commas and whitespace
+    both separate ASNs.
 
+    By default, tokens that are not ASNs (such as origin codes) are skipped. With
+    `strict`, any such token or an unbalanced segment raises `ValueError`, for parsers
+    that refuse an unfamiliar format rather than risk misreading it.
+    """
+    tokens = re.findall(r"[()\[\]{}]|[^\s(),\[\]{}]+", value) if isinstance(value, str) else value
     as_path = []
-    confed_depth = 0
-    for segment in re.findall(r"[()]|[^\s(),\[\]{}]+", value):
-        if segment == "(":
-            confed_depth += 1
-        elif segment == ")":
-            confed_depth = max(confed_depth - 1, 0)
-        elif confed_depth == 0:
-            asn = parse_asn(segment)
-            if asn is not None:
+    closers = []
+    for token in tokens:
+        if token in AS_PATH_SEGMENTS:
+            closers.append(AS_PATH_SEGMENTS[token])
+        elif token in AS_PATH_SEGMENTS.values():
+            if closers and closers[-1] == token:
+                closers.pop()
+            elif strict:
+                raise ValueError(f"Unbalanced AS path segment: {value!r}")
+        elif (asn := parse_asn(token)) is not None:
+            if ")" not in closers:
                 as_path.append(asn)
+        elif strict:
+            raise ValueError(f"Invalid AS path token {token!r}: {value!r}")
+    if strict and closers:
+        raise ValueError(f"Unbalanced AS path segment: {value!r}")
     return as_path
 
 

@@ -185,9 +185,9 @@ def test_reject_partial_and_combined_contexts(platform, file, parser):
         with pytest.raises(ValueError):
             parser(broken)
     if platform == "fortinet":
-        broken = text.replace("  222\n", "  {222,333}\n")
+        broken = text.replace("  222\n", "  222 bogus\n")
     else:
-        broken = text.replace("200,100", "{200,100}")
+        broken = text.replace("200,100", "200,bogus")
     with pytest.raises(ValueError):
         parser(broken)
 

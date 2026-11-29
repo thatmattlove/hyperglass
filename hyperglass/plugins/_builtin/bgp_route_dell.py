@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn, is_community, parse_communities
+from hyperglass.util import is_community, parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -49,12 +49,7 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
     )
     if not path or not hop or not attrs:
         raise ValueError("Incomplete Dell path")
-    value = path[1].strip()
-    if value and not re.fullmatch(r"\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*", value):
-        raise ValueError("Unsupported AS set or confederation")
-    as_path = [parse_asn(asn) for asn in value.split()]
-    if None in as_path:
-        raise ValueError("Invalid ASN")
+    as_path = parse_as_path(path[1], strict=True)
     return {
         "prefix": prefix,
         "as_path": as_path,

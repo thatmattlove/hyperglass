@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn, parse_communities
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
@@ -31,14 +31,8 @@ def _route(prefix: str, block: str) -> dict:
     """Map one path without inventing origin validation or route age."""
     fields = _fields(block)
     path = fields["as-path"]
-    if path == "(null)":
-        as_path = []
-    elif re.fullmatch(r"\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*", path):
-        as_path = [parse_asn(item) for item in path.split()]
-        if None in as_path:
-            raise ValueError("Invalid AS number")
-    else:
-        raise ValueError("Unsupported Comware AS path")
+    # Comware prints `(null)` for an empty path.
+    as_path = [] if path == "(null)" else parse_as_path(path, strict=True)
     attributes = fields["attribute value"]
 
     def number(name: str, default: int) -> int:

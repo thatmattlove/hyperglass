@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn, parse_communities
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -27,11 +27,7 @@ def _path(prefix: str, path: str, block: str) -> dict:
     origin = re.search(r"^      Origin ([^\n]+)", block, re.MULTILINE)
     if not hop or not origin or "Last update:" not in block:
         raise ValueError("Incomplete FortiOS path")
-    if path != "Local" and not re.fullmatch(r"\d+(?:\.\d+)?(?: +\d+(?:\.\d+)?)*", path):
-        raise ValueError("Unsupported AS path")
-    as_path = [] if path == "Local" else [parse_asn(asn) for asn in path.split()]
-    if None in as_path:
-        raise ValueError("Invalid ASN")
+    as_path = [] if path == "Local" else parse_as_path(path, strict=True)
     # MED and weight may be omitted when zero. Local preference must be present.
     pref = re.search(r"\blocalpref (\d+)\b", origin[1])
     if not pref:

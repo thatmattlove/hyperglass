@@ -122,7 +122,7 @@ def test_synthetic_ipv6_multipath_and_asdot():
     "mutation",
     [
         lambda s: s[: s.index("    Extd. Communities")],
-        lambda s: s.replace("AS-Path                  : 1", "AS-Path                  : {1,2}"),
+        lambda s: s.replace("AS-Path                  : 1", "AS-Path                  : 1 bogus"),
         lambda s: s.replace(
             "Nexthop                     : 1.1.1.1", "Nexthop                     : bad"
         ),
