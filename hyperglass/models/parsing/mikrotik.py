@@ -349,7 +349,7 @@ class MikrotikBGPTable(MikrotikBase):
         _log.debug(f"Parsed {len(inst.routes)} MikroTik routes")
         return inst
 
-    def bgp_table(self) -> BGPRouteTable:
+    def bgp_table(self, vrf: str = "default") -> BGPRouteTable:
         """Convert routes to the shared model."""
         routes = []
         for route in self.routes:
@@ -371,7 +371,7 @@ class MikrotikBGPTable(MikrotikBase):
             # BGPRouteTable validates the routes, RPKI included, in one batch.
             routes.append(route_data)
         return MikrotikBGPRouteTable(
-            vrf="default",
+            vrf=vrf,
             count=len(routes),
             routes=routes,
             winning_weight="low",

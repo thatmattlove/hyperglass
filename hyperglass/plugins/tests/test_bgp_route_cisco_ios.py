@@ -1,6 +1,7 @@
 """Parse Cisco IOS and IOS XE `show bgp` text output."""
 
 # Standard Library
+from types import SimpleNamespace
 from pathlib import Path
 
 # Third Party
@@ -9,7 +10,10 @@ import pytest
 # Project
 from hyperglass.exceptions.private import ParsingError, InputValidationError
 from hyperglass.defaults.directives.cisco_ios import CiscoIOS_BGPRoute, CiscoIOS_BGPRouteTable
-from hyperglass.plugins._builtin.bgp_route_cisco_ios import parse_cisco_ios
+from hyperglass.plugins._builtin.bgp_route_cisco_ios import BGPRoutePluginCiscoIOS, parse_cisco_ios
+
+# Local
+from ._fixtures import MockDevice
 
 FIXTURES = Path(__file__).parent / "fixtures" / "cisco-ios-live"
 PREFIXES = {4: "1.0.0.0/24", 6: "2606:4700:4700::/48"}
@@ -43,6 +47,28 @@ def test_route_detail(family):
     assert route.communities == ["65000:777", "65000:777:1"]
     assert route.age > 0
     assert table.winning_weight == "high"
+
+
+@pytest.mark.parametrize("family", (4, 6))
+@pytest.mark.parametrize("vrf,label", ((None, "default"), ("LAB", "LAB")))
+def test_route_vrf_label(family, vrf, label):
+    """The table is labelled with the device VRF, like the other parsers (#637)."""
+    device = MockDevice(
+        name="lab-cisco",
+        address="127.0.0.1",
+        group="Test Network",
+        credential={"username": "", "password": ""},
+        platform="cisco_ios",
+        structured_output=True,
+        attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
+    )
+    if vrf is not None:
+        # The Cisco built-ins have no VRF form, so config keeps them off a device with a
+        # VRF. Set it after validation to check the plugin still passes it through.
+        device = device.model_copy(update={"vrf": vrf})
+    output = ((FIXTURES / f"route{family}.txt").read_text(),)
+    table = BGPRoutePluginCiscoIOS().process(output=output, query=SimpleNamespace(device=device))
+    assert table.vrf == label
 
 
 def test_route_detail_aggregator():

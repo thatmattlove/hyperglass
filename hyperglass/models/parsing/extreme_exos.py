@@ -68,10 +68,12 @@ def parse_extreme_exos_routes(output: str) -> t.List[t.Dict[str, t.Any]]:
     return routes
 
 
-def extreme_exos_bgp_table(routes: t.List[t.Dict[str, t.Any]]) -> BGPRouteTable:
+def extreme_exos_bgp_table(
+    routes: t.List[t.Dict[str, t.Any]], vrf: str = "default"
+) -> BGPRouteTable:
     """Combine parsed EXOS routes into one standard BGP table."""
     serialized = BGPRouteTable(
-        vrf="default",
+        vrf=vrf,
         count=len(routes),
         routes=routes,
         winning_weight="high",

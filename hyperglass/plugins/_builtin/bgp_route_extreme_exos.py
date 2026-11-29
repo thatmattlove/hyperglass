@@ -26,7 +26,7 @@ if t.TYPE_CHECKING:
     from .._output import OutputType
 
 
-def parse_extreme_exos(output: t.Sequence[str]) -> "OutputDataModel":
+def parse_extreme_exos(output: t.Sequence[str], vrf: str = "default") -> "OutputDataModel":
     """Parse EXOS `show bgp routes detail` responses."""
     _log = log.bind(plugin=BGPRoutePluginExtremeEXOS.__name__)
 
@@ -37,7 +37,7 @@ def parse_extreme_exos(output: t.Sequence[str]) -> "OutputDataModel":
         if not routes:
             return None
 
-        return extreme_exos_bgp_table(routes)
+        return extreme_exos_bgp_table(routes, vrf)
 
     except (ValueError, ValidationError) as err:
         _log.critical(err)
@@ -66,5 +66,5 @@ class BGPRoutePluginExtremeEXOS(OutputPlugin):
             )
         )
         if should_process:
-            return parse_extreme_exos(output)
+            return parse_extreme_exos(output, query.device.vrf or "default")
         return output

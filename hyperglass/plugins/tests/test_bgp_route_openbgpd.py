@@ -1,6 +1,7 @@
 """OpenBGPD BGP route parsing tests, using JSON captured from the lab OpenBGPD router."""
 
 # Standard Library
+import typing as t
 from pathlib import Path
 
 # Third Party
@@ -16,7 +17,7 @@ from .._builtin.bgp_route_openbgpd import BGPRoutePluginOpenBGPD
 FIXTURES = Path(__file__).parent / "fixtures" / "openbgpd-live"
 
 
-def _process(name: str):
+def _process(name: str, vrf: t.Optional[str] = None):
     device = MockDevice(
         name="lab-openbgpd",
         address="127.0.0.1",
@@ -26,6 +27,10 @@ def _process(name: str):
         structured_output=True,
         attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
     )
+    if vrf is not None:
+        # The OpenBGPD built-ins have no VRF form, so config keeps them off a device with
+        # a VRF. Set it after validation to check the plugin still passes it through.
+        device = device.model_copy(update={"vrf": vrf})
     query = type("Query", (), {"device": device})
     return BGPRoutePluginOpenBGPD().process(output=((FIXTURES / name).read_text(),), query=query)
 
@@ -41,6 +46,13 @@ def test_openbgpd_route(name, count):
     assert any(route.communities for route in result.routes)
     # The lab router does not validate RPKI, so every path is not-found.
     assert {route.rpki_state for route in result.routes} == {2}
+
+
+@pytest.mark.parametrize("name", ("route4.json", "route6.json"))
+@pytest.mark.parametrize("vrf,label", ((None, "default"), ("LAB", "LAB")))
+def test_openbgpd_route_vrf_label(name, vrf, label):
+    # The table is labelled with the device VRF, like the other parsers (#637).
+    assert _process(name, vrf).vrf == label
 
 
 @pytest.mark.parametrize("name", ("aspath4.json", "community4.json"))
