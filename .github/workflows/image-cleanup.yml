@@ -5,9 +5,11 @@ name: Image cleanup
 # of main's current commit survives a quiet week. Images that carry a version
 # tag or `latest` are never touched. A release promotes the `sha-` image of
 # its commit (#499), so a released commit keeps its `sha-` tag for good.
-# Releases up to 3.0.0-rc.2 built a separate image, so the `sha-` images of
-# those commits are not protected. Deleting an image also deletes its
-# attestations, which GHCR stores as referrers.
+# Releases up to 3.0.0-rc.2 predate this and have no `sha-` image. Deleting an
+# image also deletes its attestations, which GHCR stores as referrers.
+#
+# A release can only promote a `sha-` image that still exists, so tag a release
+# within seven days of merging its pull request (CONTRIBUTING.md).
 #
 # The repository needs the Admin role in the package's "Manage Actions access"
 # settings, or the token cannot delete.
@@ -37,12 +39,15 @@ jobs:
           use-regex: true
           delete-tags: ^sha-[0-9a-f]{40}$
           # Version tags (3.0.0, 3.0.0-rc.2) and latest protect the whole image.
+          # Keep this in step with the version forms version.py accepts
+          # (RELEASE_PIN_PATTERN): an unmatched release tag is not protected.
           # The two version forms are separate alternatives: the action rejects
           # a nested optional group as ReDoS-prone (safe-regex2).
           exclude-tags: ^(latest|[0-9]+\.[0-9]+\.[0-9]+|[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+)$
           older-than: 7 days
           # Among images older than seven days, keep the newest one.
           keep-n-tagged: 1
-          # Leftover attestation indexes and untagged manifests whose image is gone.
+          # Leftover attestation indexes and untagged manifests whose image is gone,
+          # and superseded untagged copies of an image's attestation index.
           delete-orphaned-images: true
           delete-untagged: true

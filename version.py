@@ -22,6 +22,8 @@ CONSTANT_PATTERN = re.compile(r"^__version__\s\=\s\"(.+)\"$")
 COMPOSE = Path(__file__).parent / "compose.yaml"
 DOCKER_GUIDE = Path(__file__).parent / "docs/content/installation/docker.mdx"
 UPGRADE_GUIDE = Path(__file__).parent / "docs/content/installation/upgrading.mdx"
+# The version forms here must match the exclude-tags pattern in
+# .github/workflows/image-cleanup.yml, which keeps released images.
 RELEASE_PIN_PATTERN = re.compile(
     r"(?:ghcr\.io/hyperglass-community/hyperglass:|"
     r"githubusercontent\.com/hyperglass-community/hyperglass/v|`v)"

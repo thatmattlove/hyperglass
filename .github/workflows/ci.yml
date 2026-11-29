@@ -692,7 +692,7 @@ jobs:
             fi
             sleep 30
           done
-          echo "::error::$ref does not exist. Release tags must be on a commit that main published; re-run this job once the main run for $GITHUB_SHA has published."
+          echo "::error::$ref does not exist. Release tags must be on a commit that main published; re-run this job once the main run for $GITHUB_SHA has published. If main published it more than seven days ago, the image cleanup job may have deleted it; release from a newer commit."
           exit 1
 
       # A `sha-` tag proves nothing by itself: anyone who can write to the package
