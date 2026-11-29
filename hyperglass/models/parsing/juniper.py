@@ -9,16 +9,17 @@ from pydantic import ConfigDict, field_validator, model_validator
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path, deep_convert_keys
+from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "unknown": 2,
-    "unverified": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "unknown": RPKIState.UNKNOWN,
+    "unverified": RPKIState.UNVERIFIED,
 }
 
 
@@ -116,7 +117,7 @@ class JuniperRouteTableEntry(JuniperBase):
     @field_validator("validation_state", mode="before")
     def validate_rpki_state(cls, value):
         """Convert string RPKI state to standard integer mapping."""
-        return RPKI_STATE_MAP.get(value, 3)
+        return RPKI_STATE_MAP.get(value, RPKIState.UNVERIFIED)
 
     @field_validator("active_tag", mode="before")
     def validate_active_tag(cls, value):

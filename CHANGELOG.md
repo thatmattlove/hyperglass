@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Add the `RPKIState` enum in `hyperglass.constants` (`INVALID` 0, `VALID` 1, `UNKNOWN` 2, `UNVERIFIED` 3) for RPKI states. The RPKI client, the route model and the parser state maps use it; new parsers and plugins should too. The numbers are unchanged in the API. `hyperglass.external.rpki.RPKI_NAME_MAP` is removed: use `RPKIState(n).name`. `hyperglass.external.rpki.rpki_state` now looks up one route through `rpki_states`, so both raise `ValueError` for an RPKI backend other than `cloudflare` or `routinator`, which configuration validation already refuses. An unreadable cached RPKI state is looked up again instead of failing the query ([#639](https://github.com/hyperglass-community/hyperglass/issues/639)).
+
 ### Fixed
 
 - Label the structured BGP results of Extreme EXOS and MikroTik devices that have a `vrf` with that VRF, as the other platforms do, instead of `default` ([#637](https://github.com/hyperglass-community/hyperglass/issues/637)).
