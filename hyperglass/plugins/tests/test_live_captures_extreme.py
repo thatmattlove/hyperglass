@@ -1,6 +1,7 @@
 """Captured Extreme EXOS lab output (#73)."""
 
 # Standard Library
+from types import SimpleNamespace
 from pathlib import Path
 
 # Third Party
@@ -10,7 +11,13 @@ import pytest
 from hyperglass.exceptions.private import ParsingError
 from hyperglass.execution.drivers._common import command_error
 from hyperglass.plugins._builtin.trace_route_standard import parse_standard_traceroute
-from hyperglass.plugins._builtin.bgp_route_extreme_exos import parse_extreme_exos
+from hyperglass.plugins._builtin.bgp_route_extreme_exos import (
+    BGPRoutePluginExtremeEXOS,
+    parse_extreme_exos,
+)
+
+# Local
+from ._fixtures import MockDevice
 
 EXOS = Path(__file__).parent / "fixtures" / "extreme-exos-live"
 TARGETS = {4: "1.1.1.1", 6: "2606:4700::1111"}
@@ -43,6 +50,25 @@ def test_exos_route_ipv6():
     assert [r.prefix for r in table.routes] == ["2606:4700::/44"]
     assert table.routes[0].next_hop == "fd00:251:2::"
     assert table.routes[0].active is True
+
+
+@pytest.mark.parametrize("family", (4, 6))
+@pytest.mark.parametrize("vrf,label", ((None, "default"), ("LAB", "LAB")))
+def test_exos_route_vrf_label(family, vrf, label):
+    """The table is labelled with the device's virtual router, not always `default` (#637)."""
+    device = MockDevice(
+        name="lab-exos",
+        address="127.0.0.1",
+        group="Test Network",
+        credential={"username": "", "password": ""},
+        platform="extreme_exos",
+        structured_output=True,
+        vrf=vrf,
+        attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
+    )
+    output = (_exos(f"route{family}"),)
+    table = BGPRoutePluginExtremeEXOS().process(output=output, query=SimpleNamespace(device=device))
+    assert table.vrf == label
 
 
 def test_exos_route_not_found():

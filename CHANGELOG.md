@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Label the structured BGP results of Extreme EXOS and MikroTik devices that have a `vrf` with that VRF, as the other platforms do, instead of `default` ([#637](https://github.com/hyperglass-community/hyperglass/issues/637)).
+
 ## 3.0.0-rc.3 - 2026-11-28
 
 ### Security

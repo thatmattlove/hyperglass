@@ -250,11 +250,11 @@ def parse_cisco_ios_routes(output: str, platform: str = "cisco_ios") -> t.List[t
 
 
 def cisco_ios_bgp_table(
-    routes: t.List[t.Dict[str, t.Any]], platform: str = "cisco_ios"
+    routes: t.List[t.Dict[str, t.Any]], platform: str = "cisco_ios", vrf: str = "default"
 ) -> BGPRouteTable:
     """Combine parsed Cisco routes into one standard BGP table."""
     serialized = BGPRouteTable(
-        vrf="default",
+        vrf=vrf,
         count=len(routes),
         routes=routes,
         winning_weight="high",

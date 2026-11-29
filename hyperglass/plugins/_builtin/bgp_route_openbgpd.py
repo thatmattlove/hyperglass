@@ -24,7 +24,7 @@ if t.TYPE_CHECKING:
     from .._output import OutputType
 
 
-def parse_openbgpd(output: t.Sequence[str]) -> "OutputDataModel":
+def parse_openbgpd(output: t.Sequence[str], vrf: str = "default") -> "OutputDataModel":
     """Parse an OpenBGPD `bgpctl -j` RIB response."""
     result = None
 
@@ -42,7 +42,7 @@ def parse_openbgpd(output: t.Sequence[str]) -> "OutputDataModel":
             if not parsed.get("rib"):
                 continue
 
-            bgp_table = OpenBGPDRib(**parsed).bgp_table()
+            bgp_table = OpenBGPDRib(**parsed).bgp_table(vrf)
             if result is None:
                 result = bgp_table
             else:
@@ -81,5 +81,5 @@ class BGPRoutePluginOpenBGPD(OutputPlugin):
             )
         )
         if should_process:
-            return parse_openbgpd(output)
+            return parse_openbgpd(output, query.device.vrf or "default")
         return output

@@ -62,7 +62,7 @@ class OpenBGPDRib(_OpenBGPDBase):
 
     rib: t.List[OpenBGPDRoute] = []
 
-    def bgp_table(self) -> BGPRouteTable:
+    def bgp_table(self, vrf: str = "default") -> BGPRouteTable:
         """Convert the OpenBGPD-specific fields to standard parsed data model."""
         routes = [
             {
@@ -85,7 +85,7 @@ class OpenBGPDRib(_OpenBGPDBase):
         ]
 
         serialized = BGPRouteTable(
-            vrf="default",
+            vrf=vrf,
             count=len(routes),
             routes=routes,
             winning_weight="high",
