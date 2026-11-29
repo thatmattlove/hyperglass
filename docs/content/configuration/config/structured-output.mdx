@@ -2,7 +2,7 @@ import { Callout } from "nextra/components";
 
 ## Structured
 
-Devices that return structured or easily parsed data can display tables or JSON through the REST API. Every supported platform requires `structured_output: true`, including FRR, Juniper and Arista. Omitted, `null` and `false` settings return text. Unsupported platforms reject an explicit `true`.
+Devices that return structured or easily parsed data can display tables or JSON through the REST API. Structured output is on by default for every device whose platform has a parser. Set `structured_output: false` on a device to return text. A platform without a parser returns text, and rejects an explicit `true`.
 
 Structured BGP results are available for Arista EOS, BIRD, Cisco IOS, IOS-XR and NX-OS, NVIDIA Cumulus Linux, Extreme EXOS, FRRouting, Huawei VRP, Juniper Junos, MikroTik RouterOS and SwitchOS, OpenBGPD, SONiC and VyOS 1.4 and later. Aruba AOS-CX, Dell OS9 and SmartFabric OS10, FortiGate, HPE Comware 7, IP Infusion OcNOS and PAN-OS have structured results for BGP route queries only. Their AS path and community queries, where the platform offers them, return text. Structured traceroute covers all these platforms and also Nokia SR OS, TNSR, Extreme VOSS and VyOS 1.3. See [structured output in Platforms](/platforms.mdx#structured-output) for the source command and limitations of each platform.
 
@@ -160,7 +160,7 @@ structured:
 
 #### Complete Structured Traceroute Setup
 
-Set `structured_output: true` on each device to enable its structured BGP and traceroute parsers. A device without it returns text.
+Structured BGP and traceroute parsers are on by default for each device whose platform has them. Set `structured_output: false` on a device to return text.
 
 ```yaml filename="config.yaml" copy {2-13}
 structured:
