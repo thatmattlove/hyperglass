@@ -11,6 +11,8 @@ import pytest
 from hyperglass.state import use_state
 from hyperglass.external import rpki
 from hyperglass.constants import RPKIState
+from hyperglass.models.data import bgp_route
+from hyperglass.models.config.params import Params
 
 PAIRS = [
     ("1.1.1.0/24", 13335),
@@ -69,7 +71,9 @@ def cloudflare(monkeypatch):
 def test_single_and_batch_agree(cloudflare):
     pairs = PAIRS + [("2001:db8:1::/48", 64496)]  # The last lookup fails.
     batch = rpki.rpki_states(pairs)
-    use_state("cache").delete(rpki.CACHE_KEY)
+    cache = use_state("cache")
+    cache.delete(rpki.CACHE_KEY)
+    assert cache.instance.hgetall(cache.key(rpki.CACHE_KEY)) == {}
     for prefix, asn in pairs:
         assert rpki.rpki_state(prefix, asn) == batch[(str(prefix), str(asn))]
     assert list(batch.values()) == [
@@ -105,9 +109,7 @@ def test_states_are_enum_members_and_cache_holds_plain_ints(cloudflare):
 def test_unknown_backend_raises_before_any_lookup(monkeypatch, call):
     """Config only allows known backends, so anything else is a programming error."""
     post = Mock()
-    get = Mock()
     monkeypatch.setattr(rpki.BaseExternal, "_post", post)
-    monkeypatch.setattr(rpki.httpx, "get", get)
     monkeypatch.setattr(rpki.httpx, "Client", Mock(side_effect=AssertionError("HTTP client")))
     with pytest.raises(ValueError, match="Unknown RPKI backend: bogus"):
         if call == "single":
@@ -115,4 +117,66 @@ def test_unknown_backend_raises_before_any_lookup(monkeypatch, call):
         else:
             rpki.rpki_states([("2001:db8::/32", 64496)], backend="bogus")
     post.assert_not_called()
-    get.assert_not_called()
+
+
+def _seed(prefix, asn, raw):
+    cache = use_state("cache")
+    item = rpki._cache_item(prefix, asn, "cloudflare", "")
+    cache.instance.hset(cache.key(rpki.CACHE_KEY), item, raw)
+    return cache, item
+
+
+def test_cached_plain_int_is_read_as_enum(monkeypatch):
+    """Entries written before RPKIState existed hold a pickled int."""
+    post = Mock(side_effect=AssertionError("cache miss"))
+    monkeypatch.setattr(rpki.BaseExternal, "_post", post)
+    _seed("2001:db8::/32", 64496, pickle.dumps(1))
+    assert rpki.rpki_state("2001:db8::/32", 64496) is RPKIState.VALID
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        pytest.param(pickle.dumps(7), id="out-of-range"),
+        pytest.param(pickle.dumps("valid"), id="not-an-int"),
+        pytest.param(b"not a pickle", id="unpicklable"),
+    ],
+)
+def test_bad_cached_value_is_looked_up_again(cloudflare, raw):
+    cache, item = _seed("2606:4700::/32", 13335, raw)
+    assert rpki.rpki_state("2606:4700::/32", 13335) is RPKIState.VALID
+    stored = cache.instance.hget(cache.key(rpki.CACHE_KEY), item)
+    assert pickle.loads(stored) == 1  # noqa: S301
+
+
+@pytest.mark.parametrize(
+    ("prefix", "as_path", "expected"),
+    [
+        pytest.param("2606:4700::/32", [64500, 13335], 1, id="ipv6-lookup"),
+        pytest.param("1.1.1.0/24", [64500, 13335], 1, id="ipv4-lookup"),
+        pytest.param("2606:4700::/32", [], 3, id="internal-route"),
+        pytest.param("not-a-prefix", [64500], 3, id="bad-prefix"),
+    ],
+)
+def test_standalone_route_holds_a_plain_int(monkeypatch, cloudflare, prefix, as_path, expected):
+    """An after-validator's return value is not coerced again, so it must be an int."""
+    params = Params()
+    params.structured.rpki.mode = "external"
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = bgp_route.BGPRoute(
+        prefix=prefix,
+        active=True,
+        age=0,
+        weight=0,
+        med=0,
+        local_preference=100,
+        as_path=as_path,
+        communities=[],
+        next_hop="2001:db8::1",
+        source_as=64500,
+        source_rid="192.0.2.1",
+        peer_rid="192.0.2.1",
+        rpki_state=0,
+    )
+    assert route.rpki_state == expected
+    assert type(route.rpki_state) is int

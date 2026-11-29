@@ -151,13 +151,17 @@ class BGPRoute(HyperglassModel):
             # If external validation is enabled, validate the prefix & asn
             # with the configured RPKI backend.
             target = _rpki_target(info.data.get("prefix", ""), info.data.get("as_path", []), value)
+            # An after-validator's return value is not coerced again, so return
+            # a plain int rather than an RPKIState member.
             if isinstance(target, int):
-                return target
-            return rpki_state(
-                prefix=target[0],
-                asn=target[1],
-                backend=structured.rpki.backend,
-                rpki_server_url=structured.rpki.rpki_server_url,
+                return int(target)
+            return int(
+                rpki_state(
+                    prefix=target[0],
+                    asn=target[1],
+                    backend=structured.rpki.backend,
+                    rpki_server_url=structured.rpki.rpki_server_url,
+                )
             )
 
         return value

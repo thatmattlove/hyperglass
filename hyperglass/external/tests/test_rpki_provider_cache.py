@@ -9,6 +9,7 @@ from hyperglass.external import rpki
 
 def test_cache_separates_routinator_servers_and_cloudflare(monkeypatch):
     post = Mock(return_value={"data": {"validation": {"state": "valid"}}})
+    monkeypatch.setattr(rpki.BaseExternal, "_test", Mock(return_value=True))
     monkeypatch.setattr(rpki.BaseExternal, "_post", post)
     responses = [
         Mock(json=lambda: {"validated_route": {"validity": {"state": "invalid"}}}),

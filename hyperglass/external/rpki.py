@@ -73,6 +73,20 @@ def _query_routinator(
     return response.json()["validated_route"]["validity"]["state"]
 
 
+def _cached_state(raw: t.Optional[bytes]) -> t.Optional[RPKIState]:
+    """Read a cached state; a missing or unreadable entry is None (looked up again)."""
+    if raw is None:
+        return None
+    try:
+        value = pickle.loads(raw)  # noqa: S301 written by set_map_item
+        if type(value) is not int:
+            raise TypeError(f"cached RPKI state is {type(value).__name__}, not int")
+        return RPKIState(value)
+    except Exception as err:
+        log.bind(value=raw).warning("Ignoring unreadable cached RPKI state: {}", err)
+        return None
+
+
 def rpki_state(
     prefix: "Prefix",
     asn: t.Union[int, str],
@@ -120,10 +134,11 @@ def rpki_states(
     uncached: t.List[t.Tuple[t.Tuple[str, str], str]] = []
 
     for pair, item, raw in zip(unique, items, cache.instance.hmget(cache_name, items)):
-        if raw is None:
+        state = _cached_state(raw)
+        if state is None:
             uncached.append((pair, item))
         else:
-            states[pair] = RPKIState(pickle.loads(raw))  # noqa: S301 written by set_map_item
+            states[pair] = state
 
     log.bind(total=len(unique), cached=len(states), uncached=len(uncached)).debug(
         "Validating RPKI states in batch"

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Add the `RPKIState` enum in `hyperglass.constants` (`INVALID` 0, `VALID` 1, `UNKNOWN` 2, `UNVERIFIED` 3) for RPKI states. The RPKI client, the route model and the parser state maps use it; new parsers and plugins should too. The numbers are unchanged in the API. `hyperglass.external.rpki.RPKI_NAME_MAP` is removed: use `RPKIState(n).name`. `hyperglass.external.rpki.rpki_state` now looks up one route through `rpki_states`, so both raise `ValueError` for an RPKI backend other than `cloudflare` or `routinator`, which configuration validation already refuses. An unreadable cached RPKI state is looked up again instead of failing the query ([#639](https://github.com/hyperglass-community/hyperglass/issues/639)).
+
 ### Fixed
 
 - Label the structured BGP results of Extreme EXOS and MikroTik devices that have a `vrf` with that VRF, as the other platforms do, instead of `default` ([#637](https://github.com/hyperglass-community/hyperglass/issues/637)).
@@ -55,7 +59,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Ship the default UI fonts, Nunito and Fira Code, with Hyperglass, so the UI build no longer downloads them from Google Fonts and works without internet access. A font other than the defaults is downloaded at build time only with the new `web.theme.fonts.download: true` (default `false`) ([#434](https://github.com/hyperglass-community/hyperglass/issues/434)). **Behaviour change:** with a font other than the defaults and `download` left `false`, visitors' browsers load that font from Google Fonts instead of from Hyperglass. Set `download: true` to self-host it as before.
 - Disable Next.js telemetry (`NEXT_TELEMETRY_DISABLED=1`) in the UI build Hyperglass runs at startup. Every installation that didn't opt out sent anonymous telemetry to Vercel when it built the UI ([#433](https://github.com/hyperglass-community/hyperglass/issues/433)).
 - Leave third-party lookups off in the sample configuration: `structured.ip_enrichment.enrich_traceroute`, `enrich_bgproute` and `logging.http.enable` are now `false` there, with a comment. An operator who copied the sample sent every public traceroute hop and BGP next hop to bgp.tools over plain-text WHOIS, sent each visitor's IP address to the webhook receiver, and looked that address up at bgp.tools. The new [Data Sent to Third Parties](https://github.com/hyperglass-community/hyperglass/blob/main/docs/content/configuration/third-party-data.mdx) page lists each service that Hyperglass or the visitor's browser contacts, what is sent and the setting that controls it ([#438](https://github.com/hyperglass-community/hyperglass/issues/438)).
-- RPKI states have one definition, the `RPKIState` enum in `hyperglass.constants` (`INVALID` 0, `VALID` 1, `UNKNOWN` 2, `UNVERIFIED` 3); custom parsers and plugins should use it instead of the bare numbers, which are unchanged in the API. `hyperglass.external.rpki.rpki_state` now looks up one route through `rpki_states`, so both raise `ValueError` for an RPKI backend other than `cloudflare` or `routinator`, which configuration validation already refuses ([#639](https://github.com/hyperglass-community/hyperglass/issues/639)).
 
 ### Fixed
 
