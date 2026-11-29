@@ -9,7 +9,6 @@ from ipaddress import ip_address
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.state import use_state
 from hyperglass.plugins._output import OutputPlugin
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
@@ -89,11 +88,8 @@ class TraceroutePluginStandard(OutputPlugin):
     directives: t.Sequence[str] = tuple(f"__hyperglass_{p}_traceroute__" for p in PLATFORMS)
 
     def process(self, *, output, query):
-        """Apply the device and global structured-output settings."""
+        """Parse when structured output is on for this query."""
         if not query.device.structured_output:
-            return output
-        params = use_state("params")
-        if params.structured.enable_for_traceroute is False:
             return output
         text = output if isinstance(output, str) else "\n".join(output)
         try:

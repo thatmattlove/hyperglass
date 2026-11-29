@@ -22,6 +22,7 @@ from hyperglass.exceptions.private import InputValidationError
 # Local
 from ..directive import Directive
 from ..config.devices import Device
+from ..config.structured import Structured
 
 QueryLocation = Annotated[str, StringConstraints(strict=True, min_length=1, strip_whitespace=True)]
 QueryTarget = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
@@ -223,34 +224,24 @@ class Query(BaseModel):
         # structured_output per-request without mutating global state.
         device = self._state.devices[self.query_location]
 
-        # Determine effective structured_output based on global params
+        # This is the one decision on whether this query returns structured output: the
+        # device's own setting, unless the global `structured.enable_for_*` flag for the
+        # query kind opts out. Plugins trust the result.
         try:
-            params = use_state("params")
+            structured = use_state("params").structured
         except Exception:
-            params = None
+            # Unreadable params mean the defaults, which opt nothing out.
+            structured = Structured()
 
-        # Decide which top-level structured enable flag to consult
         directive = getattr(self, "directive", None)
         if directive is None:
             matches = device.directives.filter(self.query_type)
             directive = matches[0] if len(matches) else None
         query_kind = getattr(directive, "query_kind", self.query_type)
-        feature_flag_name = {
-            "traceroute": "enable_for_traceroute",
-            "bgp_route": "enable_for_bgp_route",
-            "bgp_routestr": "enable_for_bgp_route",
-        }.get(query_kind)
 
-        effective_structured = bool(getattr(device, "structured_output", False))
-
-        if params is None or not getattr(params, "structured", None):
-            # Global structured block absent => structured disabled
-            effective_structured = False
-        else:
-            # If structured is present, default is enabled; allow opt-out
-            if feature_flag_name is not None:
-                if getattr(params.structured, feature_flag_name, None) is False:
-                    effective_structured = False
+        effective_structured = bool(
+            getattr(device, "structured_output", False)
+        ) and structured.enabled_for(query_kind)
 
         class _DeviceProxy:
             """Tiny proxy object that delegates to the real device.

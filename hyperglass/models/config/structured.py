@@ -107,12 +107,24 @@ class Structured(HyperglassModel):
     rpki: StructuredRpki = StructuredRpki()
     ip_enrichment: StructuredIpEnrichment = StructuredIpEnrichment()
 
-    # Top-level structured enable/disable flags. If `structured:` is present in
-    # the user's config and these are not set (None), the structured table
-    # output is considered enabled by default. Setting them to False disables
-    # the structured table output even when a `structured:` block exists.
+    # Global opt-outs. Unset (None) or true leaves each device's own
+    # `structured_output` setting in charge; false returns text on every device.
     enable_for_traceroute: t.Optional[bool] = None
     enable_for_bgp_route: t.Optional[bool] = None
+
+    def enabled_for(self, kind: str) -> bool:
+        """Return whether the global settings allow structured output for a query kind.
+
+        This is the only place the `enable_for_*` flags are read. Whether a query on a
+        device returns structured output is `Query.device.structured_output`, which
+        combines this with the device's own setting; plugins trust that.
+        """
+        flag = {
+            "traceroute": self.enable_for_traceroute,
+            "bgp_route": self.enable_for_bgp_route,
+            "bgp_routestr": self.enable_for_bgp_route,
+        }.get(kind)
+        return flag is not False
 
     def is_async_enrichment_enabled(self, output: t.Any) -> bool:
         """Return whether an output should be enriched after the initial response."""
@@ -141,10 +153,10 @@ class Structured(HyperglassModel):
             config.mode == "async"
             and is_bgp_output
             and config.enrich_bgproute
-            and self.enable_for_bgp_route is not False
+            and self.enabled_for("bgp_route")
         ) or (
             is_traceroute_output
             and config.enrich_traceroute
-            and self.enable_for_traceroute is not False
+            and self.enabled_for("traceroute")
             and (config.mode == "async" or missing_hostname)
         )
