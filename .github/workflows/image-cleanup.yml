@@ -3,11 +3,11 @@ name: Image cleanup
 # Removes old `sha-<commit>` images that main publishes (#498). It keeps every
 # `sha-` image younger than seven days, plus the newest older one, so the image
 # of main's current commit survives a quiet week. Images that carry a version
-# tag or `latest` are never touched. Once a release promotes the `sha-` image
-# of its commit (#499), a released commit keeps its `sha-` tag for good; until
-# then a version tag builds a separate image, and the `sha-` image of a released
-# commit is not protected. Deleting an image also deletes its attestations,
-# which GHCR stores as referrers.
+# tag or `latest` are never touched. A release promotes the `sha-` image of
+# its commit (#499), so a released commit keeps its `sha-` tag for good.
+# Releases up to 3.0.0-rc.2 built a separate image, so the `sha-` images of
+# those commits are not protected. Deleting an image also deletes its
+# attestations, which GHCR stores as referrers.
 #
 # The repository needs the Admin role in the package's "Manage Actions access"
 # settings, or the token cannot delete.
@@ -46,5 +46,3 @@ jobs:
           # Leftover attestation indexes and untagged manifests whose image is gone.
           delete-orphaned-images: true
           delete-untagged: true
-          # First runs list what would be deleted. A follow-up turns this off.
-          dry-run: true
