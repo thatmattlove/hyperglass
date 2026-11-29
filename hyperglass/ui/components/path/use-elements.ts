@@ -1,5 +1,6 @@
 import dagre from 'dagre';
 import { useMemo } from 'react';
+import { formatHopASN, isBlankValue } from '~/util';
 
 import type { Edge, Node } from 'reactflow';
 import type { NodeData } from './chart';
@@ -78,9 +79,10 @@ export function* buildElements(
     let currentAsn = '';
 
     for (const hop of data.hops) {
-      if (hop.asn && hop.asn !== 'None' && hop.asn !== currentAsn) {
-        currentAsn = hop.asn;
-        hopAsns.push(hop.asn);
+      const asn = formatHopASN(hop.asn);
+      if (asn !== null && asn !== currentAsn) {
+        currentAsn = asn;
+        hopAsns.push(asn);
         hopOrgs.push(hop.org ?? undefined);
       }
     }
@@ -135,7 +137,7 @@ export function* buildElements(
       let name = asnOrgs[asn]?.name || (asn === '0' ? 'Private/Unknown' : `AS${asn}`);
       if (asn === 'IXP') {
         const ixpName = pathGroupOrgs[groupIdx]?.[idx];
-        name = ixpName && ixpName !== 'None' ? ixpName : 'IXP';
+        name = isBlankValue(ixpName) ? 'IXP' : ixpName;
         node = `IXP-${name}`;
       }
       if (!nodes.has(node)) {

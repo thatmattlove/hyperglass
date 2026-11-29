@@ -14,7 +14,15 @@ import { Else, If, Then } from 'react-if';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
 import { useColorValue, useDayjsLocale, useOpposingColor } from '~/hooks';
-import { formatAge, formatText } from '~/util';
+import {
+  formatAge,
+  formatAsnOrg,
+  formatCommunity,
+  formatRPKIState,
+  formatText,
+  isBlankValue,
+  rpkiStateIndex,
+} from '~/util';
 
 import type { TextProps } from '@chakra-ui/react';
 
@@ -23,6 +31,12 @@ interface ActiveProps {
 }
 
 interface MonoFieldProps extends TextProps {
+  v: React.ReactNode;
+  /** Shown in place of a missing value. Defaults to `web.text.no_value`. */
+  blank?: string;
+}
+
+interface HideableFieldProps extends TextProps {
   v: React.ReactNode;
 }
 
@@ -54,11 +68,8 @@ interface CommunitiesProps {
 }
 
 interface RPKIStateProps {
-  state:
-    | 0 // Invalid
-    | 1 // Valid
-    | 2 // Unknown
-    | 3; // Unverified
+  /** 0 invalid, 1 valid, 2 unknown, 3 unverified; any other value is shown as unverified. */
+  state: number;
   active: boolean;
 }
 
@@ -129,14 +140,14 @@ const Marker = (props: MarkerProps): JSX.Element => {
 };
 
 export const MonoField = (props: MonoFieldProps): JSX.Element => {
-  const { v, ...rest } = props;
+  const { v, blank, ...rest } = props;
   const { web } = useConfig();
 
-  // Handle empty or undefined values, but not zero values
-  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+  // Missing values, including parser placeholders, but not zero values.
+  if (isBlankValue(v)) {
     return (
       <Text as="span" fontSize="sm" fontFamily="mono" color="gray.500" {...rest}>
-        {web.text.noValue}
+        {blank ?? web.text.noValue}
       </Text>
     );
   }
@@ -212,9 +223,9 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
   path.map((asn, i) => {
     const asnStr = String(asn);
     const orgName = asnOrgs?.[asnStr]?.name;
-    const tooltipLabel = orgName
-      ? `${asnStr} - ${orgName}`
-      : formatText(web.text.asPathAsn, { asn: asnStr });
+    // "ASN - ORG", shared with the copy-to-clipboard text.
+    const named = isBlankValue(orgName) ? null : formatAsnOrg(asnStr, orgName);
+    const tooltipLabel = named ?? formatText(web.text.asPathAsn, { asn: asnStr });
     i !== 0 &&
       paths.push(
         <DynamicIcon
@@ -249,22 +260,10 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
 export const NextHop = (props: NextHopProps): JSX.Element => {
   const { ip, asn, org, country, ...rest } = props;
 
-  // Build tooltip label with ASN - ORG format (strip AS prefix from asn to match AS path format)
-  const hasEnrichment = asn || org;
-  let tooltipLabel = '';
+  // "ASN - ORG", as the AS path tooltips show it. Shared with the copy-to-clipboard text.
+  const tooltipLabel = formatAsnOrg(asn, org);
 
-  if (hasEnrichment) {
-    const parts = [];
-    if (asn) {
-      // Remove "AS" prefix if present to match AS path tooltip format
-      const asnNumber = asn.startsWith('AS') ? asn.slice(2) : asn;
-      parts.push(asnNumber);
-    }
-    if (org) parts.push(org);
-    tooltipLabel = parts.join(' - ');
-  }
-
-  if (!hasEnrichment) {
+  if (tooltipLabel === null) {
     // No enrichment data, just show the IP
     return (
       <Text as="span" fontSize="sm" fontFamily="mono" {...rest}>
@@ -289,15 +288,6 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
   const bg = useColorValue('white', 'gray.900');
   const color = useOpposingColor(bg);
 
-  // Parse communities to separate code and name if present
-  const parsedCommunities = communities.map(community => {
-    if (community.includes(',')) {
-      const [code, name] = community.split(',', 2);
-      return { code, name, display: `${code} - ${name}` };
-    }
-    return { code: community, name: null, display: community };
-  });
-
   return (
     <If condition={communities.length === 0}>
       <Then>
@@ -320,9 +310,9 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
             fontWeight="normal"
             whiteSpace="pre-wrap"
           >
-            {parsedCommunities.map(({ code, display }) => (
-              <Text key={code} as="div">
-                {display}
+            {communities.map(community => (
+              <Text key={community} as="div">
+                {formatCommunity(community)}
               </Text>
             ))}
           </MenuList>
@@ -336,7 +326,8 @@ const _RPKIState: React.ForwardRefRenderFunction<HTMLDivElement, RPKIStateProps>
   props: RPKIStateProps,
   ref,
 ) => {
-  const { state, active } = props;
+  const { active } = props;
+  const state = rpkiStateIndex(props.state);
   const { web } = useConfig();
   const bg = useColorValue(
     [
@@ -357,18 +348,11 @@ const _RPKIState: React.ForwardRefRenderFunction<HTMLDivElement, RPKIStateProps>
     { bs: 'BsQuestionCircleFill' },
   ] as Record<string, string>[];
 
-  const text = [
-    web.text.rpkiInvalid,
-    web.text.rpkiValid,
-    web.text.rpkiUnknown,
-    web.text.rpkiUnverified,
-  ];
-
   return (
     <Tooltip
       hasArrow
       placement="right"
-      label={text[state] ?? text[3]}
+      label={formatRPKIState(state, web.text)}
       bg={bg[+active][state]}
       color={color}
     >
@@ -381,11 +365,11 @@ const _RPKIState: React.ForwardRefRenderFunction<HTMLDivElement, RPKIStateProps>
 
 export const RPKIState = forwardRef<HTMLDivElement, RPKIStateProps>(_RPKIState);
 
-export const HideableField = (props: MonoFieldProps): JSX.Element => {
+export const HideableField = (props: HideableFieldProps): JSX.Element => {
   const { v, ...rest } = props;
 
-  // Hide the field entirely if value is empty or undefined
-  if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) {
+  // Hide the field entirely if the value is missing.
+  if (isBlankValue(v)) {
     return <></>;
   }
 

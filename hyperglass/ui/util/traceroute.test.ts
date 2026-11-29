@@ -3,19 +3,9 @@ import {
   formatHopASN,
   formatHopHostname,
   formatHopIP,
+  formatHopLoss,
   formatHopRTT,
-  isBlankHopValue,
 } from './traceroute';
-
-describe('isBlankHopValue', () => {
-  it.each([null, undefined, '', '   ', 'None', 'null'])('treats %j as blank', value => {
-    expect(isBlankHopValue(value)).toBe(true);
-  });
-
-  it.each(['13335', 'IXP', '192.0.2.1'])('treats %j as present', value => {
-    expect(isBlankHopValue(value)).toBe(false);
-  });
-});
 
 describe('formatHopASN', () => {
   it('shows a numeric ASN without an AS prefix', () => {
@@ -67,5 +57,16 @@ describe('formatHopRTT', () => {
 
   it.each([null, undefined])('returns null for %j', value => {
     expect(formatHopRTT(value)).toBeNull();
+  });
+});
+
+describe('formatHopLoss', () => {
+  it('formats the loss as a percentage, including zero', () => {
+    expect(formatHopLoss(25)).toBe('25%');
+    expect(formatHopLoss(0)).toBe('0%');
+  });
+
+  it.each([null, undefined])('returns null for %j', value => {
+    expect(formatHopLoss(value)).toBeNull();
   });
 });

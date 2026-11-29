@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig, renderWithProviders } from '~/__tests__/render';
-import { ASPath, Age, Communities, MonoField, Weight } from './fields';
+import { ASPath, Age, Communities, MonoField, NextHop, RPKIState, Weight } from './fields';
 
 /** Tab to the only focusable element and return the tooltip element it opens. */
 async function tooltipOnFocus(): Promise<HTMLElement> {
@@ -94,6 +94,43 @@ describe('MonoField', () => {
     renderWithProviders(<MonoField v={0} />);
 
     expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
+  it.each(['None', 'null', '  '])('shows web.text.no_value for the placeholder %j', value => {
+    renderWithProviders(<MonoField v={value} />, {
+      config: makeConfig({ web: { text: { noValue: 'n. d.' } } }),
+    });
+
+    expect(screen.getByText('n. d.')).toBeInTheDocument();
+  });
+
+  it('shows the given blank instead of web.text.no_value', () => {
+    renderWithProviders(<MonoField v={null} blank="—" />);
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+});
+
+describe('RPKIState', () => {
+  it.each([7, -1])('shows the unverified label for an unknown state %d', async state => {
+    const { container } = renderWithProviders(<RPKIState state={state} active={false} />, {
+      config: makeConfig({ web: { text: { rpkiUnverified: 'Non vérifié' } } }),
+    });
+
+    await userEvent.hover(container.firstElementChild as Element);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Non vérifié');
+  });
+});
+
+describe('NextHop', () => {
+  it('shows no tooltip for a placeholder organisation', async () => {
+    renderWithProviders(<NextHop ip="2001:db8::1" asn={null} org="None" />);
+
+    await userEvent.hover(screen.getByText('2001:db8::1'));
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });
 
