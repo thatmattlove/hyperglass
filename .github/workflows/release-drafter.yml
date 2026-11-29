@@ -1,0 +1,33 @@
+name: Release drafter
+
+# Keeps one draft release, named "Unreleased" with the placeholder tag
+# `unreleased`, that lists the pull requests merged into main since the last
+# published release. The release job in ci.yml publishes it when a `v*` tag is
+# pushed. Configuration: .github/release-drafter.yml. Not part of CI: no branch
+# protection check depends on it.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Two runs at once could each find no draft and create one. A queued run is
+# replaced by a newer one, which drafts the same release with more changes.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  draft:
+    name: Update draft release
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      # Reads its configuration from the pushed commit through the API; nothing
+      # is checked out.
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0

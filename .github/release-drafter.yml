@@ -1,0 +1,117 @@
+# Release Drafter configuration, read through the API (nothing is checked out)
+# by .github/workflows/release-drafter.yml for the draft release, by the release
+# job in .github/workflows/ci.yml for the notes of a tagged release, and by the
+# autolabeler job in .github/workflows/labeler.yml, from the base branch, for
+# the `autolabeler` rules. See https://github.com/release-drafter/release-drafter
+# at the version pinned in those workflows for the keys.
+
+# The draft has a fixed name and tag instead of a computed version: the version,
+# and whether it is a pre-release, is decided when a maintainer tags it. On a
+# `v*` tag, ci.yml renames this draft to the tag, adds the CHANGELOG section and
+# the Python distributions and publishes it. Keep `unreleased` in sync with
+# DRAFT_TAG in ci.yml. Don't set `tag-prefix` or `filter-by-range`: they would
+# hide the `unreleased` draft from Release Drafter, which would then create a new
+# draft on every run.
+name-template: Unreleased
+tag-template: unreleased
+
+# List the changes since the last published release, pre-releases included, so
+# each release lists what changed since the tag before it, as the CHANGELOG
+# sections do.
+include-pre-releases: true
+
+category-template: "### $TITLE"
+change-template: "- $TITLE (#$NUMBER) $AUTHORS"
+change-title-escapes: '\<*_&'
+no-changes-template: "- No pull requests."
+exclude-contributors:
+  - "renovate[bot]"
+  - "github-actions[bot]"
+
+# ci.yml puts the CHANGELOG section above this.
+template: |
+  ## Pull requests
+
+  $CHANGES
+
+  ## Contributors
+
+  $CONTRIBUTORS
+
+# Each pull request is listed once, in the first category that matches. The
+# path labels from .github/labeler.yml (docs, ci, backend, ...) are on most pull
+# requests, so the type in the conventional-commit title decides first.
+categories:
+  - type: pre-exclude
+    when:
+      conventional:
+        type: chore
+        scope: release
+  - title: Security
+    exclusive: true
+    when:
+      label: security
+  - title: Dependencies
+    exclusive: true
+    collapse-after: 5
+    when:
+      - label: dependencies
+      - conventional:
+          scopes: [deps, deps-dev]
+  - title: Features
+    exclusive: true
+    when:
+      - conventional:
+          type: feat
+      - label: feature
+  - title: Fixes
+    exclusive: true
+    when:
+      - conventional:
+          type: fix
+      - label: bug
+  - title: Documentation
+    exclusive: true
+    when:
+      conventional:
+        type: docs
+  - title: Maintenance
+    exclusive: true
+    when:
+      - conventional:
+          types: [build, chore, ci, perf, refactor, revert, style, test]
+      - labels: [ci, housekeeping]
+  - title: Other changes
+
+# Labels from the conventional-commit title. Labels are only added, never
+# removed (no `sync-labels`), so a label set by hand, or by the path rules in
+# .github/labeler.yml, stays. Renovate adds `dependencies` itself.
+autolabeler:
+  - labels: [security]
+    title:
+      - '/^(security|[a-z]+\(security\))!?:/i'
+      - '/\[security\]/i'
+      - '/\bCVE-\d{4}-\d{4,}\b/i'
+      - '/\bGHSA-\w{4}-\w{4}-\w{4}\b/i'
+  # Dependency updates, from Renovate or by hand, are not features or fixes.
+  - labels: [dependencies]
+    stop-on-match: true
+    branch:
+      - '/^renovate\//'
+    title:
+      - '/^[a-z]+\(deps(-dev)?\)!?:/i'
+  - labels: [feature]
+    title:
+      - '/^feat(\([^)]*\))?!?:/i'
+  - labels: [bug]
+    title:
+      - '/^fix(\([^)]*\))?!?:/i'
+  - labels: [docs]
+    title:
+      - '/^docs(\([^)]*\))?!?:/i'
+  - labels: [ci]
+    title:
+      - '/^ci(\([^)]*\))?!?:/i'
+  - labels: [housekeeping]
+    title:
+      - '/^(build|chore|perf|refactor|revert|style|test)(\([^)]*\))?!?:/i'
