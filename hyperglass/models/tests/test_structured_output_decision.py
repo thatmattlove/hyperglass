@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 # Third Party
 import pytest
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 # Project
 from hyperglass.state import hooks, use_state
@@ -79,13 +80,16 @@ def _seed(platform, device_flag, structured=None):
     return state
 
 
-def _without_params(monkeypatch):
-    """Make reading params fail, as when they are lost from Redis and not recoverable."""
+def _without_params(monkeypatch, error=None):
+    """Make reading params fail, as when they are lost from Redis and not recoverable.
+
+    A unit seam: it replaces the state hook, not Redis, so only the params read fails.
+    """
     real = hooks._use_state
 
     def fake(attr=None):
         if attr == "params":
-            raise StateError("params unavailable")
+            raise error or StateError("params unavailable")
         return real(attr)
 
     monkeypatch.setattr(hooks, "_use_state", fake)
@@ -143,13 +147,22 @@ def test_query_device_combines_device_and_global_flag(kind, device_flag, flag, t
     assert query.device.structured_output is (device_flag and flag is not False)
 
 
+@pytest.mark.parametrize("error", [StateError("lost"), RedisConnectionError("refused")])
 @pytest.mark.parametrize("device_flag", [True, False])
-def test_query_device_without_params_follows_the_device(monkeypatch, device_flag):
-    """Missing params mean the defaults, which opt nothing out: the device decides."""
+def test_query_device_without_params_returns_text(monkeypatch, device_flag, error):
+    """A failed params read hides any global opt-out, so fail closed to text."""
     _seed("frr", device_flag)
     query = _query("traceroute", "2001:db8::9")
-    _without_params(monkeypatch)
-    assert query.device.structured_output is device_flag
+    _without_params(monkeypatch, error)
+    assert query.device.structured_output is False
+
+
+@pytest.mark.parametrize("kind,target", [("bgp_aspath", "_65001_"), ("bgp_community", "65000:1")])
+def test_bgp_route_opt_out_leaves_other_bgp_kinds_alone(kind, target):
+    """`enable_for_bgp_route: false` covers BGP route queries only, as on main."""
+    _seed("frr", True, {"enable_for_bgp_route": False})
+    query = _query(kind, target)
+    assert query.device.structured_output is True
 
 
 @pytest.mark.parametrize("target", TARGETS)
@@ -164,7 +177,7 @@ def test_traceroute_plugins_agree_with_the_query(monkeypatch, platform, device_f
     if flag == "missing":
         _without_params(monkeypatch)
     expected = query.device.structured_output
-    assert expected is (device_flag and flag is not False)
+    assert expected is (device_flag and flag not in (False, "missing"))
     result = plugin().process(output=(template.format(t=target),), query=query)
     assert isinstance(result, TracerouteResult) is expected
     if expected:
@@ -196,4 +209,4 @@ def test_bgp_enrichment_uses_the_same_decision(monkeypatch, flag):
     monkeypatch.setattr(ZBgpRouteEnrichment, "enrich", enrich)
     table = BGPRouteTable(vrf="default", routes=[], winning_weight="high")
     assert ZBgpRouteEnrichment().process(output=table, query=SimpleNamespace()) is table
-    assert bool(calls) is Structured(enable_for_bgp_route=flag).enabled_for("bgp_route")
+    assert bool(calls) is (flag is not False)

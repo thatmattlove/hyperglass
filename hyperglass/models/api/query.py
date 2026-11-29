@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 # Third Party
 from pydantic import Field, BaseModel, ConfigDict, StringConstraints, field_validator
+from redis.exceptions import RedisError
 from typing_extensions import Annotated
 
 # Project
@@ -17,12 +18,11 @@ from hyperglass.util import snake_to_camel, repr_from_attrs
 from hyperglass.state import use_state
 from hyperglass.plugins import InputPluginManager
 from hyperglass.exceptions.public import InputInvalid, QueryTypeNotFound, QueryLocationNotFound
-from hyperglass.exceptions.private import InputValidationError
+from hyperglass.exceptions.private import StateError, InputValidationError
 
 # Local
 from ..directive import Directive
 from ..config.devices import Device
-from ..config.structured import Structured
 
 QueryLocation = Annotated[str, StringConstraints(strict=True, min_length=1, strip_whitespace=True)]
 QueryTarget = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
@@ -229,9 +229,13 @@ class Query(BaseModel):
         # query kind opts out. Plugins trust the result.
         try:
             structured = use_state("params").structured
-        except Exception:
-            # Unreadable params mean the defaults, which opt nothing out.
-            structured = Structured()
+        except (StateError, RedisError) as error:
+            # Fail closed: a global opt-out can't be seen, so don't return (and cache)
+            # structured output that it may forbid.
+            log.bind(device=self.query_location, error=str(error)).warning(
+                "Could not read params; returning text output"
+            )
+            structured = None
 
         directive = getattr(self, "directive", None)
         if directive is None:
@@ -239,9 +243,11 @@ class Query(BaseModel):
             directive = matches[0] if len(matches) else None
         query_kind = getattr(directive, "query_kind", self.query_type)
 
-        effective_structured = bool(
-            getattr(device, "structured_output", False)
-        ) and structured.enabled_for(query_kind)
+        effective_structured = (
+            structured is not None
+            and bool(getattr(device, "structured_output", False))
+            and structured.enabled_for(query_kind)
+        )
 
         class _DeviceProxy:
             """Tiny proxy object that delegates to the real device.
