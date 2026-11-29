@@ -1,4 +1,11 @@
-"""Every call of a hyperglass error matches the error's signature (#547)."""
+"""Every call of a hyperglass error matches the error's signature (#547).
+
+The sweep checks direct calls of an error class by name, such as `ConfigError(...)`,
+and placeholders only in messages that are a single string literal. It does not
+check calls through an alias or a factory, such as `self._exception(...)` in
+`external/_base.py`, nor messages built at runtime, such as f-strings or
+concatenated strings.
+"""
 
 # Standard Library
 import ast
@@ -40,7 +47,7 @@ def _error_calls() -> t.Iterator[t.Tuple[str, ast.Call]]:
     for path in sorted(PACKAGE.rglob("*.py")):
         if _skip(path):
             continue
-        for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
             if isinstance(node, ast.Call) and _error_name(node):
                 yield f"{path.relative_to(PACKAGE)}:{node.lineno}", node
 
