@@ -1,8 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig, renderWithProviders } from '~/__tests__/render';
-import { ASPath, Age, Communities, MonoField, Weight } from './fields';
+import { ASPath, Age, Communities, MonoField, NextHop, RPKIState, Weight } from './fields';
 
 /** Tab to the only focusable element and return the tooltip element it opens. */
 async function tooltipOnFocus(): Promise<HTMLElement> {
@@ -94,6 +94,66 @@ describe('MonoField', () => {
     renderWithProviders(<MonoField v={0} />);
 
     expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
+  it.each(['None', 'null', '  '])('shows web.text.no_value for the placeholder %j', value => {
+    renderWithProviders(<MonoField v={value} />, {
+      config: makeConfig({ web: { text: { noValue: 'n. d.' } } }),
+    });
+
+    expect(screen.getByText('n. d.')).toBeInTheDocument();
+  });
+
+  it('shows the given blank instead of web.text.no_value', () => {
+    renderWithProviders(<MonoField v={null} blank="—" />);
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+});
+
+describe('RPKIState', () => {
+  it.each([7, -1])('shows the unverified label for an unknown state %d', async state => {
+    const { container } = renderWithProviders(<RPKIState state={state} active={false} />, {
+      config: makeConfig({ web: { text: { rpkiUnverified: 'Non vérifié' } } }),
+    });
+
+    await userEvent.hover(container.firstElementChild as Element);
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Non vérifié');
+  });
+});
+
+describe('NextHop', () => {
+  /** Hover `element` and wait as long as a tooltip takes to open. */
+  async function hoverAndSettle(element: Element): Promise<void> {
+    await userEvent.hover(element);
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+  }
+
+  it('opens its tooltip within that wait when the next hop is enriched', async () => {
+    renderWithProviders(<NextHop ip="2001:db8::1" asn="AS64496" org="Example Networks" />);
+
+    await hoverAndSettle(screen.getByText('2001:db8::1'));
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent('64496 - Example Networks');
+  });
+
+  it('shows no tooltip for a placeholder organisation', async () => {
+    renderWithProviders(<NextHop ip="2001:db8::1" asn={null} org="None" />);
+    const ip = screen.getByText('2001:db8::1');
+
+    await hoverAndSettle(ip);
+
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(ip).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('shows web.text.no_value for a missing next hop', () => {
+    renderWithProviders(<NextHop ip={null} />, {
+      config: makeConfig({ web: { text: { noValue: 'n. d.' } } }),
+    });
+
+    expect(screen.getByText('n. d.')).toBeInTheDocument();
   });
 });
 

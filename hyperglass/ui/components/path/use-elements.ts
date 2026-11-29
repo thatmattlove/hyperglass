@@ -1,5 +1,6 @@
 import dagre from 'dagre';
 import { useMemo } from 'react';
+import { formatHopASN, isBlankValue } from '~/util';
 
 import type { Edge, Node } from 'reactflow';
 import type { NodeData } from './chart';
@@ -78,9 +79,10 @@ export function* buildElements(
     let currentAsn = '';
 
     for (const hop of data.hops) {
-      if (hop.asn && hop.asn !== 'None' && hop.asn !== currentAsn) {
-        currentAsn = hop.asn;
-        hopAsns.push(hop.asn);
+      const asn = formatHopASN(hop.asn);
+      if (asn !== null && asn !== currentAsn) {
+        currentAsn = asn;
+        hopAsns.push(asn);
         hopOrgs.push(hop.org ?? undefined);
       }
     }
@@ -132,10 +134,16 @@ export function* buildElements(
     let previous = base.asn;
     for (const [idx, asn] of pathGroup.entries()) {
       let node = asn;
-      let name = asnOrgs[asn]?.name || (asn === '0' ? 'Private/Unknown' : `AS${asn}`);
+      const orgName = asnOrgs[asn]?.name;
+      let name =
+        typeof orgName === 'string' && !isBlankValue(orgName)
+          ? orgName
+          : asn === '0'
+            ? 'Private/Unknown'
+            : `AS${asn}`;
       if (asn === 'IXP') {
         const ixpName = pathGroupOrgs[groupIdx]?.[idx];
-        name = ixpName && ixpName !== 'None' ? ixpName : 'IXP';
+        name = typeof ixpName === 'string' && !isBlankValue(ixpName) ? ixpName : 'IXP';
         node = `IXP-${name}`;
       }
       if (!nodes.has(node)) {

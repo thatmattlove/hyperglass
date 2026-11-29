@@ -6,10 +6,15 @@ import {
   TRACEROUTE_BLANK,
   TRACEROUTE_NO_RTT,
   formatAge,
+  formatAsnOrg,
+  formatCommunity,
   formatHopASN,
   formatHopHostname,
   formatHopIP,
+  formatHopLoss,
   formatHopRTT,
+  formatRPKIState,
+  isBlankValue,
 } from '~/util';
 
 type TableToStringFormatter =
@@ -24,25 +29,7 @@ interface TableToStringFormatted {
   active: (v: boolean) => string;
   as_path: (v: number[]) => string;
   communities: (v: string[]) => string;
-  rpki_state: (v: number, n: RPKIState) => string;
-}
-
-function formatAsPath(
-  path: number[],
-  enrichments?: Record<string, { name?: string; country?: string }>,
-): string {
-  return path
-    .map(asn => {
-      const asnStr = String(asn);
-      const org = enrichments?.[asnStr]?.name;
-      return org ? `${asn} (${org})` : String(asn);
-    })
-    .join(' → ');
-}
-
-function formatCommunities(comms: string[]): string {
-  const commsStr = comms.map(c => `      - ${c}`);
-  return `\n${commsStr.join('\n')}`;
+  rpki_state: (v: number) => string;
 }
 
 function formatBool(val: boolean): string {
@@ -72,14 +59,39 @@ export function useTableToString(
     return `${relative} (${absolute})`;
   }
 
+  /** The RPKI label the route table's tooltip shows. */
   function formatRpkiState(val: number): string {
-    const rpkiStates = [
-      web.text.rpkiInvalid,
-      web.text.rpkiValid,
-      web.text.rpkiUnknown,
-      web.text.rpkiUnverified,
-    ];
-    return rpkiStates[val];
+    return formatRPKIState(val, web.text);
+  }
+
+  /**
+   * The AS path as the route table shows it: each ASN, named as its tooltip names it when the
+   * organisation is known. A locally originated route gets the table's marker label.
+   */
+  function formatAsPath(
+    path: number[],
+    enrichments?: Record<string, { name?: string; country?: string }>,
+  ): string {
+    if (path.length === 0) {
+      return web.text.asPathInternal;
+    }
+    return path
+      .map(asn => formatAsnOrg(asn, enrichments?.[String(asn)]?.name) ?? String(asn))
+      .join(' → ');
+  }
+
+  /** The communities as the route table lists them, or its no-communities label. */
+  function formatCommunities(comms: string[]): string {
+    if (comms.length === 0) {
+      return web.text.noCommunities;
+    }
+    const commsStr = comms.map(c => `      - ${formatCommunity(c)}`);
+    return `\n${commsStr.join('\n')}`;
+  }
+
+  /** A plain value as the route table shows it, with `web.text.no_value` if it's missing. */
+  function formatValue(val: unknown): string {
+    return isBlankValue(val) ? web.text.noValue : String(val);
   }
 
   const tableFormatMap = {
@@ -98,7 +110,7 @@ export function useTableToString(
     if (isFormatted(accessor)) {
       return tableFormatMap[accessor];
     }
-    return String;
+    return formatValue;
   }
 
   function doFormat(target: string[], data: QueryResponse | undefined): string {
@@ -128,11 +140,8 @@ export function useTableToString(
 
                 // Handle fields that should be hidden when empty/not available
                 if (
-                  (accessor === 'source_rid' || accessor === 'age') &&
-                  (value === null ||
-                    value === undefined ||
-                    (typeof value === 'string' && value.trim() === '') ||
-                    (accessor === 'age' && value === -1))
+                  (accessor === 'source_rid' && isBlankValue(value)) ||
+                  (accessor === 'age' && (isBlankValue(value) || value === -1))
                 ) {
                   continue; // Skip this field entirely
                 }
@@ -143,13 +152,10 @@ export function useTableToString(
                 }
                 // Special handling for next_hop with enrichment
                 else if (accessor === 'next_hop') {
-                  const nextHopOrg = route.next_hop_org;
-                  const nextHopAsn = route.next_hop_asn;
-                  if (nextHopOrg || nextHopAsn) {
-                    const asnPart = nextHopAsn ? nextHopAsn.replace(/^AS/, '') : '';
-                    const enrichmentPart = [asnPart, nextHopOrg].filter(Boolean).join(' ');
-                    value = enrichmentPart ? `${value} (${enrichmentPart})` : value;
-                  }
+                  // The next hop's tooltip label, as the route table shows it.
+                  const enrichment = formatAsnOrg(route.next_hop_asn, route.next_hop_org);
+                  const ip = formatValue(value);
+                  value = enrichment ? `${ip} (${enrichment})` : ip;
                 } else {
                   const fmtFunc = getFmtFunc(accessor) as (v: typeof value) => string;
                   value = fmtFunc(value);
@@ -192,6 +198,12 @@ export function useTableToString(
           const formatHostname = (hop: TracerouteHop): string =>
             formatHopHostname(hop.hostname) ?? TRACEROUTE_BLANK;
 
+          const formatLoss = (hop: TracerouteHop): string =>
+            formatHopLoss(hop.loss_pct) ?? TRACEROUTE_BLANK;
+
+          const formatSent = (hop: TracerouteHop): string =>
+            isBlankValue(hop.sent_count) ? TRACEROUTE_BLANK : String(hop.sent_count);
+
           // Create a nicely formatted text table with proper column alignment
           const header = `Traceroute to ${data.output.target} from ${data.output.source}`;
           const timestamp = `Timestamp: ${data.timestamp} UTC`;
@@ -204,7 +216,7 @@ export function useTableToString(
             hostname: Math.max(8, ...data.output.hops.map(h => formatHostname(h).length)),
             asn: Math.max(3, ...data.output.hops.map(h => formatASN(h).length)),
             loss: 4, // "100%" is max
-            sent: Math.max(4, ...data.output.hops.map(h => (h.sent_count || 0).toString().length)),
+            sent: Math.max(4, ...data.output.hops.map(h => formatSent(h).length)),
             last: Math.max(4, ...data.output.hops.map(h => formatRTT(h.last_rtt).length)),
             avg: Math.max(3, ...data.output.hops.map(h => formatRTT(h.avg_rtt).length)),
             best: Math.max(4, ...data.output.hops.map(h => formatRTT(h.best_rtt).length)),
@@ -236,8 +248,8 @@ export function useTableToString(
               formatIP(hop).padEnd(columnWidths.ip),
               formatHostname(hop).padEnd(columnWidths.hostname),
               formatASN(hop).padEnd(columnWidths.asn),
-              `${hop.loss_pct || 0}%`.padEnd(columnWidths.loss),
-              (hop.sent_count || 0).toString().padEnd(columnWidths.sent),
+              formatLoss(hop).padEnd(columnWidths.loss),
+              formatSent(hop).padEnd(columnWidths.sent),
               formatRTT(hop.last_rtt).padEnd(columnWidths.last),
               formatRTT(hop.avg_rtt).padEnd(columnWidths.avg),
               formatRTT(hop.best_rtt).padEnd(columnWidths.best),
