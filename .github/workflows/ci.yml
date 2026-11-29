@@ -830,6 +830,8 @@ jobs:
         env:
           VERSION: ${{ github.ref_name }}
           PULL_REQUESTS: ${{ steps.drafter.outputs.body }}
+          # GitHub refuses a release body over 125,000 characters.
+          MAX_NOTES_BYTES: "120000"
         run: |
           version="${VERSION#v}"
           notes_file="$RUNNER_TEMP/release-notes.md"
@@ -841,17 +843,19 @@ jobs:
           if [ ! -s "$notes_file" ]; then
             printf 'hyperglass %s.\n' "$version" > "$notes_file"
           fi
-          if [ -n "$PULL_REQUESTS" ]; then
-            printf '\n%s\n' "$PULL_REQUESTS" >> "$notes_file"
-          else
+          if [ -z "$PULL_REQUESTS" ]; then
             echo "::warning::No pull request list from Release Drafter; the release notes have the CHANGELOG section only."
+          elif [ $(( $(wc -c < "$notes_file") + ${#PULL_REQUESTS} + 2 )) -gt "$MAX_NOTES_BYTES" ]; then
+            echo "::warning::The CHANGELOG section and the pull request list together are too long for a release; the release notes have the CHANGELOG section only."
+          else
+            printf '\n%s\n' "$PULL_REQUESTS" >> "$notes_file"
           fi
           echo "file=$notes_file" >> "$GITHUB_OUTPUT"
 
-      # Publishes the draft that .github/workflows/release-drafter.yml keeps,
-      # under this tag, instead of creating a second release next to it. A draft
-      # already moved to this tag by an earlier, failed attempt is used first.
-      # Without a draft, the release is created as before.
+      # Creates the release, then deletes the "Unreleased" draft that
+      # .github/workflows/release-drafter.yml keeps, so only the release is left.
+      # The draft isn't published in place: a Release Drafter run that read it
+      # before the publish could turn the published release back into a draft.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -861,54 +865,24 @@ jobs:
           DRAFT_TAG: unreleased
         run: |
           case "$VERSION" in
-            *-*) prerelease=true latest=false release_type=--prerelease ;;
-            *) prerelease=false latest=true release_type=--latest ;;
+            *-*) release_type=--prerelease ;;
+            *) release_type=--latest ;;
           esac
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$VERSION" \
+            --notes-file "$NOTES_FILE" \
+            "$release_type" \
+            --verify-tag \
+            dist/*
 
-          releases="$RUNNER_TEMP/releases.tsv"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-            --jq '.[] | [.id, .tag_name, .draft] | @tsv' > "$releases"
-          if awk -F '\t' -v tag="$VERSION" '$2 == tag && $3 == "false" { found = 1 } END { exit !found }' "$releases"; then
-            echo "::error::A published release for $VERSION already exists."
-            exit 1
-          fi
-          draft_id=$(awk -F '\t' -v tag="$VERSION" '$2 == tag && $3 == "true" { print $1; exit }' "$releases")
-          if [ -z "$draft_id" ]; then
-            draft_id=$(awk -F '\t' -v tag="$DRAFT_TAG" '$2 == tag && $3 == "true" { print $1; exit }' "$releases")
-          fi
-
-          if [ -z "$draft_id" ]; then
-            echo "No draft release found; creating $VERSION."
-            gh release create "$VERSION" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "$VERSION" \
-              --notes-file "$NOTES_FILE" \
-              "$release_type" \
-              --verify-tag \
-              dist/*
-            exit 0
-          fi
-
-          echo "Publishing draft release $draft_id as $VERSION."
-          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --silent
-          # Move the draft to the tag, still as a draft, so that the assets can be
-          # uploaded by tag name. A pre-release flag set now also stops Release
-          # Drafter from updating this draft in the meantime.
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$draft_id" --silent \
-            -f tag_name="$VERSION" \
-            -f target_commitish="$GITHUB_SHA" \
-            -f name="$VERSION" \
-            -F body=@"$NOTES_FILE" \
-            -F prerelease="$prerelease" \
-            -F draft=true
-          gh release upload "$VERSION" --repo "$GITHUB_REPOSITORY" --clobber dist/*
-          # Publish. Every field is sent again in case a Release Drafter run
-          # rewrote the draft since the previous request.
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$draft_id" --silent \
-            -f tag_name="$VERSION" \
-            -f target_commitish="$GITHUB_SHA" \
-            -f name="$VERSION" \
-            -F body=@"$NOTES_FILE" \
-            -F prerelease="$prerelease" \
-            -f make_latest="$latest" \
-            -F draft=false
+          # The next merge into main drafts the next release. A failure here
+          # leaves a stale draft, which that run updates; it doesn't fail the
+          # release.
+          drafts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.draft and (.prerelease | not) and .tag_name == \"$DRAFT_TAG\") | .id") \
+            || { echo "::warning::Could not list releases to delete the $DRAFT_TAG draft."; exit 0; }
+          for id in $drafts; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id" --silent \
+              || echo "::warning::Could not delete draft release $id."
+          done

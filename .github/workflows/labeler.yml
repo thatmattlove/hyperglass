@@ -24,6 +24,10 @@ jobs:
 
   autolabel:
     name: Label from title
+    # actions/labeler replaces the whole label set, so a title label added at
+    # the same time could be lost. Runs even when that job fails.
+    needs: label
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

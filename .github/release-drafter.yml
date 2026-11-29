@@ -7,11 +7,11 @@
 
 # The draft has a fixed name and tag instead of a computed version: the version,
 # and whether it is a pre-release, is decided when a maintainer tags it. On a
-# `v*` tag, ci.yml renames this draft to the tag, adds the CHANGELOG section and
-# the Python distributions and publishes it. Keep `unreleased` in sync with
-# DRAFT_TAG in ci.yml. Don't set `tag-prefix` or `filter-by-range`: they would
-# hide the `unreleased` draft from Release Drafter, which would then create a new
-# draft on every run.
+# `v*` tag, ci.yml creates the release with the CHANGELOG section and the same
+# pull request list for the tagged commit, then deletes this draft. Keep
+# `unreleased` in sync with DRAFT_TAG in ci.yml. Don't set `tag-prefix` or
+# `filter-by-range`: they would hide the `unreleased` draft from Release
+# Drafter, which would then create a new draft on every run.
 name-template: Unreleased
 tag-template: unreleased
 
@@ -22,7 +22,9 @@ include-pre-releases: true
 
 category-template: "### $TITLE"
 change-template: "- $TITLE (#$NUMBER) $AUTHORS"
-change-title-escapes: '\<*_&'
+# `@` and `#` keep titles such as "update @babel/runtime" from mentioning users
+# or linking issues.
+change-title-escapes: '\<*_&@#'
 no-changes-template: "- No pull requests."
 exclude-contributors:
   - "renovate[bot]"
@@ -47,23 +49,29 @@ categories:
       conventional:
         type: chore
         scope: release
+  # Only pull requests whose title says so: the `security` label is also set by
+  # hand on hardening that belongs under its type. Categories can't match a
+  # title pattern, so a CVE or GHSA id in the title only adds the label.
   - title: Security
     exclusive: true
     when:
-      label: security
-  - title: Dependencies
-    exclusive: true
-    collapse-after: 5
-    when:
-      - label: dependencies
-      - conventional:
-          scopes: [deps, deps-dev]
+      conventional:
+        scope: security
   - title: Features
     exclusive: true
     when:
       - conventional:
           type: feat
       - label: feature
+  # Before Fixes, so Renovate's `fix(deps): ...` updates are listed here. Only
+  # the scope counts, not the `dependencies` label that is also set by hand on
+  # pull requests that change a lockfile.
+  - title: Dependencies
+    exclusive: true
+    collapse-after: 5
+    when:
+      conventional:
+        scopes: [deps, deps-dev]
   - title: Fixes
     exclusive: true
     when:

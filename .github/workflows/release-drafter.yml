@@ -2,9 +2,10 @@ name: Release drafter
 
 # Keeps one draft release, named "Unreleased" with the placeholder tag
 # `unreleased`, that lists the pull requests merged into main since the last
-# published release. The release job in ci.yml publishes it when a `v*` tag is
-# pushed. Configuration: .github/release-drafter.yml. Not part of CI: no branch
-# protection check depends on it.
+# published release. On a `v*` tag, the release job in ci.yml creates the
+# release with the same list and deletes the draft. Configuration:
+# .github/release-drafter.yml. Not part of CI: no branch protection check
+# depends on it.
 on:
   push:
     branches:
