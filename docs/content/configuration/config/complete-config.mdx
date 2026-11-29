@@ -904,6 +904,11 @@ This example sets every key that `config.yaml` accepts, with a comment that expl
 # Unknown keys fail validation, except under logging.http, which passes extra keys
 # to the webhook. A test checks that this file covers every config key, so a new
 # key must be added here before it can be released.
+#
+# Each comment says what a setting does, what it needs to work (network access,
+# credentials, files) and whether it exposes more to visitors. "From the server"
+# means an outbound connection from the Hyperglass host; "from the browser" means
+# a connection from each visitor's browser.
 
 # ---------------------------------------------------------------------------
 # Site identity
@@ -934,15 +939,17 @@ primary_asn: 64496
 request_timeout: 90
 
 # Return static fake output instead of querying devices. For development and
-# testing only. Default: false
+# testing only; no device access is needed. Default: false
 fake_output: false
 
-# Origins allowed to call the API from a browser (CORS). Default: none allowed.
+# Origins allowed to call the API from a browser (CORS). Each origin lets scripts
+# on that site send queries through visitors' browsers. Default: none allowed.
 cors_origins:
   - "https://noc.example.com"
 
 # Common plugins loaded from the plugins folder of the application directory.
 # The file extension is optional. Names with no matching file are ignored.
+# Plugins run inside the server process with its permissions.
 # Default: none. Directive-specific plugins are set in directives.yaml instead.
 plugins:
   - "custom_validation"  # loads <app dir>/plugins/custom_validation.py
@@ -959,7 +966,7 @@ cache:
   show_text: true
   refresh:
     # Let a query sent with `force` skip the cache and run on the device again.
-    # Default: false
+    # Exposes more: visitors can make devices run queries more often. Default: false
     enable: false
     # Minimum seconds between runs of one query through `force`. Must be less
     # than timeout when enable is true. Default: 30
@@ -992,7 +999,8 @@ query_limit:
 share:
   # Let visitors copy a cached query result into a snapshot that anyone with
   # its link can read until it expires. Snapshots are kept in Redis outside
-  # the state that a restart clears. Default: false
+  # the state that a restart clears. Exposes more: anyone with a link sees the
+  # result and its target. Adds /api/share. Default: false
   enable: false
   # Keep the links a browser creates, with their delete tokens, in its local
   # storage, to copy or delete later under "Your shared links". Turn it off on
@@ -1040,7 +1048,8 @@ share:
 # ---------------------------------------------------------------------------
 
 docs:
-  # Serve the API documentation. Default: false
+  # Serve the API documentation and its OpenAPI schema at path. Exposes more:
+  # anyone who can reach the site can read the schema. Default: false
   enable: true
   # Base URL used in request samples, and published as the OpenAPI server URL.
   # Default: https://lg.example.net (not published unless you set it)
@@ -1075,8 +1084,8 @@ docs:
 # ---------------------------------------------------------------------------
 
 logging:
-  # Existing directory for the log file, session logs and query samples.
-  # Default: /tmp
+  # Existing directory for the log file, session logs and query samples. The
+  # Hyperglass user must be able to write to it. Default: /tmp
   directory: "/var/log/hyperglass"
   # Log file format: text or json. Default: text
   format: "text"
@@ -1084,14 +1093,15 @@ logging:
   max_size: "50MB"
 
   # Write every SSH session, with each command and its output, to
-  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted. Use it to debug
-  # a device, then turn it off. Default: false
+  # <directory>/<device id>-<YYYYMMDD>.log. Passwords are redacted, but the full
+  # device output is kept. Use it to debug a device, then turn it off. Default: false
   session_log: false
 
   # Send log messages to a syslog server. Omit the block to disable syslog.
   syslog:
     # Set false to keep the block but stop sending. Default: true
     enable: true
+    # Syslog server. Needs outbound UDP to host on port from the server.
     host: "syslog.example.com"
     # Port, sent over UDP. Default: 514
     port: 514
@@ -1106,9 +1116,12 @@ logging:
     # msteams (Teams Workflows Adaptive Card), slack, or generic (JSON POST).
     # Default: generic
     provider: "generic"
-    # Webhook URL. A query string in the URL is kept.
+    # Webhook URL. Needs outbound HTTP or HTTPS to this URL from the server, plus
+    # outbound TCP to structured.ip_enrichment.whois_host and whois_port (default
+    # bgp.tools, 43) for the visitor lookup. A query string in the URL is kept.
     host: "https://hooks.example.com/hyperglass"
-    # Authentication for the webhook. Omit the block for none.
+    # Credentials for the webhook, if the receiver requires them. Omit the block
+    # for none.
     #   mode: basic   - sends username and password as HTTP basic auth.
     #   mode: api_key - sends password as the value of the header named in header.
     authentication:
@@ -1130,7 +1143,8 @@ logging:
 
   # Append one JSON object per query to a JSONL file: the request, the raw device
   # output and the parsed result. Use it to capture parser fixtures or to audit
-  # queries. Default: disabled
+  # queries. Raw output can contain internal addresses, communities and interface
+  # names; keep the file private. Default: disabled
   samples:
     enable: false
     # Output file. Default: <directory>/hyperglass_query_log.jsonl
@@ -1152,7 +1166,8 @@ logging:
 # proxy or firewall.
 
 metrics:
-  # Expose Prometheus metrics. Default: false
+  # Expose Prometheus metrics on the Hyperglass listener (HYPERGLASS_HOST and
+  # HYPERGLASS_PORT, default port 8001). Exposes more. Default: false
   enable: false
   # Path at which metrics are exposed. Default: /metrics
   path: "/metrics"
@@ -1234,16 +1249,21 @@ structured:
   # RPKI origin validation state on BGP routes.
   rpki:
     # router   - use the router's own RPKI state.
-    # external - look the state up with backend.
+    # external - look the state up with backend. Sends each route's prefix and
+    #            origin ASN to the backend.
     # Default: router
     mode: "external"
-    # cloudflare or routinator. Default: cloudflare
+    # cloudflare - needs outbound HTTPS (TCP 443) from the server to
+    #              rpki.cloudflare.com.
+    # routinator - needs outbound HTTP or HTTPS from the server to rpki_server_url.
+    # Default: cloudflare
     backend: "routinator"
     # Routinator HTTP API base URL. Required when backend is routinator.
     rpki_server_url: "http://rpki.example.com:8323"
 
-  # Add ASN, organisation, prefix and IXP details from BGP.tools (WHOIS, TCP port
-  # 43, outbound access required). Lookups are cached in memory per worker.
+  # Add ASN, organisation, prefix and IXP details from BGP.tools. Needs outbound
+  # TCP to whois_host on whois_port (default bgp.tools, 43) from the server.
+  # Lookups are cached in memory per worker.
   # Enrichment sends every public traceroute hop, BGP next hop and ASN to
   # BGP.tools over plain-text WHOIS, so this sample leaves it off. See "Data Sent
   # to Third Parties" (/configuration/third-party-data) before enabling it.
@@ -1267,7 +1287,9 @@ structured:
     # Default: 10 and 15
     whois_timeout: 10
     whois_bulk_timeout: 15
-    # PTR lookups that fill in missing traceroute hop names.
+    # PTR lookups that fill in missing traceroute hop names, with enrich_traceroute.
+    # They use the server's own system resolver, for public hop addresses only. A
+    # resolver with internal zones can return internal names for those addresses.
     reverse_dns:
       # Lookups in flight at once, per worker process. Default: 4
       workers: 4
@@ -1293,10 +1315,12 @@ web:
     enable: true
 
   # How the browser resolves a hostname typed as a target.
-  #   cloudflare / google - DNS-over-HTTPS from the visitor's browser.
-  #   server - resolve through /api/dns on the Hyperglass server, which asks
-  #            server_lookups.dns.resolver. Public A and AAAA records only.
-  #   custom - your own DNS-over-HTTPS endpoint in url (required).
+  #   cloudflare - HTTPS (TCP 443) from the browser to cloudflare-dns.com.
+  #   google     - HTTPS (TCP 443) from the browser to dns.google.
+  #   server     - adds /api/dns: the server asks server_lookups.dns.resolver.
+  #                Public A and AAAA records only. See the warning there.
+  #   custom     - HTTPS from the browser to your DNS-over-HTTPS endpoint in url
+  #                (required). Every visitor must be able to reach it.
   # Default: cloudflare
   dns_provider:
     name: "custom"
@@ -1305,14 +1329,15 @@ web:
   # How the My IP button finds the visitor's address.
   #   server   - the address the request came from (the forwarded address behind
   #              a trusted proxy). No third party is contacted.
-  #   external - look it up with myip.wtf after the visitor confirms.
+  #   external - after the visitor confirms, HTTPS (TCP 443) from the browser to
+  #              ipv4.json.myip.wtf and ipv6.json.myip.wtf.
   #   off      - hide the button.
   # Default: server
   my_ip: "server"
 
-  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names
-  # at bgp.tools.
-  # Default: false
+  # Enable /api/aspath/enrich, which the AS path view uses to look up ASN names.
+  # Needs outbound TCP to structured.ip_enrichment.whois_host and whois_port
+  # (default bgp.tools, 43) from the server. Default: false
   aspath_enrichment: false
 
   # Bounds for the lookups the server makes for /api/dns (dns_provider.name:
@@ -1324,8 +1349,12 @@ web:
     # Outbound lookups in flight at once, across all workers. Default: 8
     max_concurrent: 8
     dns:
-      # DNS-over-HTTPS JSON endpoint the server asks.
-      # Default: https://1.1.1.1/dns-query
+      # DNS-over-HTTPS JSON endpoint the server asks for /api/dns. Needs outbound
+      # HTTPS from the server to this URL. Default: https://1.1.1.1/dns-query
+      # WARNING: an internal resolver exposes internal and split-horizon names to
+      # every visitor. The server drops private addresses and some local suffixes,
+      # but still returns public addresses of internal names and shows whether an
+      # internal name exists. Use a public resolver, or one with no internal zones.
       resolver: "https://1.1.1.1/dns-query"
       # Default: 120 per client, 600 in total
       client_limit: 120
@@ -1393,7 +1422,8 @@ web:
       side: "left"
       order: 1
 
-  # Modal shown when the page loads. file is a Markdown file and must exist.
+  # Modal shown when the page loads. file is a Markdown file and must exist and
+  # be readable by the Hyperglass user.
   # required: true makes the visitor accept before querying. Default: disabled
   greeting:
     enable: true
@@ -1426,7 +1456,8 @@ web:
     image: "/etc/hyperglass/images/opengraph.png"
 
   # Your own JavaScript, loaded in the page head, and HTML, rendered beneath the
-  # app. Files must exist. Default: none
+  # app. Files must exist. The script runs in every visitor's browser, and any
+  # host it loads from must be reachable by them. Default: none
   custom_javascript: "/etc/hyperglass/custom.js"
   custom_html: "/etc/hyperglass/custom.html"
 
@@ -1578,8 +1609,10 @@ web:
     fonts:
       body: "Nunito"
       mono: "Fira Code"
-      # Download non-default fonts from Google Fonts when the UI is built. The
-      # default fonts ship with hyperglass and never need network access.
+      # Download non-default fonts when the UI is built: needs outbound HTTPS
+      # (TCP 443) from the server to fonts.googleapis.com and fonts.gstatic.com.
+      # When false, browsers load a non-default font from Google. The default
+      # fonts ship with hyperglass and never need network access.
       download: false
     # Palette. Any CSS colour. The functional colours default to a palette colour:
     # primary=cyan, secondary=blue, success=green, warning=yellow, error=orange,
