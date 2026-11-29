@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.util.validation import public_unicast
 
 # Cancelling an await does not stop libc DNS. Retain the slot until its actual
 # worker finishes, so slow resolvers cannot grow the executor queue unboundedly.
@@ -40,13 +41,9 @@ def _public_address(address):
         parsed = ip_address(address)
     except ValueError:
         return None
-    parsed = getattr(parsed, "ipv4_mapped", None) or parsed
-    if not parsed.is_global or parsed.is_multicast or parsed.is_reserved:
+    if not public_unicast(parsed):
         return None
-    # Deprecated site-local space (fec0::/10) still reports as global.
-    if getattr(parsed, "is_site_local", False):
-        return None
-    return str(parsed)
+    return str(getattr(parsed, "ipv4_mapped", None) or parsed)
 
 
 async def lookup_hostname(address: str):

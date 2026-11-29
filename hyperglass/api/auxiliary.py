@@ -19,6 +19,7 @@ from litestar.handlers.base import BaseRouteHandler
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.util.validation import public_unicast
 
 # Local
 from .quota import take_quota
@@ -156,24 +157,8 @@ async def _dns_query(name: str, record_type: str) -> dict:
 
 
 def _public_address(value: str, version: int) -> t.Optional[str]:
-    if "%" in value:
-        return None
     address = ipaddress.ip_address(value)
-    checked = address.ipv4_mapped if isinstance(address, ipaddress.IPv6Address) else None
-    checked = checked or address
-    if (
-        address.version != version
-        or not checked.is_global
-        or checked.is_multicast
-        or checked.is_reserved
-    ):
-        return None
-    # Reject IPv6 transition mechanisms that can encode a non-public IPv4 target.
-    if isinstance(address, ipaddress.IPv6Address) and (
-        address.sixtofour is not None
-        or address.teredo is not None
-        or address in ipaddress.ip_network("64:ff9b::/96")
-    ):
+    if address.version != version or not public_unicast(address):
         return None
     return str(address)
 

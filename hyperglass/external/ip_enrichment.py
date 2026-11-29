@@ -17,11 +17,9 @@ from collections import OrderedDict
 # Project
 from hyperglass.log import log
 from hyperglass.settings import Settings
+from hyperglass.util.validation import public_unicast
 
 if t.TYPE_CHECKING:
-    # Standard Library
-    from ipaddress import IPv4Address, IPv6Address
-
     # Project
     from hyperglass.models.config.structured import StructuredIpEnrichment
 
@@ -31,22 +29,6 @@ IP_CACHE_TTL = 300.0
 WHOIS_MAX_BYTES = 512 * 1024
 WHOIS_RECV_SIZE = 8192
 NO_RESULT: IPLookup = (None, None, None)
-
-
-def _is_lookup_candidate(address: t.Union["IPv4Address", "IPv6Address"]) -> bool:
-    """Whether an address can have public routing data worth sending to bgp.tools.
-
-    Unspecified (`0.0.0.0`, `::`) and multicast addresses are excluded explicitly: the
-    standard library classifies multicast as global, and whether it classifies the
-    unspecified addresses as private differs between Python releases.
-    """
-    return not (
-        address.is_private
-        or address.is_reserved
-        or address.is_loopback
-        or address.is_unspecified
-        or address.is_multicast
-    )
 
 
 def _parse_asn(text: str) -> t.Optional[int]:
@@ -271,7 +253,7 @@ class IPEnrichmentService:
                 results[ip] = IPInfo(ip)
                 continue
 
-            if not _is_lookup_candidate(target_ip):
+            if not public_unicast(target_ip):
                 results[ip] = IPInfo(ip, asn=0, asn_name="Private", prefix="Private Network")
                 continue
 
@@ -306,7 +288,7 @@ class IPEnrichmentService:
                 log.debug(f"Invalid IP address: {ip_str}")
             return IPInfo(ip_str)
 
-        if not _is_lookup_candidate(target_ip):
+        if not public_unicast(target_ip):
             if Settings.debug:
                 log.debug(f"IP {ip_str} is not publicly routable")
             return IPInfo(ip_str, asn=0, asn_name="Private", prefix="Private Network")
@@ -518,7 +500,7 @@ def default_ip_targets(*targets: str) -> t.Tuple[TargetData, t.List[str]]:
                     is_special = True
                     break
 
-            if not is_special and target_ip.is_global:
+            if not is_special and public_unicast(target_ip):
                 query_targets.append(target)
             elif not is_special:
                 # Other non-global addresses

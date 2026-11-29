@@ -160,6 +160,10 @@ async def test_response_precedes_ptr_and_poll_receives_enriched_cache(monkeypatc
         "ff02::1",
         "2001:db8::1",
         "::ffff:10.0.0.1",
+        "2606:4700:4700::1111%1",
+        "64:ff9b::a00:1",
+        "2002:a00:1::",
+        "2001:0:a00:1::",
         "not-an-address",
     ],
 )

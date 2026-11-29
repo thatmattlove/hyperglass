@@ -109,6 +109,10 @@ NON_ROUTABLE = [
     "239.1.1.1",
     "ff02::1",
     "ff0e::1",
+    # Not public, though the standard library does not class them as private (#633).
+    "100.64.0.1",
+    "fec0::1",
+    "64:ff9b::a00:1",
 ]
 
 
