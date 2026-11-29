@@ -13,6 +13,7 @@ from hyperglass.models.api import query as query_module
 from hyperglass.models.directive import Directive, RuleWithIP, RuleWithIPv4, RuleWithIPv6
 from hyperglass.exceptions.private import InputValidationError
 from hyperglass.defaults.directives import init_builtin_directives
+from hyperglass.models.config.params import Params
 from hyperglass.execution.drivers._construct import Construct
 
 IP_DIRECTIVES = [
@@ -77,7 +78,7 @@ def query_context(monkeypatch):
         def __getitem__(self, key):
             return device if key == device.name else super().__getitem__(key)
 
-    state = SimpleNamespace(devices=Devices([device]), plugins=lambda _, **__: [])
+    state = SimpleNamespace(devices=Devices([device]), params=Params(), plugins=lambda _, **__: [])
 
     def use_state(attr=None):
         return getattr(state, attr) if attr else state

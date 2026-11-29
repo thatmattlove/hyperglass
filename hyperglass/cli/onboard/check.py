@@ -52,7 +52,7 @@ def check_config(state) -> list[dict]:
     params = state.params
     structured = params.structured
     for kind in ("bgp_route", "traceroute"):
-        enabled = getattr(structured, f"enable_for_{kind}") is not False
+        enabled = structured.enabled_for(kind)
         add(f"Structured {kind}", enabled, enabled, f"structured.enable_for_{kind}: true")
     rpki = structured.rpki
     add("External RPKI", rpki.mode == "external", rpki.mode, "structured.rpki.mode: external")

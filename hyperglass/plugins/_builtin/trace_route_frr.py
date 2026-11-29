@@ -10,7 +10,6 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.log import log
-from hyperglass.state import use_state
 from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
@@ -325,29 +324,9 @@ class TraceroutePluginFrr(OutputPlugin):
         _log = log.bind(plugin="TraceroutePluginFrr")
         _log.info(f"Processing Traceroute for {target} from {source}")
 
-        device = getattr(query, "device", None)
-        if device is not None:
-            if not getattr(device, "structured_output", False):
-                return output
-            try:
-                _params = use_state("params")
-            except Exception:
-                _params = None
-            if (
-                _params
-                and getattr(_params, "structured", None)
-                and getattr(_params.structured, "enable_for_traceroute", None) is False
-            ):
-                return output
-        else:
-            try:
-                params = use_state("params")
-            except Exception:
-                params = None
-            if not (params and getattr(params, "structured", None)):
-                return output
-            if getattr(params.structured, "enable_for_traceroute", None) is False:
-                return output
+        # `Query.device` already decided whether structured output is on for this query.
+        if not getattr(getattr(query, "device", None), "structured_output", False):
+            return output
 
         # Parse traceroute output
         return parse_frr_traceroute(
