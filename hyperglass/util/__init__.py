@@ -21,6 +21,7 @@ from .typing import is_type, is_series
 from .validation import (
     parse_asn,
     get_driver,
+    is_community,
     parse_as_path,
     resolve_hostname,
     parse_communities,
@@ -44,6 +45,7 @@ __all__ = (
     "get_fmt_keys",
     "get_node_version",
     "get_system_info",
+    "is_community",
     "is_series",
     "is_type",
     "move_files",

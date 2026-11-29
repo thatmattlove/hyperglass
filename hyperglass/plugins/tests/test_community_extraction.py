@@ -1,12 +1,22 @@
-"""Every parser keeps well-known and extended communities (#636)."""
+"""Every parser keeps well-known and extended communities (#636).
+
+No captured fixture holds a well-known or extended community, so each test splices
+synthetic values into a captured response. They are not captured output; FRR's JSON
+names are taken from FRR's bgpd/bgp_community.c.
+"""
 
 # Standard Library
 import json
 from pathlib import Path
 
+# Project
+from hyperglass.models.data import bgp_route
+from hyperglass.models.config.params import Params
+
 # Local
 from .._builtin.bgp_route_frr import parse_frr
 from .._builtin.bgp_route_dell import parse_dell
+from .._builtin.bgp_route_arcos import parse_arcos
 from .._builtin.bgp_route_comware import parse_comware
 from .._builtin.bgp_route_juniper import parse_juniper
 from .._builtin.bgp_routestr_huawei import parse_huawei
@@ -22,6 +32,22 @@ def test_dell_keeps_well_known_communities_and_wrapped_lines():
     )
     (route,) = parse_dell(text).routes
     assert route.communities == ["65000:777", "no-export", "no-advertise", "RT:65000:1"]
+
+
+def test_dell_wrapped_list_ends_at_a_line_of_other_values():
+    text = (FIXTURES / "dell-os9-live" / "default-route4.txt").read_text()
+    text = text.replace(
+        "  65000:777", "  65000:777 no-export\n  Path Id 3\n  Last update:Mon 65000:1"
+    )
+    (route,) = parse_dell(text).routes
+    assert route.communities == ["65000:777", "no-export"]
+
+
+def test_arcos_keeps_a_lone_well_known_name():
+    text = (FIXTURES / "arcos-reference" / "route4.json").read_text()
+    text = text.replace('"community": ["65000:777"]', '"community": "no-export"')
+    (route,) = parse_arcos(text, "10.0.0.0/16").routes
+    assert route.communities == ["no-export"]
 
 
 def test_comware_keeps_well_known_communities():
@@ -70,3 +96,24 @@ def test_juniper_keeps_well_known_extended_and_large_communities():
     )
     route = parse_juniper([text]).routes[0]
     assert route.communities == ["37195:302", "no-export", "target:65000:1", "65000:1:2"]
+
+
+def _frr_with_well_known():
+    data = json.loads((FIXTURES / "frr-live" / "community6_detail.json").read_text())
+    path = data["routes"]["2606:4700:4700::/48"]["paths"][0]
+    path["community"] = {"string": "65000:777 no-export", "list": ["65000:777", "noExport"]}
+    return json.dumps(data)
+
+
+def test_name_mode_names_frr_well_known_community_by_cli_spelling(monkeypatch):
+    params = Params(structured={"communities": {"mode": "name", "names": {"no-export": "NoExp"}}})
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = parse_frr((_frr_with_well_known(),)).routes[0]
+    assert route.communities == ["65000:777", "no-export,NoExp", "65000:777:1"]
+
+
+def test_permit_mode_drops_a_well_known_community_it_does_not_list(monkeypatch):
+    params = Params(structured={"communities": {"mode": "permit", "items": [r"^\d+:\d+$"]}})
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = parse_frr((_frr_with_well_known(),)).routes[0]
+    assert route.communities == ["65000:777"]

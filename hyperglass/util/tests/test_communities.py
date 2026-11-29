@@ -4,7 +4,7 @@
 import pytest
 
 # Local
-from ..validation import parse_communities
+from ..validation import is_community, parse_communities
 
 
 @pytest.mark.parametrize(
@@ -37,6 +37,14 @@ from ..validation import parse_communities
         ("<64501:20508>, <65001:1000>, no-export", ["64501:20508", "65001:1000", "no-export"]),
         ("RT <64501 : 1>", ["RT:64501:1"]),
         ("RT <64501 : 1>, SoO <192.0.2.1 : 7>", ["RT:64501:1", "SoO:192.0.2.1:7"]),
+        ("RT<64501 : 1>", ["RT:64501:1"]),
+        ("RT<64501:1>", ["RT:64501:1"]),
+        ("<1 : 2>", ["1:2"]),
+        ("<65000:1> <1 : 2>", ["65000:1", "1:2"]),
+        # A name before a bracketed community is not a type prefix.
+        ("internet <65000:1>", ["internet", "65000:1"]),
+        ("no-export <65000:1>", ["no-export", "65000:1"]),
+        (" : ", []),
         # MikroTik separates with commas only.
         ("65000:1,65000:2:3,no-export", ["65000:1", "65000:2:3", "no-export"]),
         # Junos prefixes large communities.
@@ -88,3 +96,37 @@ def test_frr_json_names_use_the_cli_spelling(value, expected):
 def test_no_value_contains_a_comma():
     """The `name` community mode joins a community and its name with a comma."""
     assert all("," not in c for c in parse_communities("65000:1,65000:2, no-export"))
+
+
+def test_list_elements_are_not_split():
+    """A list holds values the device already separated (Junos, Arista, FRR, OpenBGPD)."""
+    assert parse_communities([" 65000:1 ", "unknown iana 30c", "none", "large:1:2:3"]) == [
+        "65000:1",
+        "unknown iana 30c",
+        "1:2:3",
+    ]
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        "65000:1",
+        "65000:1:2",
+        "4294967041",
+        "large:65000:1:2",
+        "RT:65000:1",
+        "target:2001:db8::1:100",
+        "no-export",
+        "local-AS",
+        "NO_EXPORT_SUBCONFED",
+        "noExport",
+        "gshut",
+    ),
+)
+def test_is_community(value):
+    assert is_community(value)
+
+
+@pytest.mark.parametrize("value", ("Path", "Id", "update:Mon", "Last", "", "kbytes*"))
+def test_is_not_community(value):
+    assert not is_community(value)

@@ -113,8 +113,8 @@ class HuaweiRouteEntry(HuaweiBase):
     def all_communities(self) -> t.List[str]:
         """Get standard and large communities.
 
-        Extended communities (route targets such as `RT 64501 : 1`) are not
-        standard communities and stay out of the community list.
+        Extended communities (route targets that VRP prints as `RT <64501 : 1>`,
+        kept in `ext_communities` as `RT:64501:1`) stay out of the community list.
         """
         return self.communities + self.large_communities
 

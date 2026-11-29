@@ -168,8 +168,71 @@ _FRR_JSON_COMMUNITY_NAMES = {
     "routeFilterV6": "route-filter-v6",
 }
 
-# Huawei prints extended communities as `RT <64501 : 1>`.
-_BRACKETED_EXT_COMMUNITY = re.compile(r"(\S+)\s+<([^<>]*\s:\s[^<>]*)>")
+# Well-known community names as vendors print them, compared case-insensitively
+# with `_` read as `-`: FRR and Cisco (`local-AS`, `gshut`), Junos
+# (`no-export-subconfed`), OpenBGPD (`NO_EXPORT`, `DOWNGRADE`) and FRR's JSON list.
+_WELL_KNOWN_COMMUNITIES = frozenset(
+    (
+        "internet",
+        "no-export",
+        "no-advertise",
+        "local-as",
+        "no-export-subconfed",
+        "no-peer",
+        "nopeer",
+        "blackhole",
+        "graceful-shutdown",
+        "gshut",
+        "accept-own",
+        "accept-own-nexthop",
+        "llgr-stale",
+        "no-llgr",
+        "route-filter-translated-v4",
+        "route-filter-v4",
+        "route-filter-translated-v6",
+        "route-filter-v6",
+        "downgrade",
+        *(name.lower() for name in _FRR_JSON_COMMUNITY_NAMES),
+    )
+)
+
+# Huawei prints an extended community as `RT <64501 : 1>`: a type word, then the
+# value in angle brackets with spaces around the colon.
+_TYPED_BRACKET = re.compile(r"(?<![\w-])([A-Za-z]\w*)(\s*)<([^<>]*)>")
+_BRACKET = re.compile(r"<([^<>]*)>")
+_SPACED_COLON = re.compile(r"\s*:\s*")
+_PLACEHOLDERS = ("none", "(null)")
+
+
+def is_community(value: str) -> bool:
+    """Tell whether one token looks like a BGP community.
+
+    True for numeric standard, large and 32-bit communities, Junos' `large:` form,
+    typed extended communities (`RT:65000:1`, `target:192.0.2.1:100`) and the
+    well-known names in `_WELL_KNOWN_COMMUNITIES`.
+    """
+    if re.fullmatch(r"\d+(?::\d+){0,2}", value):
+        return True
+    if re.fullmatch(r"[A-Za-z][\w-]*:\S*\d\S*", value):
+        return True
+    return value.lower().replace("_", "-") in _WELL_KNOWN_COMMUNITIES
+
+
+def _typed_bracket(match: re.Match) -> str:
+    """Join `RT <64501 : 1>` or `RT<64501:1>` into `RT:64501:1`."""
+    kind, gap, inner = match.groups()
+    if gap and not re.search(r"\s:\s", inner):
+        # `internet <65000:1>` is two communities, not a typed one.
+        return match[0]
+    return f"{kind}:{_SPACED_COLON.sub(':', inner.strip())}"
+
+
+def _normalise_community(token: str) -> t.Optional[str]:
+    token = token.strip()
+    if not token.strip(":.") or token.lower() in _PLACEHOLDERS:
+        return None
+    token = token.removeprefix("large:")
+    return _FRR_JSON_COMMUNITY_NAMES.get(token, token)
 
 
 def parse_communities(
@@ -179,22 +242,19 @@ def parse_communities(
 
     Keeps every community form as the device spells it: standard (`65000:1`),
     large (`65000:1:2`), extended (`RT:65000:1`, `target:192.0.2.1:100`) and
-    well-known names (`no-export`, `local-AS`, `NO_EXPORT_SUBCONFED`). Values are
-    separated by whitespace or commas, so no result contains a comma. Huawei's
-    angle brackets and Junos' `large:` prefix are removed, FRR's JSON names get
-    FRR's CLI spelling, and `none`, `(null)` and `...` placeholders are dropped.
+    well-known names (`no-export`, `local-AS`, `NO_EXPORT_SUBCONFED`). Text is
+    split on whitespace and commas, after Huawei's angle brackets are removed
+    (`<65000:1>`, `RT <64501 : 1>` as `RT:64501:1`). A list holds values the
+    device already separated, so each element is kept whole. Junos' `large:`
+    prefix is removed, FRR's JSON names get FRR's CLI spelling, and `none`,
+    `(null)` and `...` placeholders are dropped.
     """
     if value is None:
         return []
-    items = [value] if isinstance(value, str) else [str(item) for item in value]
-    communities = []
-    for item in items:
-        item = _BRACKETED_EXT_COMMUNITY.sub(
-            lambda m: m[1] + ":" + re.sub(r"\s*:\s*", ":", m[2].strip()), item
-        )
-        for token in re.split(r"[\s,]+", item.replace("<", " ").replace(">", " ")):
-            if not token or token.lower() in ("none", "(null)") or not token.strip("."):
-                continue
-            token = token.removeprefix("large:")
-            communities.append(_FRR_JSON_COMMUNITY_NAMES.get(token, token))
-    return communities
+    if isinstance(value, str):
+        text = _TYPED_BRACKET.sub(_typed_bracket, value)
+        text = _BRACKET.sub(lambda m: f" {_SPACED_COLON.sub(':', m[1].strip())} ", text)
+        tokens = re.split(r"[\s,]+", text)
+    else:
+        tokens = [str(item) for item in value]
+    return [c for c in (_normalise_community(token) for token in tokens) if c]
