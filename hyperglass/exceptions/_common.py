@@ -207,7 +207,9 @@ class PrivateHyperglassError(HyperglassError):
         """Format error message with keyword arguments.
 
         `level` overrides the class level for this instance. Every other
-        keyword argument is a format argument for `message`.
+        keyword argument is a format argument for `message`. `level` is
+        reserved, so it is never a format argument: a `{level}` placeholder
+        in `message` renders blank.
         """
         if level is not None:
             self._level = level
