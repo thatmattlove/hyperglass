@@ -145,7 +145,7 @@ def test_synthetic_ipv6_multipath():
     "mutation",
     [
         lambda s: s.replace("1 available", "2 available"),
-        lambda s: s.replace("AS_PATH : 100", "AS_PATH : {100,200}"),
+        lambda s: s.replace("AS_PATH : 100", "AS_PATH : 100 bogus"),
         lambda s: s[: s.index("Origin INCOMPLETE")],
         lambda s: (FIXTURES / "os10-unnumbered.txt").read_text(),
     ],

@@ -175,9 +175,7 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
     # v7 keys (with dot)
     elif key in (".as-path", "as-path", "bgp-as-path"):
         if val and val.lower() != "none":
-            # Find all asplain or asdot ASNs in the as-path string
-            nums = re.findall(r"\b\d{1,10}(?:\.\d{1,5})?\b", val)
-            route["as_path"] = [n for n in parse_as_path(nums) if n >= 1]
+            route["as_path"] = [n for n in parse_as_path(val) if n >= 1]
     elif key in (".origin", "origin", "bgp-origin"):
         route["origin"] = val
     elif key in (".med", "med", "bgp-med"):

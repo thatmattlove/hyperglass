@@ -39,5 +39,54 @@ def test_parse_as_path_mixed():
 def test_parse_as_path_confederation_and_sets():
     assert parse_as_path("(65527) 1299 13335 I") == [1299, 13335]
     assert parse_as_path("(65527 65528) 64500 ?") == [64500]
-    assert parse_as_path("1299 [64500 64501] I") == [1299, 64500, 64501]
+    # FRR and OpenBGPD print a confederation set in square brackets; Junos prints its
+    # own local AS there. Neither is part of the received path.
+    assert parse_as_path("[64500 64501] 1299 I") == [1299]
+    assert parse_as_path("[65000] 1299 13335 I") == [1299, 13335]
+    assert parse_as_path("(65527 [65528 65529]) 1299 I") == [1299]
     assert parse_as_path("1299 {64500,64501}") == [1299, 64500, 64501]
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    (
+        ("", []),
+        ("65000 1.10", [65000, 65546]),
+        ("200,100", [200, 100]),
+        ("(65001 65002) 64500", [64500]),
+        ("(65001 65002)", []),
+        ("64500 {1 2}", [64500, 1, 2]),
+        ("64500 {1,2}", [64500, 1, 2]),
+        ("[65001 65002] 64500", [64500]),
+        ("({65001 65002}) 64500", [64500]),
+        (["65000", 13335], [65000, 13335]),
+    ),
+)
+def test_parse_as_path_strict_accepts_segments(value, expected):
+    assert parse_as_path(value, strict=True) == expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    (
+        "64500 i",
+        "64500 bogus",
+        "(65001 bogus) 64500",
+        "64500 {1 2",
+        "64500 1 2}",
+        "(65001 64500",
+        "65001) 64500",
+        "64500 65536.0",
+        ["64500", "x"],
+    ),
+)
+def test_parse_as_path_strict_rejects_unknown_tokens(value):
+    with pytest.raises(ValueError):
+        parse_as_path(value, strict=True)
+
+
+def test_parse_as_path_list_has_no_segments():
+    """A list is already split into ASNs, so delimiter items are not segments."""
+    assert parse_as_path(["(", 1, ")", 2]) == [1, 2]
+    with pytest.raises(ValueError):
+        parse_as_path(["(", 1, ")", 2], strict=True)
