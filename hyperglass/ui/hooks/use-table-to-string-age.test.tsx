@@ -60,4 +60,14 @@ describe('useTableToString age', () => {
       expect(copy()).toContain('- Age: 2 heures (mar. 24 nov. 2026, 08:00:00 UTC)'),
     );
   });
+
+  it('copies the age and its time in English for a language dayjs lacks (#624)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const copy = copied(makeConfig({ parsedDataFields: fields, web: { locale: 'zu' } }));
+
+    // Once the lookup has fallen back, the time stays English like the age.
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(copy()).toContain('- Age: 2 hours (Tue, Nov 24, 2026, 08:00:00 UTC)');
+    warn.mockRestore();
+  });
 });

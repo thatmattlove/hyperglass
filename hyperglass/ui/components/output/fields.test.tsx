@@ -282,6 +282,29 @@ describe('Age', () => {
     vi.restoreAllMocks();
   });
 
+  it('writes the tooltip in English when the age falls back to it (#624)', async () => {
+    // dayjs has no Zulu locale, but Intl does: the tooltip mustn't be in Zulu.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    renderWithProviders(<Age inSeconds={TWO_HOURS} />, {
+      config: makeConfig({ web: { locale: 'zu' } }),
+    });
+
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    const tooltip = await tooltipOnFocus();
+
+    expect(screen.getByText('2 hours')).toHaveFocus();
+    expect(tooltip).toHaveTextContent(ENGLISH);
+    vi.restoreAllMocks();
+  });
+
+  it('writes zh-Hant in Traditional Chinese (#624)', async () => {
+    renderWithProviders(<Age inSeconds={TWO_HOURS} />, {
+      config: makeConfig({ web: { locale: 'zh-Hant' } }),
+    });
+
+    expect(await screen.findByText('2 小時')).toBeInTheDocument();
+  });
+
   it('opens its tooltip when tapped and keeps it open (#605)', async () => {
     renderWithProviders(<Age inSeconds={TWO_HOURS} />);
     const age = screen.getByText('2 hours');
