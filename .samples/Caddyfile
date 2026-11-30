@@ -9,15 +9,9 @@ lg.example.com:443 {
     #         window 30s
     #     }
     # }
-    file_server {
-            root /etc/hyperglass/static/ui
-            index /etc/hyperglass/static/ui/index.html
-        }
-        file_server /custom {
-            root /etc/hyperglass/static/custom
-        }
-        file_server /images {
-            root /etc/hyperglass/static/images
-        }
+    # Hyperglass serves the UI and images itself. Don't add file_server for
+    # /etc/hyperglass/static: Caddy follows symbolic links and can't refuse
+    # them, and with Docker the container owns that directory. See the Reverse
+    # Proxy docs.
     reverse_proxy localhost:8001
 }

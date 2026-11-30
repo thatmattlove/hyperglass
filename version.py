@@ -2,7 +2,10 @@
 """Manage hyperglass version across multiple files."""
 
 # Standard Library
+import os
 import re
+import sys
+import subprocess
 from typing import Tuple, Union, Pattern
 from pathlib import Path
 
@@ -22,11 +25,16 @@ CONSTANT_PATTERN = re.compile(r"^__version__\s\=\s\"(.+)\"$")
 COMPOSE = Path(__file__).parent / "compose.yaml"
 DOCKER_GUIDE = Path(__file__).parent / "docs/content/installation/docker.mdx"
 UPGRADE_GUIDE = Path(__file__).parent / "docs/content/installation/upgrading.mdx"
+# The version forms here must match the exclude-tags pattern in
+# .github/workflows/image-cleanup.yml, which keeps released images.
 RELEASE_PIN_PATTERN = re.compile(
     r"(?:ghcr\.io/hyperglass-community/hyperglass:|"
     r"githubusercontent\.com/hyperglass-community/hyperglass/v|`v)"
     r"(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)"
 )
+
+# The UI test fixture embeds the version, so a bump must regenerate it.
+UI_FIXTURE_SCRIPT = Path(__file__).parent / ".tests" / "ui-fixture" / "generate.py"
 
 UPGRADES = (
     ("package.json", PACKAGE_JSON, PACKAGE_JSON_PATTERN),
@@ -156,5 +164,34 @@ def update_versions(new_version: str) -> None:
             typer.echo(str(version))
 
 
+def regenerate_ui_fixture() -> None:
+    """Regenerate the UI test fixture, which embeds the version, with this interpreter."""
+    root = Path(__file__).parent
+    script = UI_FIXTURE_SCRIPT.relative_to(root)
+    # Import hyperglass from this checkout, even when the interpreter's environment
+    # has another checkout installed, so the fixture gets this checkout's version.
+    env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(filter(None, (str(root), os.environ.get("PYTHONPATH")))),
+    }
+    # The command is this interpreter and a fixed script in the repository.
+    result = subprocess.run([sys.executable, str(UI_FIXTURE_SCRIPT)], check=False, env=env)  # noqa: S603
+    if result.returncode != 0:
+        # The script imports hyperglass, so it needs the project's environment.
+        typer.echo(
+            f"The versions were updated, but {script} failed, so the UI test fixture "
+            "still has the old version. Install the project's development dependencies "
+            f"with 'uv sync' and run 'uv run python {script}'.",
+            err=True,
+        )
+        raise typer.Exit(result.returncode)
+
+
+def main(new_version: str) -> None:
+    """Update hyperglass version in all package files and regenerate the UI test fixture."""
+    update_versions(new_version)
+    regenerate_ui_fixture()
+
+
 if __name__ == "__main__":
-    typer.run(update_versions)
+    typer.run(main)
