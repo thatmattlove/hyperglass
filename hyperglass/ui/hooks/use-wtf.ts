@@ -1,13 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
-import { useConfig } from '~/context';
-import { fetchWithTimeout } from '~/util';
-
 import type {
   QueryFunction,
   QueryFunctionContext,
   UseQueryOptions,
   UseQueryResult,
 } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useConfig } from '~/context';
+import { fetchWithTimeout } from '~/util';
 
 interface WtfIndividual {
   ip: string;
@@ -91,27 +90,27 @@ const query: QueryFunction<WtfIndividual, string[]> = async (
   return await lookupAddress(url, fallback);
 };
 
-const common: UseQueryOptions<WtfIndividual, unknown, WtfIndividual, string[]> = {
+const common: Omit<UseQueryOptions<WtfIndividual, Error, WtfIndividual, string[]>, 'queryKey'> = {
   queryFn: query,
   enabled: false,
   refetchInterval: false,
   refetchOnMount: false,
   refetchOnReconnect: false,
   refetchOnWindowFocus: false,
-  cacheTime: 120 * 1_000, // 2 minutes
+  gcTime: 120 * 1_000, // 2 minutes
 };
 
 export function useWtf(): Wtf {
   const { web } = useConfig();
   const server = web.myIp === 'server';
   // `external` falls back to the server endpoint when myip.wtf fails.
-  const ipv4 = useQuery<WtfIndividual, unknown, WtfIndividual, string[]>({
+  const ipv4 = useQuery<WtfIndividual, Error, WtfIndividual, string[]>({
+    ...common,
     queryKey: server ? [SERVER_IP4] : [URL_IP4, SERVER_IP4],
-    ...common,
   });
-  const ipv6 = useQuery<WtfIndividual, unknown, WtfIndividual, string[]>({
-    queryKey: server ? [SERVER_IP6] : [URL_IP6, SERVER_IP6],
+  const ipv6 = useQuery<WtfIndividual, Error, WtfIndividual, string[]>({
     ...common,
+    queryKey: server ? [SERVER_IP6] : [URL_IP6, SERVER_IP6],
   });
 
   async function refetch(): Promise<void> {

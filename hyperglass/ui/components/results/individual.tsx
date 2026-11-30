@@ -4,10 +4,10 @@ import {
   AccordionPanel,
   Alert,
   Box,
+  chakra,
   Flex,
   HStack,
   Tooltip,
-  chakra,
   useAccordionContext,
   useToast,
 } from '@chakra-ui/react';
@@ -30,6 +30,7 @@ import {
   useStrf,
   useTableToString,
 } from '~/hooks';
+import type { ErrorLevels } from '~/types';
 import {
   isBGPStructuredOutput,
   isStringOutput,
@@ -43,8 +44,6 @@ import { isFetchError, isLGError, isLGOutputOrError, isQueryError, isStackError 
 import { ResultHeader } from './header';
 import { RequeryButton, RequeryCountdown, useRequeryCooldown } from './requery-button';
 import { ResultShareButton } from './share-button';
-
-import type { ErrorLevels } from '~/types';
 
 interface ResultProps {
   index: number;
@@ -134,31 +133,37 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
     _setErrorLevel(e);
   };
 
-  const query = useLGQuery(
-    {
-      queryLocation,
-      queryTarget: form.queryTarget,
-      queryType: form.queryType,
-      queryVariables: form.queryVariables,
-    },
-    {
-      onSuccess(data) {
-        if (device !== null) {
-          addResponse(device.id, data);
-        }
-        if (isLGOutputOrError(data)) {
-          console.error(data);
-          setErrorLevel(data.level);
-        }
-      },
-      onError(error) {
-        console.error({ error });
-        if (isLGOutputOrError(error)) {
-          setErrorLevel(error.level);
-        }
-      },
-    },
-  );
+  const query = useLGQuery({
+    queryLocation,
+    queryTarget: form.queryTarget,
+    queryType: form.queryType,
+    queryVariables: form.queryVariables,
+  });
+  // TanStack Query 5 dropped the query callbacks. Record the response and the error level
+  // when the result changes.
+  useEffect(() => {
+    const data = query.data;
+    if (data === undefined) {
+      return;
+    }
+    if (device !== null) {
+      addResponse(device.id, data);
+    }
+    if (isLGOutputOrError(data)) {
+      console.error(data);
+      setErrorLevel(data.level);
+    }
+  }, [query.data, device, addResponse]);
+  useEffect(() => {
+    const error = query.error;
+    if (error == null) {
+      return;
+    }
+    console.error({ error });
+    if (isLGOutputOrError(error)) {
+      setErrorLevel(error.level);
+    }
+  }, [query.error]);
 
   const isError = isQueryError(query.data, query.error);
   // Save a successful response to the query history.

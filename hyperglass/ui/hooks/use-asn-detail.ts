@@ -1,10 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-
 import type {
   QueryFunction,
   QueryFunctionContext,
   QueryObserverResult,
 } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 interface ASNQuery {
   data: {
@@ -34,7 +33,7 @@ interface ASNQuery {
  * @deprecated Use as_path_data from traceroute response instead of external CAIDA calls
  */
 export function useASNDetail(asn: string): QueryObserverResult<ASNQuery> {
-  return useQuery<ASNQuery, unknown, ASNQuery, string[]>({
+  return useQuery<ASNQuery, Error, ASNQuery, string[]>({
     queryKey: [asn],
     queryFn: async () => ({
       data: {
@@ -46,7 +45,7 @@ export function useASNDetail(asn: string): QueryObserverResult<ASNQuery> {
     refetchOnWindowFocus: false,
     refetchInterval: false,
     refetchOnMount: false,
-    cacheTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
     enabled: false, // Disable the query entirely
   });
 }
