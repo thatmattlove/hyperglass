@@ -67,7 +67,7 @@
     "@types/react": "^18.2.60",
     "@types/react-table": "^7.7.1",
     "@types/string-format": "^2.0.0",
-    "@vitejs/plugin-react": "^5.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
     "@vitest/coverage-v8": "5.1.0",
     "@vitest/ui": "^5.1.0",
     "identity-obj-proxy": "^3.0.0",
