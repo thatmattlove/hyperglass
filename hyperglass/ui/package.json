@@ -55,7 +55,7 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.13",
+    "@babel/core": "^8.0.0",
     "@biomejs/biome": "1.9.4",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^14.2.1",
