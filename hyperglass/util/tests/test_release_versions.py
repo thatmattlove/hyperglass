@@ -1,6 +1,7 @@
 """Release updates keep deployable image pins and package versions aligned."""
 
 # Standard Library
+import os
 import sys
 import subprocess
 import importlib.util
@@ -79,14 +80,18 @@ def test_version_bump_regenerates_the_ui_fixture_after_the_versions(monkeypatch)
 def test_ui_fixture_runs_the_generator_with_this_interpreter(monkeypatch):
     version = version_module()
     commands = []
+    paths = []
 
     def run(command, **kwargs):
         commands.append(command)
+        paths.append(kwargs["env"]["PYTHONPATH"].split(os.pathsep)[0])
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(version.subprocess, "run", run)
     version.regenerate_ui_fixture()
     assert commands == [[sys.executable, str(ROOT / ".tests/ui-fixture/generate.py")]]
+    # The generator imports hyperglass from this checkout first.
+    assert paths == [str(ROOT)]
     assert version.UI_FIXTURE_SCRIPT.is_file()
 
 

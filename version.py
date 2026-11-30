@@ -2,6 +2,7 @@
 """Manage hyperglass version across multiple files."""
 
 # Standard Library
+import os
 import re
 import sys
 import subprocess
@@ -165,9 +166,16 @@ def update_versions(new_version: str) -> None:
 
 def regenerate_ui_fixture() -> None:
     """Regenerate the UI test fixture, which embeds the version, with this interpreter."""
-    script = UI_FIXTURE_SCRIPT.relative_to(Path(__file__).parent)
+    root = Path(__file__).parent
+    script = UI_FIXTURE_SCRIPT.relative_to(root)
+    # Import hyperglass from this checkout, even when the interpreter's environment
+    # has another checkout installed, so the fixture gets this checkout's version.
+    env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(filter(None, (str(root), os.environ.get("PYTHONPATH")))),
+    }
     # The command is this interpreter and a fixed script in the repository.
-    result = subprocess.run([sys.executable, str(UI_FIXTURE_SCRIPT)], check=False)  # noqa: S603
+    result = subprocess.run([sys.executable, str(UI_FIXTURE_SCRIPT)], check=False, env=env)  # noqa: S603
     if result.returncode != 0:
         # The script imports hyperglass, so it needs the project's environment.
         typer.echo(
