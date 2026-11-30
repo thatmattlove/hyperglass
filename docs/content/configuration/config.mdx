@@ -5,6 +5,15 @@ description: Hyperglass config.yaml file reference
 
 The `config.yaml` file is broken into multiple sections. For one file that sets every option, with a comment that explains each feature, see the [complete example configuration](/configuration/config/complete-config.mdx#complete-example-configuration). It also ships as `.samples/sample_config.yaml`.
 
+## Defaults
+
+Every feature and API endpoint follows two rules for its default:
+
+- **On by default:** a feature that works without additional configuration and exposes nothing more.
+- **Off by default:** a feature that needs additional configuration, such as credentials, API keys, external services or extra infrastructure, or that exposes more, such as more information, more attack surface, debug output, API documentation or wider target classes.
+
+An API endpoint of a feature that is off is not registered, and returns 404. New options follow the same rules.
+
 ## Top Level Parameters
 
 | Parameter          | Type            | Default Value                     | Description |
