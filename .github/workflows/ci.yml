@@ -803,6 +803,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -813,10 +814,24 @@ jobs:
           name: python-distributions
           path: dist
 
-      - name: Build release notes from CHANGELOG
+      # The same pull request and contributor list as the draft release, but for
+      # the tagged commit instead of the head of main, so pull requests merged
+      # after the tagged commit are left out. A dry run writes nothing. If it
+      # fails, the release still goes out with the CHANGELOG notes only.
+      - name: List pull requests since the previous release
+        id: drafter
+        continue-on-error: true
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          dry-run: true
+
+      - name: Build release notes
         id: notes
         env:
           VERSION: ${{ github.ref_name }}
+          PULL_REQUESTS: ${{ steps.drafter.outputs.body }}
+          # GitHub refuses a release body over 125,000 characters.
+          MAX_NOTES_BYTES: "120000"
         run: |
           version="${VERSION#v}"
           notes_file="$RUNNER_TEMP/release-notes.md"
@@ -828,13 +843,26 @@ jobs:
           if [ ! -s "$notes_file" ]; then
             printf 'hyperglass %s.\n' "$version" > "$notes_file"
           fi
+          if [ -z "$PULL_REQUESTS" ]; then
+            echo "::warning::No pull request list from Release Drafter; the release notes have the CHANGELOG section only."
+          elif [ $(( $(wc -c < "$notes_file") + ${#PULL_REQUESTS} + 2 )) -gt "$MAX_NOTES_BYTES" ]; then
+            echo "::warning::The CHANGELOG section and the pull request list together are too long for a release; the release notes have the CHANGELOG section only."
+          else
+            printf '\n%s\n' "$PULL_REQUESTS" >> "$notes_file"
+          fi
           echo "file=$notes_file" >> "$GITHUB_OUTPUT"
 
-      - name: Create GitHub release
+      # Creates the release, then deletes the "Unreleased" draft that
+      # .github/workflows/release-drafter.yml keeps, so only the release is left.
+      # The draft isn't published in place: a Release Drafter run that read it
+      # before the publish could turn the published release back into a draft.
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ github.ref_name }}
           NOTES_FILE: ${{ steps.notes.outputs.file }}
+          # The draft's placeholder tag: `tag-template` in .github/release-drafter.yml.
+          DRAFT_TAG: unreleased
         run: |
           case "$VERSION" in
             *-*) release_type=--prerelease ;;
@@ -847,3 +875,14 @@ jobs:
             "$release_type" \
             --verify-tag \
             dist/*
+
+          # The next merge into main drafts the next release. A failure here
+          # leaves a stale draft, which that run updates; it doesn't fail the
+          # release.
+          drafts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.draft and (.prerelease | not) and .tag_name == \"$DRAFT_TAG\") | .id") \
+            || { echo "::warning::Could not list releases to delete the $DRAFT_TAG draft."; exit 0; }
+          for id in $drafts; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$id" --silent \
+              || echo "::warning::Could not delete draft release $id."
+          done
