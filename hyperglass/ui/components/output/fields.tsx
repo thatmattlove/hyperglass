@@ -330,8 +330,9 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
             fontWeight="normal"
             whiteSpace="pre-wrap"
           >
-            {communities.map(community => (
-              <Text key={community} as="div">
+            {communities.map((community, i) => (
+              // The index keeps keys unique if a route repeats a community (#654).
+              <Text key={`${i}-${community}`} as="div">
                 {formatCommunity(community)}
               </Text>
             ))}
