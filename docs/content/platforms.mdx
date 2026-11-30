@@ -84,7 +84,7 @@ Classic IOS releases before IOS XE 16, such as IOSv 15.9, accept no options afte
 
 RouterOS 6 has no `routing route` menu. Its BGP routes are in `ip route` and `ipv6 route`. Set `os_version` on RouterOS 6 devices, for example `os_version: "6.49.19"`. Hyperglass then sends the RouterOS 6 commands directly. Without `os_version`, Hyperglass sends the RouterOS 7 command first, runs the RouterOS 6 command when the router rejects it, and logs a warning that names the device.
 
-- BGP route, AS path, community, ping and traceroute queries work on RouterOS 6, as text or with `structured_output: true`.
+- BGP route, AS path, community, ping and traceroute queries work on RouterOS 6, with structured output (the default) or as text with `structured_output: false`.
 - AS path and community queries read IPv4 and IPv6 routes in one command.
 - VRF queries use RouterOS 7 commands only.
 

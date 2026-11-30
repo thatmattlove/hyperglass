@@ -15,6 +15,12 @@ import type { FormQuery } from '~/types';
 
 type LGQueryKey = [string, FormQuery];
 
+/**
+ * Most enrichment polls for one result, one a second. Enrichment ends within its WHOIS and
+ * PTR timeouts, well inside this, so a result still `pending` after it is stuck.
+ */
+const MAX_ENRICHMENT_POLLS = 120;
+
 type LGQueryOptions = Omit<
   UseQueryOptions<QueryResponse, Response | QueryResponse | Error, QueryResponse, LGQueryKey>,
   | 'queryKey'
@@ -134,16 +140,26 @@ export function useLGQuery(
 
     const controller = new AbortController();
     let polling = false;
+    let polls = 0;
     const poll = async (): Promise<void> => {
       if (polling) {
         return;
       }
       polling = true;
+      polls += 1;
+      if (polls >= MAX_ENRICHMENT_POLLS) {
+        window.clearInterval(interval);
+      }
       try {
         const response = await fetch(`/api/query/${encodeURIComponent(enrichmentId)}/enrichment`, {
           signal: controller.signal,
           cache: 'no-store',
         });
+        // The server does not register the endpoint, so no poll can succeed.
+        if (response.status === 404) {
+          window.clearInterval(interval);
+          return;
+        }
         if (!response.ok) {
           return;
         }
