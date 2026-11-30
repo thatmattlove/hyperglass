@@ -23,7 +23,7 @@ WORKDIR /opt/hyperglass/hyperglass/ui
 ENV PNPM_CONFIG_STORE_DIR=/opt/hyperglass/.pnpm-store
 COPY hyperglass/ui/package.json hyperglass/ui/pnpm-lock.yaml hyperglass/ui/pnpm-workspace.yaml hyperglass/ui/.npmrc ./
 RUN apk add --no-cache nodejs npm \
-  && npm install -g pnpm@11.28.11 \
+  && npm install -g pnpm@11.29.0 \
   && pnpm install --frozen-lockfile
 
 # Build stage: install the pinned Python dependency set from uv.lock (the single
