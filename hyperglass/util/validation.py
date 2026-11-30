@@ -264,6 +264,10 @@ def parse_communities(
     device already separated, so each element is kept whole. Junos' `large:`
     prefix is removed, FRR's JSON names get FRR's CLI spelling, and `none`,
     `(null)` and `...` placeholders are dropped.
+
+    The communities attribute is a set (RFC 1997, RFC 4360, RFC 8092), so a
+    community repeated after this normalisation is dropped, keeping the
+    first-seen order.
     """
     if value is None:
         return []
@@ -273,7 +277,8 @@ def parse_communities(
         tokens = re.split(r"[\s,]+", text)
     else:
         tokens = [str(item) for item in value]
-    return [c for c in (_normalise_community(token) for token in tokens) if c]
+    communities = (_normalise_community(token) for token in tokens)
+    return list(dict.fromkeys(c for c in communities if c))
 
 
 def parse_as_path(
