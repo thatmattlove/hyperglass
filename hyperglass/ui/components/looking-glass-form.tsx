@@ -53,6 +53,17 @@ type AfterReuse = { submit: true } | { validate: ('queryType' | 'queryTarget')[]
 const SUBMIT_FIELD = 'submit';
 
 /**
+ * Resolvers 7 runs `schema.run`. Vest 3 returns a function, so give that function the
+ * method and keep the vest 3 result (`hasErrors`, `getErrors`).
+ */
+function runnableSuite(callback: (data: FormData) => void) {
+  const suite = vest.create(callback);
+  return Object.assign(suite, {
+    run: (data: FormData) => suite(data),
+  });
+}
+
+/**
  * Focus the control of the first of `names` that has one: its input, else its first
  * location card, else its first button. A name is a form row's `data-query-field`:
  * `queryLocation`, `queryType`, `queryTarget`, `var.<variable ID>` or `submit`.
@@ -103,7 +114,7 @@ export const LookingGlassForm = (): JSX.Element => {
 
   const queryTypes = useMemo(() => filtered.types.map(t => t.id), [filtered.types]);
 
-  const formSchema = vest.create((data: FormData = {} as FormData) => {
+  const formSchema = runnableSuite((data: FormData) => {
     test('queryLocation', noQueryLoc, () => {
       enforce(data.queryLocation).isArrayOf(enforce.isString()).isNotEmpty();
     });
