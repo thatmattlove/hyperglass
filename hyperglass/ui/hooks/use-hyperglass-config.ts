@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { getHyperglassConfig } from '~/util';
 
 import type { UseQueryResult } from '@tanstack/react-query';
-import type { ConfigLoadError } from '~/util';
 import type { Config } from '~/types';
+import type { ConfigLoadError } from '~/util';
 
 type UseHyperglassConfig = UseQueryResult<Config, ConfigLoadError> & {
   /**
@@ -42,7 +42,7 @@ export function useHyperglassConfig(): UseHyperglassConfig {
     queryFn: getHyperglassConfig,
     refetchOnWindowFocus: false,
     refetchInterval: 10000,
-    cacheTime: Infinity,
+    cacheTime: Number.POSITIVE_INFINITY,
     onError: () => {
       if (!initFailed) {
         setInitFailed(true);

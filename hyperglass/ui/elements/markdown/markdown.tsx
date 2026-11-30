@@ -2,19 +2,19 @@ import ReactMarkdown from 'react-markdown';
 import gfm from 'remark-gfm';
 import {
   Br,
-  List,
-  Link,
-  Table,
-  Heading,
-  Divider,
-  ListItem,
-  TableRow,
   CodeBlock,
-  TableCell,
-  Paragraph,
-  TableBody,
-  TableHead,
+  Divider,
+  Heading,
   InlineCode,
+  Link,
+  List,
+  ListItem,
+  Paragraph,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
 } from './elements';
 
 import type { ReactMarkdownProps } from 'react-markdown';

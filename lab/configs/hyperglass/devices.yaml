@@ -172,6 +172,21 @@ devices:
       source4: 10.251.8.1
       source6: fd00:251:8::1
 
+  # EXOS appliance. It offers only an `ssh-rsa` host key, which paramiko 5 refuses
+  # unless `ssh_legacy_algorithms` is set (#418).
+  - name: lab-exos
+    address: 192.168.250.22
+    group: Extreme
+    credential:
+      username: admin
+      password: admin
+    platform: extreme_exos
+    ssh_legacy_algorithms: true
+    structured_output: true
+    attrs:
+      source4: 10.251.2.1
+      source6: fd00:251:2::1
+
   # VRF locations (#50, #130). Arista and FRR hold VRF LAB from their startup configs,
   # Huawei from scripts/configure-huawei.py (vpn-instance LAB), each with
   # 198.51.100.0/24 and 2001:db8:100::/48 originated into BGP. FRR in a VRF offers BGP

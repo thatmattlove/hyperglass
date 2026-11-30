@@ -16,7 +16,7 @@ import startCase from 'lodash/startCase';
 import { forwardRef, memo, useEffect, useMemo, useState } from 'react';
 import isEqual from 'react-fast-compare';
 import { Else, If, Then } from 'react-if';
-import { BGPTable, TracerouteTable, Path, TextOutput } from '~/components';
+import { BGPTable, Path, TextOutput, TracerouteTable } from '~/components';
 import { useConfig } from '~/context';
 import { Countdown, DynamicIcon } from '~/elements';
 import {
@@ -31,9 +31,9 @@ import {
   useTableToString,
 } from '~/hooks';
 import {
+  isBGPStructuredOutput,
   isStringOutput,
   isStructuredOutput,
-  isBGPStructuredOutput,
   isTracerouteStructuredOutput,
 } from '~/types';
 import { formatTimestamp } from '~/util';

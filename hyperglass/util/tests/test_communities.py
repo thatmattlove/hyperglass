@@ -108,6 +108,24 @@ def test_list_elements_are_not_split():
 
 
 @pytest.mark.parametrize(
+    "value,expected",
+    (
+        ("65000:2 65000:1 65000:2", ["65000:2", "65000:1"]),
+        (["65000:1", "65000:1"], ["65000:1"]),
+        ("target:2001:db8::1:100 target:2001:db8::1:100", ["target:2001:db8::1:100"]),
+        # Duplicates that only appear once the spelling is normalised.
+        (["large:65000:1:2", "65000:1:2"], ["65000:1:2"]),
+        (["noExport", "no-export"], ["no-export"]),
+        ("<65000:1>, 65000:1", ["65000:1"]),
+        ("RT <64501 : 1> RT:64501:1", ["RT:64501:1"]),
+    ),
+)
+def test_duplicates_are_dropped_in_first_seen_order(value, expected):
+    """Communities are a set (RFC 1997, RFC 4360, RFC 8092): a repeat adds nothing (#654)."""
+    assert parse_communities(value) == expected
+
+
+@pytest.mark.parametrize(
     "value",
     (
         "65000:1",

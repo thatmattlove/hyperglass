@@ -1,4 +1,4 @@
-import { Center, Flex, ChakraProvider, extendTheme } from '@chakra-ui/react';
+import { Center, ChakraProvider, Flex, extendTheme } from '@chakra-ui/react';
 import { mode } from '@chakra-ui/theme-tools';
 
 import type { CenterProps } from '@chakra-ui/react';

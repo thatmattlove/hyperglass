@@ -1,5 +1,5 @@
+import type { Directive, DirectiveSelect, Link, Menu } from './config';
 import type { FormData, StringQueryResponse } from './data';
-import type { DirectiveSelect, Directive, Link, Menu } from './config';
 
 export function isString(a: unknown): a is string {
   return typeof a === 'string';

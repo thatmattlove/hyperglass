@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
 import type {
+  QueryFunction,
   QueryFunctionContext,
   QueryObserverResult,
-  QueryFunction,
 } from '@tanstack/react-query';
 
 interface ASNQuery {
@@ -46,7 +46,7 @@ export function useASNDetail(asn: string): QueryObserverResult<ASNQuery> {
     refetchOnWindowFocus: false,
     refetchInterval: false,
     refetchOnMount: false,
-    cacheTime: Infinity,
+    cacheTime: Number.POSITIVE_INFINITY,
     enabled: false, // Disable the query entirely
   });
 }
