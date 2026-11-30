@@ -1,13 +1,13 @@
 import {
-  MonoField,
+  ASPath,
   Active,
-  Weight,
   Age,
   Communities,
-  RPKIState,
-  ASPath,
   HideableField,
+  MonoField,
   NextHop,
+  RPKIState,
+  Weight,
 } from './fields';
 
 import type { CellRenderProps } from '~/types';

@@ -9,18 +9,19 @@ from pydantic import ConfigDict
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.settings import Settings
+from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
 
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "unknown": 2,
-    "unverified": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "unknown": RPKIState.UNKNOWN,
+    "unverified": RPKIState.UNVERIFIED,
 }
 
 
@@ -75,7 +76,7 @@ class MikrotikRouteEntry(MikrotikBase):
     belongs_to: str = ""  # BGP session identifier
     is_active: bool = False
     is_filtered: bool = False
-    rpki_state: int = RPKI_STATE_MAP.get("unknown", 2)
+    rpki_state: int = RPKIState.UNVERIFIED
 
     @property
     def next_hop(self) -> str:
@@ -174,9 +175,7 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
     # v7 keys (with dot)
     elif key in (".as-path", "as-path", "bgp-as-path"):
         if val and val.lower() != "none":
-            # Find all asplain or asdot ASNs in the as-path string
-            nums = re.findall(r"\b\d{1,10}(?:\.\d{1,5})?\b", val)
-            route["as_path"] = [n for n in parse_as_path(nums) if n >= 1]
+            route["as_path"] = [n for n in parse_as_path(val) if n >= 1]
     elif key in (".origin", "origin", "bgp-origin"):
         route["origin"] = val
     elif key in (".med", "med", "bgp-med"):
@@ -185,16 +184,16 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
         route["local_preference"] = int(val) if val.isdigit() else 100
     elif key in (".communities", "communities", "bgp-communities"):
         if val and val.lower() != "none":
-            route["communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["communities"] = parse_communities(val)
     elif key in (".large-communities", "large-communities", "bgp-large-communities"):
         if val and val.lower() != "none":
-            route["large_communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["large_communities"] = parse_communities(val)
     elif key in (".ext-communities", "ext-communities", "bgp-ext-communities"):
         if val and val.lower() != "none":
-            route["ext_communities"] = [c.strip() for c in val.split(",") if c.strip()]
+            route["ext_communities"] = parse_communities(val)
     elif key == "rpki":
         clean_val = val.strip().strip('"').lower()
-        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, 2)
+        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, RPKIState.UNVERIFIED)
     elif key == "belongs-to":
         route["belongs_to"] = val
     elif key == "contribution":
@@ -270,7 +269,7 @@ def _parse_route_block(block: t.List[str]) -> t.Optional[MikrotikRouteEntry]:
         "belongs_to": "",
         "is_active": False,
         "is_filtered": False,
-        "rpki_state": RPKI_STATE_MAP.get("unknown", 2),
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
     # Find all key=value tokens in the entire block

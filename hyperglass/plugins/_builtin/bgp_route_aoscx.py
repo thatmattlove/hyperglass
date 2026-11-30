@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -45,13 +45,8 @@ def _path(block: str) -> dict:
     }
     if not required.issubset(fields) or fields["Best"] not in ("Yes", "No"):
         raise ValueError("Incomplete AOS-CX path")
-    path = fields["AS-Path"]
-    if path and not re.fullmatch(r"\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*", path):
-        raise ValueError("Unsupported AS set or confederation")
-    as_path = [parse_asn(asn) for asn in path.split()]
-    if None in as_path:
-        raise ValueError("Invalid ASN")
-    communities = [item for item in re.split(r"[,\s]+", fields["Communities"]) if item]
+    as_path = parse_as_path(fields["AS-Path"], strict=True)
+    communities = parse_communities(fields["Communities"])
     return {
         "prefix": str(ip_network(fields["Network"])),
         "next_hop": str(ip_address(fields["Nexthop"])),

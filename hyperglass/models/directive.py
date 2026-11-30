@@ -735,16 +735,24 @@ DirectiveT = t.Union[BuiltinDirective, Directive]
 class Directives(MultiModel[Directive], model=Directive, unique_by="id"):
     """Collection of directives."""
 
-    def device_builtins(self, *, platform: str, table_output: bool, vrf: bool = False):
+    def device_builtins(
+        self,
+        *,
+        platform: str,
+        table_output: t.Union[bool, t.Callable[[str], bool]],
+        vrf: bool = False,
+    ):
         """Get builtin directives for a device.
 
         A device with a VRF only gets the built-ins that have a VRF form for every rule.
-        Table-output variants are never offered on their own: a structured device gets
-        each one in place of its plain directive, a text device gets none of them.
+        Table-output variants are never offered on their own: a directive whose query kind
+        is structured gets its table variant in place of the plain one, otherwise the plain
+        one. `table_output` is that decision, for every kind or per query kind.
         """
+        wants_table = table_output if callable(table_output) else lambda _kind: table_output
         table_ids = {directive.table_output for directive in self if directive.table_output}
         selected = (
-            self.table_if_available(directive) if table_output else directive  # noqa: IF100 GFY
+            self.table_if_available(directive) if wants_table(directive.query_kind) else directive
             for directive in self
             if directive._hyperglass_builtin is True
             and platform in getattr(directive, "platforms", ())

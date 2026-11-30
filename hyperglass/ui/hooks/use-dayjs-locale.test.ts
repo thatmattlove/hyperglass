@@ -11,7 +11,17 @@ describe('dayjsLocaleCandidates', () => {
     ['en', ['en']],
     ['pt-BR', ['pt-br', 'pt']],
     ['zh-Hant-TW', ['zh-hant-tw', 'zh-hant', 'zh-tw', 'zh']],
+    ['zh-Hant', ['zh-hant', 'zh-tw', 'zh']],
+    ['zh-Hans', ['zh-hans', 'zh-cn', 'zh']],
+    ['zh-Hant-HK', ['zh-hant-hk', 'zh-hant', 'zh-hk', 'zh-tw', 'zh']],
+    // dayjs's zh-hk and zh-tw are Traditional, so Simplified skips them.
+    ['zh-Hans-HK', ['zh-hans-hk', 'zh-hans', 'zh-cn', 'zh']],
+    ['zh-Hant-MO', ['zh-hant-mo', 'zh-hant', 'zh-tw', 'zh']],
+    ['zh-MO', ['zh-mo', 'zh-hk', 'zh']],
+    ['zh-SG', ['zh-sg', 'zh']],
     ['sr-Cyrl', ['sr-cyrl', 'sr']],
+    ['sr-Latn-RS', ['sr-latn-rs', 'sr-latn', 'sr-rs', 'sr']],
+    ['uz-Latn', ['uz-latn', 'uz']],
     ['fr_CA', ['fr-ca', 'fr']],
   ])('maps %s to dayjs names, most specific first', (locale, names) => {
     expect(dayjsLocaleCandidates(locale)).toEqual(names);
@@ -30,6 +40,29 @@ describe('loadDayjsLocale', () => {
     const now = dayjs();
     // Traditional Chinese, from zh-tw; zh-cn and zh write 小时.
     expect(now.locale('zh-tw').to(now.subtract(2, 'hour'), true)).toBe('2 小時');
+  });
+
+  it.each([
+    ['zh-Hant', 'zh-tw', '2 小時'],
+    ['zh-Hans', 'zh-cn', '2 小时'],
+    ['zh-Hant-TW', 'zh-tw', '2 小時'],
+    ['zh-Hant-HK', 'zh-hk', '2 小時'],
+    ['zh-Hans-HK', 'zh-cn', '2 小时'],
+    ['zh-MO', 'zh-hk', '2 小時'],
+    ['zh-SG', 'zh', '2 小时'],
+  ])('loads the Chinese script %s is written in (#624)', async (locale, name, age) => {
+    expect(await loadDayjsLocale(locale)).toBe(name);
+    const now = dayjs();
+    expect(now.locale(name).to(now.subtract(2, 'hour'), true)).toBe(age);
+  });
+
+  it.each([
+    ['de-LU', 'de'],
+    ['fr', 'fr'],
+    ['sr-Cyrl', 'sr-cyrl'],
+    ['uz-Latn', 'uz-latn'],
+  ])('loads %s as %s (#624)', async (locale, name) => {
+    expect(await loadDayjsLocale(locale)).toBe(name);
   });
 
   it('uses English for a language dayjs has no locale for, and warns once (#605)', async () => {

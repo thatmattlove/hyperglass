@@ -8,7 +8,8 @@ from ipaddress import ip_network
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path
+from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 ENTRY = re.compile(r"^BGP routing table entry for (?P<prefix>[^\s,]+)")
@@ -17,7 +18,15 @@ UPDATED = re.compile(r"Updated on (?P<time>\w{3} +\d+ \d{4} \d\d:\d\d:\d\d) (?P<
 RPKI_DETAIL = re.compile(
     r"(?:RPKI State|Origin-AS validity:) (?P<state>valid|invalid|not found|not-found)"
 )
-RPKI_STATES = {"valid": 1, "invalid": 0, "not found": 2, "not-found": 2, "V": 1, "I": 0, "N": 2}
+RPKI_STATES = {
+    "valid": RPKIState.VALID,
+    "invalid": RPKIState.INVALID,
+    "not found": RPKIState.UNKNOWN,
+    "not-found": RPKIState.UNKNOWN,
+    "V": RPKIState.VALID,
+    "I": RPKIState.INVALID,
+    "N": RPKIState.UNKNOWN,
+}
 # NX-OS starts each path of a detail entry with its type and prints the AS path below it.
 NXOS_PATH = re.compile(r"^ {2}Path type: ")
 NXOS_AS_PATH = re.compile(r"^ {2}AS-Path: (?P<path>[^,]*)")
@@ -52,7 +61,7 @@ def _new_route(prefix: str) -> t.Dict[str, t.Any]:
         "source_rid": "",
         "peer_rid": "",
         # IOS prints a validation state only when the router validates origins.
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 
@@ -98,9 +107,9 @@ def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> None:
     elif stripped.startswith("Origin "):
         _apply_attributes(route, stripped)
     elif stripped.startswith("Community: "):
-        route["communities"].extend(stripped.removeprefix("Community: ").split())
+        route["communities"].extend(parse_communities(stripped.removeprefix("Community: ")))
     elif stripped.startswith("Large Community: "):
-        route["communities"].extend(stripped.removeprefix("Large Community: ").split())
+        route["communities"].extend(parse_communities(stripped.removeprefix("Large Community: ")))
     if match := UPDATED.search(stripped):
         route["age"] = _age(match)
     if match := RPKI_DETAIL.search(stripped):
@@ -178,7 +187,9 @@ def _start_path(
     route = _new_route(prefix)
     route["active"] = ">" in status
     if layout["rpki"]:
-        route["rpki_state"] = next((RPKI_STATES[c] for c in status if c in "VIN"), 3)
+        route["rpki_state"] = next(
+            (RPKI_STATES[c] for c in status if c in "VIN"), RPKIState.UNVERIFIED
+        )
     end = col["network"] + len(network[0]) if has_network else 0
     if end < col["next_hop"]:
         return route, prefix, col

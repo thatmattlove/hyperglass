@@ -1,5 +1,7 @@
-import { MonoField, ASNField, LatencyField, LossField, HostnameField } from './traceroute-fields';
+import { MonoField } from './fields';
+import { ASNField, HostnameField, LatencyField, LossField } from './traceroute-fields';
 
+import { useConfig } from '~/context';
 import { formatHopIP } from '~/util';
 
 import type { TracerouteCellRenderProps } from '~/types';
@@ -11,6 +13,7 @@ interface TracerouteCellProps {
 
 export const TracerouteCell = (props: TracerouteCellProps): JSX.Element => {
   const { data, rawData } = props;
+  const { web } = useConfig();
   const cellId = data.column.id as keyof TracerouteHop;
 
   // For IP address field, prefer display_ip if available (for truncated IPv6). Shared with the
@@ -23,27 +26,32 @@ export const TracerouteCell = (props: TracerouteCellProps): JSX.Element => {
     return data.value;
   };
 
+  // A plain value, with the traceroute blank in place of a missing one.
+  const mono = (v: React.ReactNode): JSX.Element => (
+    <MonoField v={v} blank={web.text.tracerouteNoValue} />
+  );
+
   const component = {
-    hop_number: <MonoField v={data.value} />,
-    ip_address: <MonoField v={getIPValue()} />,
-    display_ip: <MonoField v={data.value} />, // For truncated IPv6 display
+    hop_number: mono(data.value),
+    ip_address: mono(getIPValue()),
+    display_ip: mono(data.value), // For truncated IPv6 display
     hostname: <HostnameField hostname={data.value} />,
     loss_pct: <LossField loss={data.value} />,
-    sent_count: <MonoField v={data.value} />,
+    sent_count: mono(data.value),
     last_rtt: <LatencyField rtt={data.value} />,
     avg_rtt: <LatencyField rtt={data.value} />,
     best_rtt: <LatencyField rtt={data.value} />,
     worst_rtt: <LatencyField rtt={data.value} />,
     asn: <ASNField asn={data.value} org={data.row?.original?.org || data.row?.values?.org} />,
     org: null, // Hidden, displayed as part of ASN
-    prefix: <MonoField v={data.value} />,
-    country: <MonoField v={data.value} />,
-    rir: <MonoField v={data.value} />,
-    allocated: <MonoField v={data.value} />,
+    prefix: mono(data.value),
+    country: mono(data.value),
+    rir: mono(data.value),
+    allocated: mono(data.value),
     rtt1: null, // Not displayed directly in table
     rtt2: null, // Not displayed directly in table
     rtt3: null, // Not displayed directly in table
   };
 
-  return component[cellId] ?? <MonoField v={data.value} />;
+  return component[cellId] ?? mono(data.value);
 };

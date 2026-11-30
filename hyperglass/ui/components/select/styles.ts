@@ -9,7 +9,7 @@ import {
   useOpposingColorCallback,
 } from '~/hooks';
 
-import * as ReactSelect from 'react-select';
+import type * as ReactSelect from 'react-select';
 import type { SingleOption } from '~/types';
 import type { RSStyleCallbackProps, RSStyleFunction, RSThemeFunction } from './types';
 

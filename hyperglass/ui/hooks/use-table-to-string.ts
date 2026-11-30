@@ -1,16 +1,21 @@
 import { useCallback } from 'react';
 import { useConfig } from '~/context';
-import { useDayjsLocale } from './use-dayjs-locale';
-import { isStructuredOutput, isBGPStructuredOutput, isTracerouteStructuredOutput } from '~/types';
+import { isBGPStructuredOutput, isStructuredOutput, isTracerouteStructuredOutput } from '~/types';
 import {
-  TRACEROUTE_BLANK,
-  TRACEROUTE_NO_RTT,
   formatAge,
+  formatAsnOrg,
+  formatCommunity,
   formatHopASN,
   formatHopHostname,
   formatHopIP,
+  formatHopLoss,
   formatHopRTT,
+  formatRPKIState,
+  formatText,
+  isBlankValue,
+  tracerouteColumns,
 } from '~/util';
+import { useDayjsLocale } from './use-dayjs-locale';
 
 type TableToStringFormatter =
   | ((v: string) => string)
@@ -24,27 +29,11 @@ interface TableToStringFormatted {
   active: (v: boolean) => string;
   as_path: (v: number[]) => string;
   communities: (v: string[]) => string;
-  rpki_state: (v: number, n: RPKIState) => string;
+  rpki_state: (v: number) => string;
 }
 
-function formatAsPath(
-  path: number[],
-  enrichments?: Record<string, { name?: string; country?: string }>,
-): string {
-  return path
-    .map(asn => {
-      const asnStr = String(asn);
-      const org = enrichments?.[asnStr]?.name;
-      return org ? `${asn} (${org})` : String(asn);
-    })
-    .join(' → ');
-}
-
-function formatCommunities(comms: string[]): string {
-  const commsStr = comms.map(c => `      - ${c}`);
-  return `\n${commsStr.join('\n')}`;
-}
-
+// Only formats the `active` field, which the backend always hides (`parsed_data_fields`), and
+// the copied text leaves hidden fields out, so this text is never shown and isn't configurable.
 function formatBool(val: boolean): string {
   let fmt = '';
   if (val === true) {
@@ -72,14 +61,39 @@ export function useTableToString(
     return `${relative} (${absolute})`;
   }
 
+  /** The RPKI label the route table's tooltip shows. */
   function formatRpkiState(val: number): string {
-    const rpkiStates = [
-      web.text.rpkiInvalid,
-      web.text.rpkiValid,
-      web.text.rpkiUnknown,
-      web.text.rpkiUnverified,
-    ];
-    return rpkiStates[val];
+    return formatRPKIState(val, web.text);
+  }
+
+  /**
+   * The AS path as the route table shows it: each ASN, named as its tooltip names it when the
+   * organisation is known. A locally originated route gets the table's marker label.
+   */
+  function formatAsPath(
+    path: number[],
+    enrichments?: Record<string, { name?: string; country?: string }>,
+  ): string {
+    if (path.length === 0) {
+      return web.text.asPathInternal;
+    }
+    return path
+      .map(asn => formatAsnOrg(asn, enrichments?.[String(asn)]?.name) ?? String(asn))
+      .join(' → ');
+  }
+
+  /** The communities as the route table lists them, or its no-communities label. */
+  function formatCommunities(comms: string[]): string {
+    if (comms.length === 0) {
+      return web.text.noCommunities;
+    }
+    const commsStr = comms.map(c => `      - ${formatCommunity(c)}`);
+    return `\n${commsStr.join('\n')}`;
+  }
+
+  /** A plain value as the route table shows it, with `web.text.no_value` if it's missing. */
+  function formatValue(val: unknown): string {
+    return isBlankValue(val) ? web.text.noValue : String(val);
   }
 
   const tableFormatMap = {
@@ -98,7 +112,7 @@ export function useTableToString(
     if (isFormatted(accessor)) {
       return tableFormatMap[accessor];
     }
-    return String;
+    return formatValue;
   }
 
   function doFormat(target: string[], data: QueryResponse | undefined): string {
@@ -113,8 +127,8 @@ export function useTableToString(
           }
 
           const tableStringParts = [
-            `Routes For: ${target.join(', ')}`,
-            `Timestamp: ${data.timestamp} UTC`,
+            formatText(web.text.copiedRoutes, { target: target.join(', ') }),
+            formatText(web.text.copiedTimestamp, { timestamp: data.timestamp }),
           ];
 
           // Get enrichment data if available
@@ -128,11 +142,8 @@ export function useTableToString(
 
                 // Handle fields that should be hidden when empty/not available
                 if (
-                  (accessor === 'source_rid' || accessor === 'age') &&
-                  (value === null ||
-                    value === undefined ||
-                    (typeof value === 'string' && value.trim() === '') ||
-                    (accessor === 'age' && value === -1))
+                  (accessor === 'source_rid' && isBlankValue(value)) ||
+                  (accessor === 'age' && (isBlankValue(value) || value === -1))
                 ) {
                   continue; // Skip this field entirely
                 }
@@ -143,28 +154,23 @@ export function useTableToString(
                 }
                 // Special handling for next_hop with enrichment
                 else if (accessor === 'next_hop') {
-                  const nextHopOrg = route.next_hop_org;
-                  const nextHopAsn = route.next_hop_asn;
-                  if (nextHopOrg || nextHopAsn) {
-                    const asnPart = nextHopAsn ? nextHopAsn.replace(/^AS/, '') : '';
-                    const enrichmentPart = [asnPart, nextHopOrg].filter(Boolean).join(' ');
-                    value = enrichmentPart ? `${value} (${enrichmentPart})` : value;
-                  }
+                  // The next hop's tooltip label, as the route table shows it.
+                  const enrichment = formatAsnOrg(route.next_hop_asn, route.next_hop_org);
+                  const ip = formatValue(value);
+                  value = enrichment ? `${ip} (${enrichment})` : ip;
                 } else {
                   const fmtFunc = getFmtFunc(accessor) as (v: typeof value) => string;
                   value = fmtFunc(value);
                 }
 
                 if (accessor === 'prefix') {
-                  let statusSuffix = '';
+                  let status = web.text.copiedCandidate;
                   if (route.active) {
-                    statusSuffix = ' (active path)';
+                    status = web.text.copiedActive;
                   } else if (route.filtered) {
-                    statusSuffix = ' (filtered)';
-                  } else {
-                    statusSuffix = ' (candidate)';
+                    status = web.text.copiedFiltered;
                   }
-                  tableStringParts.push(`  - ${header}: ${value}${statusSuffix}`);
+                  tableStringParts.push(`  - ${header}: ${value} (${status})`);
                 } else {
                   tableStringParts.push(`    - ${header}: ${value}`);
                 }
@@ -180,49 +186,76 @@ export function useTableToString(
             return messages.noOutput; // Not traceroute data, return early
           }
 
-          // Use the same formatting as the on-screen table cells.
+          // Use the same formatting and placeholders as the on-screen table cells.
+          const blank = web.text.tracerouteNoValue;
           const formatRTT = (rtt: number | null | undefined): string =>
-            formatHopRTT(rtt) ?? TRACEROUTE_NO_RTT;
+            formatHopRTT(rtt) ?? web.text.tracerouteNoRtt;
 
-          const formatIP = (hop: TracerouteHop): string => formatHopIP(hop) ?? TRACEROUTE_BLANK;
+          const formatIP = (hop: TracerouteHop): string => formatHopIP(hop) ?? blank;
 
-          const formatASN = (hop: TracerouteHop): string =>
-            formatHopASN(hop.asn) ?? TRACEROUTE_BLANK;
+          const formatASN = (hop: TracerouteHop): string => formatHopASN(hop.asn) ?? blank;
 
           const formatHostname = (hop: TracerouteHop): string =>
-            formatHopHostname(hop.hostname) ?? TRACEROUTE_BLANK;
+            formatHopHostname(hop.hostname) ?? blank;
+
+          const formatLoss = (hop: TracerouteHop): string => formatHopLoss(hop.loss_pct) ?? blank;
+
+          const formatSent = (hop: TracerouteHop): string =>
+            isBlankValue(hop.sent_count) ? blank : String(hop.sent_count);
 
           // Create a nicely formatted text table with proper column alignment
-          const header = `Traceroute to ${data.output.target} from ${data.output.source}`;
-          const timestamp = `Timestamp: ${data.timestamp} UTC`;
+          const header = formatText(web.text.copiedTraceroute, {
+            target: data.output.target,
+            source: data.output.source,
+          });
+          const timestamp = formatText(web.text.copiedTimestamp, { timestamp: data.timestamp });
           const separator = '='.repeat(header.length);
 
-          // Calculate optimal column widths by examining all data
+          // The table's headers, in its column order.
+          const [hop, ip, hostname, asn, loss, sent, last, avg, best, worst] = tracerouteColumns(
+            web.text,
+          ).map(column => String(column.Header));
+
+          // Each column is as wide as its header or its widest value.
+          const width = (title: string, values: string[]): number =>
+            Math.max(title.length, ...values.map(v => v.length));
+          const { hops } = data.output;
           const columnWidths = {
-            hop: Math.max(3, ...data.output.hops.map(h => h.hop_number.toString().length)),
-            ip: Math.max(10, ...data.output.hops.map(h => formatIP(h).length)),
-            hostname: Math.max(8, ...data.output.hops.map(h => formatHostname(h).length)),
-            asn: Math.max(3, ...data.output.hops.map(h => formatASN(h).length)),
-            loss: 4, // "100%" is max
-            sent: Math.max(4, ...data.output.hops.map(h => (h.sent_count || 0).toString().length)),
-            last: Math.max(4, ...data.output.hops.map(h => formatRTT(h.last_rtt).length)),
-            avg: Math.max(3, ...data.output.hops.map(h => formatRTT(h.avg_rtt).length)),
-            best: Math.max(4, ...data.output.hops.map(h => formatRTT(h.best_rtt).length)),
-            worst: Math.max(5, ...data.output.hops.map(h => formatRTT(h.worst_rtt).length)),
+            hop: width(
+              hop,
+              hops.map(h => h.hop_number.toString()),
+            ),
+            ip: width(ip, hops.map(formatIP)),
+            hostname: width(hostname, hops.map(formatHostname)),
+            asn: width(asn, hops.map(formatASN)),
+            loss: width(loss, hops.map(formatLoss)),
+            sent: width(sent, hops.map(formatSent)),
+            last: width(
+              last,
+              hops.map(h => formatRTT(h.last_rtt)),
+            ),
+            avg: width(
+              avg,
+              hops.map(h => formatRTT(h.avg_rtt)),
+            ),
+            best: width(
+              best,
+              hops.map(h => formatRTT(h.best_rtt)),
+            ),
           };
 
           // Create header row with proper spacing
           const headerRow = [
-            'Hop'.padEnd(columnWidths.hop),
-            'IP Address'.padEnd(columnWidths.ip),
-            'Hostname'.padEnd(columnWidths.hostname),
-            'ASN'.padEnd(columnWidths.asn),
-            'Loss'.padEnd(columnWidths.loss),
-            'Sent'.padEnd(columnWidths.sent),
-            'Last'.padEnd(columnWidths.last),
-            'AVG'.padEnd(columnWidths.avg),
-            'Best'.padEnd(columnWidths.best),
-            'Worst',
+            hop.padEnd(columnWidths.hop),
+            ip.padEnd(columnWidths.ip),
+            hostname.padEnd(columnWidths.hostname),
+            asn.padEnd(columnWidths.asn),
+            loss.padEnd(columnWidths.loss),
+            sent.padEnd(columnWidths.sent),
+            last.padEnd(columnWidths.last),
+            avg.padEnd(columnWidths.avg),
+            best.padEnd(columnWidths.best),
+            worst,
           ].join('  ');
 
           const totalWidth = headerRow.length;
@@ -236,8 +269,8 @@ export function useTableToString(
               formatIP(hop).padEnd(columnWidths.ip),
               formatHostname(hop).padEnd(columnWidths.hostname),
               formatASN(hop).padEnd(columnWidths.asn),
-              `${hop.loss_pct || 0}%`.padEnd(columnWidths.loss),
-              (hop.sent_count || 0).toString().padEnd(columnWidths.sent),
+              formatLoss(hop).padEnd(columnWidths.loss),
+              formatSent(hop).padEnd(columnWidths.sent),
               formatRTT(hop.last_rtt).padEnd(columnWidths.last),
               formatRTT(hop.avg_rtt).padEnd(columnWidths.avg),
               formatRTT(hop.best_rtt).padEnd(columnWidths.best),
@@ -257,7 +290,7 @@ export function useTableToString(
       if (err instanceof Error) {
         error = err.message;
       }
-      return `An error occurred while parsing the output: '${error}'`;
+      return formatText(web.text.copiedError, { error });
     }
   }
   const formatCallback = useCallback(doFormat, [target, data, doFormat]);

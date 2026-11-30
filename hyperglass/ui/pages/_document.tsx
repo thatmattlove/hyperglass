@@ -1,4 +1,4 @@
-import fs from 'fs';
+import fs from 'node:fs';
 import { ColorModeScript } from '@chakra-ui/react';
 import Document, { Html, Head, Main, NextScript } from 'next/document';
 import { CustomHtml, CustomJavascript, Favicon } from '~/elements';

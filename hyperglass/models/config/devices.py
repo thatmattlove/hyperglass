@@ -123,6 +123,9 @@ class Device(HyperglassModelWithId, extra="allow"):
     # Retries when the device drops a new SSH session before login, for example a
     # session rate limit. Unset uses the platform default: 3 on cisco_xr, else 0.
     connect_retries: t.Optional[int] = Field(None, ge=0, le=10)
+    # Also offer the SHA-1 key exchange and `ssh-rsa` signatures that paramiko 5
+    # removed, for SSH devices that offer nothing newer, such as IOS 15 (#418).
+    ssh_legacy_algorithms: bool = False
     attrs: t.Dict[str, str] = {}
 
     def __init__(self, **kw) -> None:
@@ -384,8 +387,24 @@ class Device(HyperglassModelWithId, extra="allow"):
         device_directives = directives.filter(*directive_ids)
         # Matching built-in directives for this device's platform.
         vrf = info.data.get("vrf") is not None
+        # Run the table command only where the query returns structured output: the
+        # device's own setting, unless a global `structured.enable_for_*` flag opts the
+        # query kind out (#649). `Query.device.structured_output` makes the same decision
+        # for the plugins. Params are stored before devices are loaded. Read them off the
+        # state rather than `use_state("params")`, which keeps the first value it reads,
+        # and straight from the store, so a validator never rebuilds state from disk.
+        # Without params (tests that load devices first, or Redis emptied mid-load, which
+        # recovery then rebuilds), use the device flag, as default params would.
+        state = use_state()
+        store = getattr(state, "redis", None)
+        params = store.get("params") if store is not None else state.params
+        structured = params.structured if params is not None else None
         builtins = directives.device_builtins(
-            platform=platform, table_output=structured_output, vrf=vrf
+            platform=platform,
+            table_output=lambda kind: (
+                bool(structured_output) and (structured is None or structured.enabled_for(kind))
+            ),
+            vrf=vrf,
         )
 
         if directive_options.builtins is True:
@@ -419,6 +438,23 @@ class Device(HyperglassModelWithId, extra="allow"):
     def validate_driver(cls: "Device", value: t.Optional[str], info: ValidationInfo) -> str:
         """Set the correct driver and override if supported."""
         return get_driver(info.data.get("platform"), value)
+
+    @field_validator("ssh_legacy_algorithms")
+    def validate_ssh_legacy_algorithms(cls, value: bool, info: ValidationInfo) -> bool:
+        """Allow legacy SSH algorithms only on a device that connects over SSH."""
+        platform = info.data.get("platform") or ""
+        driver = get_driver(platform, info.data.get("driver"))
+        # `driver_config.device_type` overrides the netmiko device type for the platform.
+        device_type = str((info.data.get("driver_config") or {}).get("device_type") or platform)
+        not_ssh = any(
+            "telnet" in name or name.endswith("_serial") for name in (platform, device_type)
+        )
+        if value and (driver != "netmiko" or not_ssh):
+            raise ConfigError(
+                "Device '{device}' sets 'ssh_legacy_algorithms', but does not connect over SSH.",
+                device=info.data.get("name"),
+            )
+        return value
 
 
 class Devices(MultiModel, model=Device, unique_by="id"):

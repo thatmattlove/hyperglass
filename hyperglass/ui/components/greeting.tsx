@@ -1,18 +1,18 @@
-import { useEffect } from 'react';
 import {
-  Modal,
   Button,
+  Modal,
   ModalBody,
-  ModalHeader,
-  ModalFooter,
-  ModalOverlay,
-  ModalContent,
   ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
 } from '@chakra-ui/react';
+import { useEffect } from 'react';
 import { If, Then } from 'react-if';
-import { Markdown } from '~/elements';
 import { useConfig } from '~/context';
-import { useGreeting, useColorValue, useOpposingColor } from '~/hooks';
+import { Markdown } from '~/elements';
+import { useColorValue, useGreeting, useOpposingColor } from '~/hooks';
 
 import type { ModalContentProps } from '@chakra-ui/react';
 

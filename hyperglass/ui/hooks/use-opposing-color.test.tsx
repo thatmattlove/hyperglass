@@ -1,8 +1,8 @@
-import { expect, describe, it } from 'vitest';
 import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom/vitest';
+import { ChakraProvider, extendTheme, useColorMode, useColorModeValue } from '@chakra-ui/react';
 import { userEvent } from '@testing-library/user-event';
-import { ChakraProvider, useColorMode, useColorModeValue, extendTheme } from '@chakra-ui/react';
 import { useOpposingColor } from './use-opposing-color';
 
 const TestComponent = (): JSX.Element => {

@@ -49,11 +49,8 @@ class ZBgpRouteEnrichment(OutputPlugin):
             params = use_state("params")
             if params.structured.ip_enrichment.mode == "async":
                 return output
-            # If structured config missing or BGP route enrichment disabled, skip
-            if (
-                not getattr(params, "structured", None)
-                or not params.structured.ip_enrichment.enrich_bgproute
-                or getattr(params.structured, "enable_for_bgp_route", None) is False
+            if not params.structured.ip_enrichment.enrich_bgproute or not (
+                params.structured.enabled_for("bgp_route")
             ):
                 if Settings.debug:
                     _log.debug("ASN enrichment for BGP routes disabled in configuration")

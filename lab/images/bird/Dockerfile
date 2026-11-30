@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.24
 RUN apk add --no-cache bird2 openssh traceroute iputils iproute2 \
     && ssh-keygen -A \
     && echo "root:lg" | chpasswd \

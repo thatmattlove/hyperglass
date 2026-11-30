@@ -1,18 +1,8 @@
 import { Text, Tooltip, Badge, Link } from '@chakra-ui/react';
-import { Else, If, Then } from 'react-if';
-import {
-  TRACEROUTE_BLANK,
-  TRACEROUTE_NO_RTT,
-  formatHopASN,
-  formatHopHostname,
-  formatHopRTT,
-} from '~/util';
+import { useConfig } from '~/context';
+import { formatAsnOrg, formatHopASN, formatHopHostname, formatHopLoss, formatHopRTT } from '~/util';
 
 import type { TextProps } from '@chakra-ui/react';
-
-interface MonoFieldProps extends TextProps {
-  v: React.ReactNode;
-}
 
 interface ASNFieldProps extends TextProps {
   asn: string | null;
@@ -31,31 +21,9 @@ interface LossFieldProps extends TextProps {
   loss: number | null;
 }
 
-export const MonoField = (props: MonoFieldProps): JSX.Element => {
-  const { v, ...rest } = props;
-
-  // Handle empty, null, undefined values and timeout indicators
-  if (
-    v === null ||
-    v === undefined ||
-    (typeof v === 'string' && (v.trim() === '' || v === 'None'))
-  ) {
-    return (
-      <Text as="span" fontSize="sm" fontFamily="mono" color="gray.500" {...rest}>
-        —
-      </Text>
-    );
-  }
-
-  return (
-    <Text as="span" fontSize="sm" fontFamily="mono" {...rest}>
-      {v}
-    </Text>
-  );
-};
-
 export const ASNField = (props: ASNFieldProps): JSX.Element => {
   const { asn, org, ...rest } = props;
+  const { web } = useConfig();
 
   // Shared with the copy-to-clipboard text: "12345" or "IXP", or null when missing.
   const asnDisplay = formatHopASN(asn);
@@ -63,18 +31,13 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
   if (asnDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_BLANK}
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }
 
-  // Keep the tooltip labeled as "IXP - <name>" for exchange-point hops.
-  const tooltipLabel =
-    org && org !== 'None'
-      ? asn === 'IXP'
-        ? `IXP - ${org}`
-        : `${asnDisplay} - ${org}`
-      : asnDisplay;
+  // "ASN - ORG" ("IXP - <name>" for exchange-point hops), as the BGP tooltips show it.
+  const tooltipLabel = formatAsnOrg(asnDisplay, org);
 
   const isNumericAsn = /^\d+$/.test(asnDisplay);
   const content = isNumericAsn ? (
@@ -102,12 +65,13 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
 
 export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
   const { hostname: rawHostname, ...rest } = props;
+  const { web } = useConfig();
   const hostname = formatHopHostname(rawHostname);
 
   if (hostname === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_BLANK}
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }
@@ -123,12 +87,13 @@ export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
 
 export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
   const { rtt, ...rest } = props;
+  const { web } = useConfig();
   const rttDisplay = formatHopRTT(rtt);
 
   if (rtt === null || rtt === undefined || rttDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_NO_RTT}
+        {web.text.tracerouteNoRtt}
       </Text>
     );
   }
@@ -149,11 +114,14 @@ export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
 
 export const LossField = (props: LossFieldProps): JSX.Element => {
   const { loss, ...rest } = props;
+  const { web } = useConfig();
+  // Shared with the copy-to-clipboard text.
+  const lossDisplay = formatHopLoss(loss);
 
-  if (loss === null || loss === undefined) {
+  if (loss === null || loss === undefined || lossDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        —
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }
@@ -173,7 +141,7 @@ export const LossField = (props: LossFieldProps): JSX.Element => {
       colorScheme={loss === 0 ? 'green' : loss < 50 ? 'yellow' : 'red'}
       {...rest}
     >
-      {loss}%
+      {lossDisplay}
     </Badge>
   );
 };

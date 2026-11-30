@@ -8,7 +8,6 @@ from pydantic import PrivateAttr, ValidationError
 
 # Project
 from hyperglass.log import log
-from hyperglass.state import use_state
 from hyperglass.settings import Settings
 from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.parsing.mikrotik import MikrotikTracerouteTable
@@ -132,11 +131,6 @@ class TraceroutePluginMikrotik(OutputPlugin):
             except Exception:
                 _log.exception("Failed to log router raw output")
 
-        try:
-            params = use_state("params")
-        except Exception:
-            params = None
-
         device = getattr(query, "device", None)
 
         # Check if structured output is enabled
@@ -145,24 +139,10 @@ class TraceroutePluginMikrotik(OutputPlugin):
                 _log.debug("No device found, using cleanup-only mode")
             return _clean_traceroute_only(output, query)
 
+        # `Query.device` already decided whether structured output is on for this query.
         if not getattr(device, "structured_output", False):
             if Settings.debug:
-                _log.debug("Structured output off for this device, using cleanup-only mode")
-            return _clean_traceroute_only(output, query)
-
-        if params is None:
-            if Settings.debug:
-                _log.debug("No params found, using cleanup-only mode")
-            return _clean_traceroute_only(output, query)
-
-        if not getattr(params, "structured", None):
-            if Settings.debug:
-                _log.debug("Structured output not configured, using cleanup-only mode")
-            return _clean_traceroute_only(output, query)
-
-        if getattr(params.structured, "enable_for_traceroute", None) is False:
-            if Settings.debug:
-                _log.debug("Structured output disabled for traceroute, using cleanup-only mode")
+                _log.debug("Structured output off for this query, using cleanup-only mode")
             return _clean_traceroute_only(output, query)
 
         if Settings.debug:

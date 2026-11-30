@@ -345,7 +345,7 @@ Controls how Hyperglass processes and displays structured data from network devi
 
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
-| `structured.ip_enrichment.mode` | String | `inline` | `inline` enriches before the response. `async` enriches after the response is returned. |
+| `structured.ip_enrichment.mode` | String | `inline` | `inline` enriches before the response. `async` enriches after the response is returned, and the UI fetches the result from `GET /api/query/{query_id}/enrichment`. That endpoint exists only when a query can defer its enrichment. |
 | `structured.ip_enrichment.enrich_traceroute` | Boolean | `false` | Add ASN, organization and IP data to traceroute hops from real-time BGP.tools lookups. |
 | `structured.ip_enrichment.enrich_bgproute` | Boolean | `false` | Add ASN and organization data to BGP routes. When `false`, the UI loads enrichment when you view the AS path. |
 | `structured.ip_enrichment.whois_host` | String | `bgp.tools` | WHOIS server for ASN, prefix and organization lookups. `/api/aspath/enrich` uses it too. |
@@ -553,7 +553,9 @@ The "My IP" button automatically detects the user's public IP address and popula
 | `web.text.submit_query` | String | `Submit Query` | Tooltip and accessible name of the form's submit button. |
 | `web.text.reset_form` | String | `Reset` | Accessible name of the button that leaves the results for the form. |
 | `web.text.as_path_internal` | String | `Internal` | Tooltip and accessible name of the AS path marker of a locally originated route (an empty AS path). |
-| `web.text.as_path_asn` | String | `AS{asn}` | Tooltip of an AS in a route's AS path when its organization isn't known. `{asn}` is the AS number. |
+| `web.text.as_path_asn` | String | `AS{asn}` | Tooltip of an AS in a route's AS path, and its name in the AS path chart, when its organization isn't known. `{asn}` is the AS number. |
+| `web.text.as_path_ixp` | String | `IXP` | Name of an exchange point in the AS path chart when its name isn't known. |
+| `web.text.as_path_private` | String | `Private/Unknown` | Name of AS 0 in the AS path chart. |
 | `web.text.copy_link` | String | `Copy Link` | Tooltip and accessible name of the button that copies a link to the submitted query. |
 | `web.text.link_copied` | String | `Link copied` | Confirmation shown and announced after the link is copied. |
 | `web.text.query_link` | String | `Link to this query` | Label of the read-only field that shows the link when the browser can't copy it. |
@@ -651,6 +653,36 @@ Text of "Your shared links", the share links created in this browser, and of the
 | `web.text.no_value` | String | `N/A` | Text in a route table cell that has no value. |
 | `web.text.weight_low_preferred` | String | `Lower Weight is Preferred` | Tooltip of a route's weight when the device prefers the lower weight. |
 | `web.text.weight_high_preferred` | String | `Higher Weight is Preferred` | Tooltip of a route's weight when the device prefers the higher weight. |
+| `web.text.route_prefix` | String | `Prefix` | Header of the route table's prefix column, and its label in the copied text. |
+| `web.text.route_rpki_state` | String | `RPKI State` | Header of the route table's RPKI state column, and its label in the copied text. |
+| `web.text.route_as_path` | String | `AS Path` | Header of the route table's AS path column, and its label in the copied text. |
+| `web.text.route_next_hop` | String | `Next Hop` | Header of the route table's next hop column, and its label in the copied text. |
+| `web.text.route_weight` | String | `Weight` | Header of the route table's weight column, and its label in the copied text. |
+| `web.text.route_local_preference` | String | `Local Preference` | Header of the route table's local preference column, and its label in the copied text. |
+| `web.text.route_med` | String | `MED` | Header of the route table's MED column, and its label in the copied text. |
+| `web.text.route_communities` | String | `Communities` | Header of the route table's communities column, and its label in the copied text. |
+| `web.text.route_originator` | String | `Originator` | Header of the route table's originator column, and its label in the copied text. |
+| `web.text.route_peer` | String | `Peer` | Header of the route table's peer column, and its label in the copied text. |
+| `web.text.route_age` | String | `Age` | Header of the route table's age column, and its label in the copied text. |
+| `web.text.traceroute_hop` | String | `Hop` | Header of the traceroute table's hop number column, also in the copied text. |
+| `web.text.traceroute_ip_address` | String | `IP Address` | Header of the traceroute table's IP address column, also in the copied text. |
+| `web.text.traceroute_hostname` | String | `Hostname` | Header of the traceroute table's hostname column, also in the copied text. |
+| `web.text.traceroute_asn` | String | `ASN` | Header of the traceroute table's ASN column, also in the copied text. |
+| `web.text.traceroute_loss` | String | `Loss` | Header of the traceroute table's packet loss column, also in the copied text. |
+| `web.text.traceroute_sent` | String | `Sent` | Header of the traceroute table's probe count column, also in the copied text. |
+| `web.text.traceroute_last` | String | `Last` | Header of the traceroute table's last round-trip time column, also in the copied text. |
+| `web.text.traceroute_avg` | String | `AVG` | Header of the traceroute table's average round-trip time column, also in the copied text. |
+| `web.text.traceroute_best` | String | `Best` | Header of the traceroute table's best round-trip time column, also in the copied text. |
+| `web.text.traceroute_worst` | String | `Worst` | Header of the traceroute table's worst round-trip time column, also in the copied text. |
+| `web.text.traceroute_no_value` | String | `—` | Text in a traceroute table cell that has no value, also in the copied text. |
+| `web.text.traceroute_no_rtt` | String | `*` | Text in a traceroute table cell of a round-trip time that is missing (a probe that timed out), also in the copied text. |
+| `web.text.copied_routes` | String | `Routes For: {target}` | First line of a route result's copied text. `{target}` is the query target. |
+| `web.text.copied_traceroute` | String | `Traceroute to {target} from {source}` | First line of a traceroute result's copied text. `{target}` is the traceroute's target and `{source}` its source. |
+| `web.text.copied_timestamp` | String | `Timestamp: {timestamp} UTC` | Second line of a result's copied text. `{timestamp}` is the time of the result, in UTC. |
+| `web.text.copied_active` | String | `active path` | State of the active route, in brackets after its prefix in the copied text. |
+| `web.text.copied_filtered` | String | `filtered` | State of a filtered route, in brackets after its prefix in the copied text. |
+| `web.text.copied_candidate` | String | `candidate` | State of any other route, in brackets after its prefix in the copied text. |
+| `web.text.copied_error` | String | `An error occurred while parsing the output: '{error}'` | Copied in place of a result that can't be read. `{error}` is the error. |
 
 #### Example: Complete Text Customization
 ```yaml filename="config.yaml"
@@ -1506,6 +1538,41 @@ web:
     no_value: "N/A"
     weight_low_preferred: "Lower Weight is Preferred"
     weight_high_preferred: "Higher Weight is Preferred"
+    # Route table headers, also the field labels of the copied text.
+    route_prefix: "Prefix"
+    route_rpki_state: "RPKI State"
+    route_as_path: "AS Path"
+    route_next_hop: "Next Hop"
+    route_weight: "Weight"
+    route_local_preference: "Local Preference"
+    route_med: "MED"
+    route_communities: "Communities"
+    route_originator: "Originator"
+    route_peer: "Peer"
+    route_age: "Age"
+    # Traceroute table headers, also those of the copied text, then the text of a
+    # missing value and of a probe that timed out.
+    traceroute_hop: "Hop"
+    traceroute_ip_address: "IP Address"
+    traceroute_hostname: "Hostname"
+    traceroute_asn: "ASN"
+    traceroute_loss: "Loss"
+    traceroute_sent: "Sent"
+    traceroute_last: "Last"
+    traceroute_avg: "AVG"
+    traceroute_best: "Best"
+    traceroute_worst: "Worst"
+    traceroute_no_value: "—"
+    traceroute_no_rtt: "*"
+    # Copied text of a result: headings ({target}, {source} and {timestamp} are filled
+    # in), a route's state and the text shown when it can't be copied.
+    copied_routes: "Routes For: {target}"
+    copied_traceroute: "Traceroute to {target} from {source}"
+    copied_timestamp: "Timestamp: {timestamp} UTC"
+    copied_active: "active path"
+    copied_filtered: "filtered"
+    copied_candidate: "candidate"
+    copied_error: "An error occurred while parsing the output: '{error}'"
     # My IP button.
     ip_error: "Unable to determine IP Address"
     no_ip: "No {protocol} Address"
@@ -1525,6 +1592,9 @@ web:
     as_path_internal: "Internal"
     # Tooltip of an AS in an AS path whose organization isn't known.
     as_path_asn: "AS{asn}"
+    # AS path chart: an exchange point whose name isn't known, and AS 0.
+    as_path_ixp: "IXP"
+    as_path_private: "Private/Unknown"
     # Results view: copy a link to the query, its confirmation, and the label of the
     # field that shows the link when the clipboard isn't available.
     copy_link: "Copy Link"

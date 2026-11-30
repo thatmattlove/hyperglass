@@ -2,7 +2,7 @@ import { extendTheme } from '@chakra-ui/react';
 import { generateFontFamily, generatePalette } from 'palette-by-numbers';
 
 import type { ChakraTheme } from '@chakra-ui/react';
-import type { ThemeConfig, Theme } from '~/types';
+import type { Theme, ThemeConfig } from '~/types';
 
 function importFonts(userFonts: Theme.Fonts): ChakraTheme['fonts'] {
   const { body: userBody, mono: userMono } = userFonts;

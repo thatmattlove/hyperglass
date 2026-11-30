@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_asn
+from hyperglass.util import is_community, parse_as_path, parse_communities
 from hyperglass.models.data import BGPRouteTable
 from hyperglass.exceptions.private import ParsingError
 
@@ -57,33 +57,73 @@ def _merged_state(node: dict) -> dict:
     return dict(node)
 
 
-def _parse_asns(values: t.Sequence) -> t.List[int]:
-    as_path = [parse_asn(item) for item in values]
-    if None in as_path:
-        raise ValueError("Invalid ASN")
-    return as_path
+def _segment_members(node: t.Any) -> t.Optional[list]:
+    """Return a node's own AS path members, or None if it lists none."""
+    if not isinstance(node, dict):
+        return None
+    members = _first_key(node, "member", "members")
+    if isinstance(members, (str, int)):
+        members = [members]
+    if isinstance(members, list) and members and not isinstance(members[0], dict):
+        return members
+    return None
+
+
+def _segments(obj: t.Any, kind: str = "") -> t.Iterator[t.Tuple[str, list]]:
+    """Yield each AS path segment's type and members.
+
+    OpenConfig may put the type beside the members, on the enclosing segment, or in
+    its `config` or `state`, so a segment inherits the type of the node it is in.
+    A segment's members are read from one place only, so a segment that repeats
+    them is counted once: the segment itself when it lists them, else its `state`,
+    else its `config`.
+    """
+    if isinstance(obj, list):
+        for value in obj:
+            yield from _segments(value, kind)
+        return
+    if not isinstance(obj, dict):
+        return
+    nodes = [obj, *(obj[key] for key in ("config", "state") if isinstance(obj.get(key), dict))]
+    kind = next(
+        (
+            str(value).upper()
+            for node in nodes
+            if (value := _first_key(node, "type", "as-path-type"))
+        ),
+        kind,
+    )
+    members = _segment_members(obj)
+    if members is not None:
+        yield kind, members
+        skip = {"config", "state"}
+    elif _segment_members(obj.get("state")) is not None:
+        skip = {"config"}
+    else:
+        skip = set()
+    for key, value in obj.items():
+        if key not in skip:
+            yield from _segments(value, kind)
 
 
 def _as_members(node: dict) -> t.List[int]:
     raw = _first_key(node, "as-path", "as_path")
     if raw is None:
         raw = node
-    segments = []
-    for candidate in _walk(raw):
-        kind = str(_first_key(candidate, "type", "as-path-type") or "")
-        if "SET" in kind.upper() or "CONFED" in kind.upper():
-            raise ValueError("Unsupported AS set or confederation")
-        members = _first_key(candidate, "member", "members")
-        if isinstance(members, (str, int)):
-            members = [members]
-        if isinstance(members, list) and members and not isinstance(members[0], dict):
-            segments.append(members)
-    if segments:
-        return _parse_asns([item for group in segments for item in group])
+    members: t.List = []
+    found = False
+    for kind, segment in _segments(raw):
+        found = True
+        # Confederation segments are internal, as in `parse_as_path`; AS_SET
+        # members are kept like sequence members.
+        if "CONFED" not in kind:
+            members.extend(segment)
+    if found:
+        return parse_as_path(members, strict=True)
     if isinstance(raw, list) and raw and not isinstance(raw[0], dict):
-        return _parse_asns(raw)
-    if isinstance(raw, str) and raw.strip():
-        return _parse_asns(raw.split())
+        return parse_as_path(raw, strict=True)
+    if isinstance(raw, str):
+        return parse_as_path(raw, strict=True)
     return []
 
 
@@ -92,9 +132,12 @@ def _communities(node: dict) -> t.List[str]:
     for candidate in _walk(node):
         value = _first_key(candidate, "community", "communities")
         if isinstance(value, list):
-            found.extend(str(item) for item in value if not isinstance(item, dict) and item)
-        elif isinstance(value, str) and value.strip() and ":" in value:
-            found.extend(item for item in value.replace(",", " ").split() if item)
+            found.extend(parse_communities(item for item in value if not isinstance(item, dict)))
+        elif isinstance(value, str):
+            # Only a string made of communities, not some other `community` leaf.
+            values = parse_communities(value)
+            if all(map(is_community, values)):
+                found.extend(values)
     # Preserve order while dropping duplicates introduced by nested state copies.
     seen = set()
     unique = []

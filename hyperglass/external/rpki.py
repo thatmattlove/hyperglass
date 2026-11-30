@@ -11,6 +11,7 @@ import httpx
 # Project
 from hyperglass.log import log
 from hyperglass.state import use_state
+from hyperglass.constants import RPKIState
 from hyperglass.external._base import BaseExternal
 
 if t.TYPE_CHECKING:
@@ -19,17 +20,15 @@ if t.TYPE_CHECKING:
 
     Prefix = t.Union[IPv4Address, IPv6Address, str]
 
-# Maps normalized (lower-case, separators stripped) backend state names to the
-# integer states hyperglass uses internally.
+# Maps normalized (lower-case, separators stripped) backend state names to
+# RPKI states. Anything else is UNVERIFIED.
 RPKI_STATE_MAP = {
-    "invalid": 0,
-    "valid": 1,
-    "notfound": 2,
-    "unknown": 2,
-    "default": 3,
+    "invalid": RPKIState.INVALID,
+    "valid": RPKIState.VALID,
+    "notfound": RPKIState.UNKNOWN,
+    "unknown": RPKIState.UNKNOWN,
 }
-# Canonical integer -> display name, kept stable for logging.
-RPKI_NAME_MAP = {0: "Invalid", 1: "Valid", 2: "NotFound", 3: "DEFAULT"}
+RPKI_BACKENDS = ("cloudflare", "routinator")
 CACHE_KEY = "hyperglass.external.rpki"
 # Upper bound on concurrent uncached lookups for one batch.
 RPKI_MAX_CONCURRENCY = 16
@@ -37,10 +36,10 @@ CLOUDFLARE_URL = "https://rpki.cloudflare.com"
 CLOUDFLARE_QUERY = 'query GetValidation {{ validation(prefix: "{}", asn: {}) {{ state }} }}'
 
 
-def _normalize_state(value: str) -> int:
-    """Normalize a backend RPKI state string to an internal integer state."""
+def _normalize_state(value: str) -> RPKIState:
+    """Normalize a backend RPKI state string to an RPKI state."""
     key = str(value).strip().lower().replace("-", "").replace("_", "")
-    return RPKI_STATE_MAP.get(key, 3)
+    return RPKI_STATE_MAP.get(key, RPKIState.UNVERIFIED)
 
 
 def _cache_item(
@@ -74,44 +73,33 @@ def _query_routinator(
     return response.json()["validated_route"]["validity"]["state"]
 
 
+def _cached_state(raw: t.Optional[bytes]) -> t.Optional[RPKIState]:
+    """Read a cached state; a missing or unreadable entry is None (looked up again)."""
+    if raw is None:
+        return None
+    try:
+        value = pickle.loads(raw)  # noqa: S301 written by set_map_item
+        if type(value) is not int:
+            raise TypeError(f"cached RPKI state is {type(value).__name__}, not int")
+        return RPKIState(value)
+    except Exception as err:
+        log.bind(value=raw).warning("Ignoring unreadable cached RPKI state: {}", err)
+        return None
+
+
 def rpki_state(
     prefix: "Prefix",
     asn: t.Union[int, str],
     backend: str = "cloudflare",
     rpki_server_url: str = "",
-) -> int:
-    """Get RPKI state and map to expected integer."""
-    _log = log.bind(prefix=prefix, asn=asn)
-    _log.debug("Validating RPKI State")
+) -> RPKIState:
+    """Get the RPKI state of one prefix/origin pair.
 
-    cache = use_state("cache")
-    state = 3
-    ro = _cache_item(prefix, asn, backend, rpki_server_url)
-
-    cached = cache.get_map(CACHE_KEY, ro)
-    if cached is not None:
-        state = cached
-    else:
-        try:
-            if backend == "cloudflare":
-                with BaseExternal(base_url=CLOUDFLARE_URL) as client:
-                    validation_state = _query_cloudflare(client, prefix, asn)
-            elif backend == "routinator":
-                validation_state = _query_routinator(httpx.get, rpki_server_url, prefix, asn)
-            else:
-                raise ValueError(f"Unknown RPKI backend: {backend}")
-
-            state = _normalize_state(validation_state)
-            cache.set_map_item(CACHE_KEY, ro, state)
-        except Exception as err:
-            log.error(err)
-            state = 3
-
-    msg = "RPKI Validation State for {} via AS{} is {}".format(prefix, asn, RPKI_NAME_MAP[state])
-    if cached is not None:
-        msg += " [CACHED]"
-    log.debug(msg)
-    return state
+    A batch of one: caching, failure handling and the unknown-backend error
+    are those of `rpki_states`.
+    """
+    states = rpki_states([(prefix, asn)], backend=backend, rpki_server_url=rpki_server_url)
+    return states[(str(prefix), str(asn))]
 
 
 def rpki_states(
@@ -119,15 +107,20 @@ def rpki_states(
     backend: str = "cloudflare",
     rpki_server_url: str = "",
     max_concurrency: int = RPKI_MAX_CONCURRENCY,
-) -> t.Dict[t.Tuple[str, str], int]:
+) -> t.Dict[t.Tuple[str, str], RPKIState]:
     """Get RPKI states for many prefix/origin pairs in one batch.
 
     Pairs are deduplicated, cached states come from one Redis read, and the
     uncached pairs are looked up concurrently (bounded by `max_concurrency`)
     over one HTTP session with one connection test. The result maps
-    `(str(prefix), str(asn))` to the integer state.
+    `(str(prefix), str(asn))` to the state. A failed lookup is UNVERIFIED
+    and is not cached.
+
+    Raises `ValueError` for a backend other than those in `RPKI_BACKENDS`.
+    Config validation (`StructuredRpki.backend`) only allows those, so any
+    other value is a programming error, not a lookup failure to hide.
     """
-    if backend not in ("cloudflare", "routinator"):
+    if backend not in RPKI_BACKENDS:
         raise ValueError(f"Unknown RPKI backend: {backend}")
 
     unique = list(dict.fromkeys((str(prefix), str(asn)) for prefix, asn in pairs))
@@ -137,14 +130,15 @@ def rpki_states(
     cache = use_state("cache")
     cache_name = cache.key(CACHE_KEY)
     items = [_cache_item(prefix, asn, backend, rpki_server_url) for prefix, asn in unique]
-    states: t.Dict[t.Tuple[str, str], int] = {}
+    states: t.Dict[t.Tuple[str, str], RPKIState] = {}
     uncached: t.List[t.Tuple[t.Tuple[str, str], str]] = []
 
     for pair, item, raw in zip(unique, items, cache.instance.hmget(cache_name, items)):
-        if raw is None:
+        state = _cached_state(raw)
+        if state is None:
             uncached.append((pair, item))
         else:
-            states[pair] = pickle.loads(raw)  # noqa: S301 values are written by set_map_item
+            states[pair] = state
 
     log.bind(total=len(unique), cached=len(states), uncached=len(uncached)).debug(
         "Validating RPKI states in batch"
@@ -158,10 +152,11 @@ def rpki_states(
             for pair, item in uncached:
                 state = found.get(pair)
                 if state is None:
-                    states[pair] = 3
+                    states[pair] = RPKIState.UNVERIFIED
                 else:
                     states[pair] = state
-                    pipeline.set_map_item(CACHE_KEY, item, state)
+                    # Cache a plain int so cached values do not depend on the enum class.
+                    pipeline.set_map_item(CACHE_KEY, item, int(state))
 
     return states
 
@@ -171,12 +166,12 @@ def _lookup_uncached(
     backend: str,
     rpki_server_url: str,
     max_concurrency: int,
-) -> t.Dict[t.Tuple[str, str], int]:
+) -> t.Dict[t.Tuple[str, str], RPKIState]:
     """Look up uncached pairs concurrently over one session.
 
     Failed lookups are left out of the result so they are not cached.
     """
-    found: t.Dict[t.Tuple[str, str], int] = {}
+    found: t.Dict[t.Tuple[str, str], RPKIState] = {}
 
     def run(query: t.Callable[[str, str], str]) -> None:
         def one(pair: t.Tuple[str, str]) -> None:

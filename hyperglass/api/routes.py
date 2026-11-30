@@ -25,6 +25,7 @@ from hyperglass.models.api import Query
 from hyperglass.models.data import OutputDataModel
 from hyperglass.util.typing import is_type
 from hyperglass.execution.main import execute
+from hyperglass.util.validation import public_unicast
 from hyperglass.exceptions.public import DeviceTimeout, DeviceNotFound
 from hyperglass.models.api.response import QueryResponse
 from hyperglass.models.config.params import Params, APIParams
@@ -169,10 +170,10 @@ async def myip(request: Request, family: int = 4) -> dict:
         address = ipaddress.ip_address(client_address(request))
     except ValueError:
         return {"ip": None}
+    if not public_unicast(address):
+        return {"ip": None}
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
         address = address.ipv4_mapped
-    if not address.is_global or address.is_multicast or address.is_reserved:
-        return {"ip": None}
     return {"ip": str(address) if address.version == family else None}
 
 

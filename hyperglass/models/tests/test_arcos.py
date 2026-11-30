@@ -143,7 +143,6 @@ def test_synthetic_multipath_and_asdot():
     "mutation",
     [
         lambda s: s.replace('"next-hop": "192.0.2.1"', '"next-hop": "not-an-ip"'),
-        lambda s: s.replace('"type": "AS_SEQ"', '"type": "AS_SET"'),
         lambda s: s.replace("[65000, 13335]", '["bad"]'),
     ],
 )
