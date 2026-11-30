@@ -159,6 +159,42 @@ class Text(HyperglassModel):
     no_value: str = "N/A"
     weight_low_preferred: str = "Lower Weight is Preferred"
     weight_high_preferred: str = "Higher Weight is Preferred"
+    # Route table headers, also the field labels of the copied text.
+    route_prefix: str = "Prefix"
+    route_rpki_state: str = "RPKI State"
+    route_as_path: str = "AS Path"
+    route_next_hop: str = "Next Hop"
+    route_weight: str = "Weight"
+    route_local_preference: str = "Local Preference"
+    route_med: str = "MED"
+    route_communities: str = "Communities"
+    route_originator: str = "Originator"
+    route_peer: str = "Peer"
+    route_age: str = "Age"
+    # Traceroute table headers, also the headers of the copied text, and the text of a
+    # missing value and of a probe that timed out.
+    traceroute_hop: str = "Hop"
+    traceroute_ip_address: str = "IP Address"
+    traceroute_hostname: str = "Hostname"
+    traceroute_asn: str = "ASN"
+    traceroute_loss: str = "Loss"
+    traceroute_sent: str = "Sent"
+    traceroute_last: str = "Last"
+    traceroute_avg: str = "AVG"
+    traceroute_best: str = "Best"
+    traceroute_worst: str = "Worst"
+    traceroute_no_value: str = "\u2014"  # An em dash
+    traceroute_no_rtt: str = "*"
+    # Copied text of a result (the copy button): the headings (formatted by Javascript),
+    # a route's state after its prefix, and the text shown when the result can't be
+    # copied (`{error}` is the error).
+    copied_routes: str = "Routes For: {target}"
+    copied_traceroute: str = "Traceroute to {target} from {source}"
+    copied_timestamp: str = "Timestamp: {timestamp} UTC"
+    copied_active: str = "active path"
+    copied_filtered: str = "filtered"
+    copied_candidate: str = "candidate"
+    copied_error: str = "An error occurred while parsing the output: '{error}'"
     ip_error: str = "Unable to determine IP Address"
     no_ip: str = "No {protocol} Address"
     ip_select: str = "Select an IP Address"
@@ -181,6 +217,9 @@ class Text(HyperglassModel):
     as_path_internal: str = "Internal"
     # Tooltip of an AS in a route's AS path when its organization isn't known.
     as_path_asn: str = "AS{asn}"  # Formatted by Javascript
+    # AS path chart: the name of an exchange point whose name isn't known, and of AS 0.
+    as_path_ixp: str = "IXP"
+    as_path_private: str = "Private/Unknown"
     # Results view: the button that copies a link to the query, its confirmation, and the
     # label of the field that shows the link when the clipboard isn't available.
     copy_link: str = "Copy Link"

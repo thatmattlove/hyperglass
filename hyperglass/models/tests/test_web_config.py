@@ -277,3 +277,91 @@ def test_locale_rejects_other_values(value):
     """Only a language, script and region: the browser rejects a malformed tag (#605)."""
     with pytest.raises(ValidationError):
         Web(locale=value)
+
+
+# The result tables' headers and placeholders, the AS path chart's labels and the copied
+# text, as they were hard-coded in English before they became configurable (#651).
+RESULT_TEXT_DEFAULTS = {
+    "route_prefix": "Prefix",
+    "route_rpki_state": "RPKI State",
+    "route_as_path": "AS Path",
+    "route_next_hop": "Next Hop",
+    "route_weight": "Weight",
+    "route_local_preference": "Local Preference",
+    "route_med": "MED",
+    "route_communities": "Communities",
+    "route_originator": "Originator",
+    "route_peer": "Peer",
+    "route_age": "Age",
+    "traceroute_hop": "Hop",
+    "traceroute_ip_address": "IP Address",
+    "traceroute_hostname": "Hostname",
+    "traceroute_asn": "ASN",
+    "traceroute_loss": "Loss",
+    "traceroute_sent": "Sent",
+    "traceroute_last": "Last",
+    "traceroute_avg": "AVG",
+    "traceroute_best": "Best",
+    "traceroute_worst": "Worst",
+    "traceroute_no_value": "—",
+    "traceroute_no_rtt": "*",
+    "as_path_ixp": "IXP",
+    "as_path_private": "Private/Unknown",
+    "copied_routes": "Routes For: {target}",
+    "copied_traceroute": "Traceroute to {target} from {source}",
+    "copied_timestamp": "Timestamp: {timestamp} UTC",
+    "copied_active": "active path",
+    "copied_filtered": "filtered",
+    "copied_candidate": "candidate",
+    "copied_error": "An error occurred while parsing the output: '{error}'",
+}
+
+
+def test_result_text_defaults():
+    """The result tables, AS path chart and copied text keep their English by default (#651)."""
+    text = Text()
+    assert {key: getattr(text, key) for key in RESULT_TEXT_DEFAULTS} == RESULT_TEXT_DEFAULTS
+
+
+def test_result_text_is_exported_camel_case():
+    """The UI receives the result text in camelCase, with configured values (#651)."""
+    exported = Text(traceroute_hop="Saut", copied_active="chemin actif").model_dump(by_alias=True)
+    assert exported["tracerouteHop"] == "Saut"
+    assert exported["copiedActive"] == "chemin actif"
+    assert exported["tracerouteNoValue"] == "—"
+    assert exported["asPathPrivate"] == "Private/Unknown"
+
+
+def test_route_table_headers_come_from_web_text():
+    """The route table's headers, which the copied text also uses, are `web.text` (#651)."""
+    # Project
+    from hyperglass.configuration.validate import init_ui_params
+
+    # Local
+    from ..config.params import Params
+    from ..config.devices import Devices
+
+    default = init_ui_params(params=Params(), devices=Devices()).parsed_data_fields
+    assert [header for header, *_ in default] == [
+        "Prefix",
+        "Active",
+        "RPKI State",
+        "AS Path",
+        "Next Hop",
+        "Origin",
+        "Weight",
+        "Local Preference",
+        "MED",
+        "Communities",
+        "Originator",
+        "Peer",
+        "Age",
+    ]
+    # Hidden columns are never rendered, so they keep a plain label.
+    assert [header for header, _, align in default if align is None] == ["Active", "Origin"]
+
+    params = Params(web={"text": {"route_prefix": "Préfixe", "route_as_path": "Chemin AS"}})
+    fields = init_ui_params(params=params, devices=Devices()).parsed_data_fields
+    assert fields[0] == ("Préfixe", "prefix", "left")
+    assert fields[3] == ("Chemin AS", "as_path", "left")
+    assert fields[1] == ("Active", "active", None)

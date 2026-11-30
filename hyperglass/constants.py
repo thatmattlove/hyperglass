@@ -83,20 +83,24 @@ DNS_OVER_HTTPS = {
     "server": "/api/dns",
 }
 
+# The route table's columns: the header, the route field and the alignment. A shown
+# column's header is the `web.text` key of its label, which also labels the field in the
+# copied text. `None` hides the column: the table and the copied text both leave it out,
+# so its header is a plain label that is never rendered, and isn't configurable.
 PARSED_RESPONSE_FIELDS = (
-    ("Prefix", "prefix", "left"),
+    ("route_prefix", "prefix", "left"),
     ("Active", "active", None),
-    ("RPKI State", "rpki_state", "center"),
-    ("AS Path", "as_path", "left"),
-    ("Next Hop", "next_hop", "left"),
+    ("route_rpki_state", "rpki_state", "center"),
+    ("route_as_path", "as_path", "left"),
+    ("route_next_hop", "next_hop", "left"),
     ("Origin", "source_as", None),
-    ("Weight", "weight", "center"),
-    ("Local Preference", "local_preference", "center"),
-    ("MED", "med", "center"),
-    ("Communities", "communities", "center"),
-    ("Originator", "source_rid", "right"),
-    ("Peer", "peer_rid", "right"),
-    ("Age", "age", "right"),
+    ("route_weight", "weight", "center"),
+    ("route_local_preference", "local_preference", "center"),
+    ("route_med", "med", "center"),
+    ("route_communities", "communities", "center"),
+    ("route_originator", "source_rid", "right"),
+    ("route_peer", "peer_rid", "right"),
+    ("route_age", "age", "right"),
 )
 
 SUPPORTED_QUERY_FIELDS = ("query_location", "query_type", "query_target", "query_vrf")

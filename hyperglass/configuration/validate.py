@@ -158,6 +158,10 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
         version=__version__,
         devices=devices.frontend(),
         developer_mode=Settings.dev_mode,
-        parsed_data_fields=PARSED_RESPONSE_FIELDS,
+        parsed_data_fields=tuple(
+            # A hidden column (`align` is `None`) keeps its plain, never rendered label.
+            (header if align is None else getattr(params.web.text, header), accessor, align)
+            for header, accessor, align in PARSED_RESPONSE_FIELDS
+        ),
         content={"credit": content_credit, "greeting": content_greeting},
     )
