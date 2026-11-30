@@ -143,14 +143,24 @@ export const LookingGlassForm = (): JSX.Element => {
     [],
   );
 
-  const directive = useMemo<Directive | null>(() => {
-    const tmp = getDirective();
-    if (tmp !== null && tmp.fieldType === null) {
+  const directive = useMemo<Directive | null>(
+    () => getDirective(),
+    [form.queryType, form.queryLocation, getDirective],
+  );
+
+  // A query type with no target field still submits a placeholder. This used to run inside
+  // the memo above. React 19 rejects that store update during render, so the rerun never
+  // submits.
+  useEffect(() => {
+    if (
+      directive !== null &&
+      directive.fieldType === null &&
+      !isEqual(form.queryTarget, ['null'])
+    ) {
       setFormValue('queryTarget', ['null']);
       setValue('queryTarget', ['null']);
     }
-    return tmp;
-  }, [form.queryType, form.queryLocation, getDirective]);
+  }, [directive, form.queryTarget, setFormValue, setValue]);
 
   async function submitHandler(): Promise<void> {
     if (process.env.NODE_ENV === 'development') {
@@ -339,6 +349,12 @@ export const LookingGlassForm = (): JSX.Element => {
     // field. (A variable the query type no longer has has no field to show it.)
     const after = useFormState.getState();
     const selected = after.getDirective();
+    // The placeholder has to be in the store before the render that submits. Setting it
+    // while rendering is what React 19 refuses.
+    if (selected?.fieldType === null) {
+      setFormValue('queryTarget', ['null']);
+      setValue('queryTarget', ['null']);
+    }
     const droppedVariables = Object.entries(query.queryVariables).filter(
       ([id, value]) =>
         after.form.queryVariables[id] !== value &&

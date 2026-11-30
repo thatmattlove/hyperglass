@@ -177,9 +177,14 @@ function queries(): Record<string, unknown>[] {
 }
 
 function noindex(): boolean {
-  return head.some(
-    el => el.type === 'meta' && el.props.name === 'robots' && el.props.content === 'noindex',
-  );
+  return head.some(el => {
+    if (el.type !== 'meta') {
+      return false;
+    }
+    // React 19 types element props as unknown.
+    const props = el.props as { name?: string; content?: string };
+    return props.name === 'robots' && props.content === 'noindex';
+  });
 }
 
 /** Open the page at this address. */
