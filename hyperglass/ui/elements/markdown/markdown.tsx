@@ -1,45 +1,58 @@
 import ReactMarkdown from 'react-markdown';
-import gfm from 'remark-gfm';
+import remarkGfm from 'remark-gfm';
 import {
   Br,
   CodeBlock,
   Divider,
-  Heading,
+  heading,
   InlineCode,
+  Input,
   Link,
-  List,
   ListItem,
+  OrderedListElement,
   Paragraph,
   Table,
   TableBody,
   TableCell,
   TableHead,
+  TableHeaderCell,
   TableRow,
+  UnorderedListElement,
 } from './elements';
 
-import type { ReactMarkdownProps } from 'react-markdown';
+import type { Components } from 'react-markdown';
 
 interface MarkdownProps {
   content: string;
 }
 
-const renderers = {
-  break: Br,
-  link: Link,
-  list: List,
+const components: Components = {
+  a: Link,
+  br: Br,
+  code: InlineCode,
+  h1: heading(1),
+  h2: heading(2),
+  h3: heading(3),
+  h4: heading(4),
+  h5: heading(5),
+  h6: heading(6),
+  hr: Divider,
+  input: Input,
+  li: ListItem,
+  ol: OrderedListElement,
+  p: Paragraph,
+  pre: CodeBlock,
   table: Table,
-  code: CodeBlock,
-  heading: Heading,
-  tableRow: TableRow,
-  listItem: ListItem,
-  tableHead: TableHead,
-  tableBody: TableBody,
-  paragraph: Paragraph,
-  tableCell: TableCell,
-  inlineCode: InlineCode,
-  thematicBreak: Divider,
-} as ReactMarkdownProps['renderers'];
+  tbody: TableBody,
+  td: TableCell,
+  th: TableHeaderCell,
+  thead: TableHead,
+  tr: TableRow,
+  ul: UnorderedListElement,
+};
 
 export const Markdown = (props: MarkdownProps): JSX.Element => (
-  <ReactMarkdown plugins={[gfm]} renderers={renderers} source={props.content} />
+  <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+    {props.content}
+  </ReactMarkdown>
 );
