@@ -57,11 +57,26 @@ def _merged_state(node: dict) -> dict:
     return dict(node)
 
 
+def _segment_members(node: t.Any) -> t.Optional[list]:
+    """Return a node's own AS path members, or None if it lists none."""
+    if not isinstance(node, dict):
+        return None
+    members = _first_key(node, "member", "members")
+    if isinstance(members, (str, int)):
+        members = [members]
+    if isinstance(members, list) and members and not isinstance(members[0], dict):
+        return members
+    return None
+
+
 def _segments(obj: t.Any, kind: str = "") -> t.Iterator[t.Tuple[str, list]]:
     """Yield each AS path segment's type and members.
 
     OpenConfig may put the type beside the members, on the enclosing segment, or in
     its `config` or `state`, so a segment inherits the type of the node it is in.
+    A segment's members are read from one place only, so a segment that repeats
+    them is counted once: the segment itself when it lists them, else its `state`,
+    else its `config`.
     """
     if isinstance(obj, list):
         for value in obj:
@@ -78,13 +93,17 @@ def _segments(obj: t.Any, kind: str = "") -> t.Iterator[t.Tuple[str, list]]:
         ),
         kind,
     )
-    members = _first_key(obj, "member", "members")
-    if isinstance(members, (str, int)):
-        members = [members]
-    if isinstance(members, list) and members and not isinstance(members[0], dict):
+    members = _segment_members(obj)
+    if members is not None:
         yield kind, members
-    for value in obj.values():
-        yield from _segments(value, kind)
+        skip = {"config", "state"}
+    elif _segment_members(obj.get("state")) is not None:
+        skip = {"config"}
+    else:
+        skip = set()
+    for key, value in obj.items():
+        if key not in skip:
+            yield from _segments(value, kind)
 
 
 def _as_members(node: dict) -> t.List[int]:
