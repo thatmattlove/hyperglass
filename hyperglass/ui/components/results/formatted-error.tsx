@@ -20,7 +20,12 @@ function formatError(text: string, values: string[], regex: RegExp): FormatError
     }
 
     return prev.concat(
-      values.includes(current) ? <strong key={i + current}>{current}</strong> : current,
+      values.includes(current) ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a message never change order.
+        <strong key={i + current}>{current}</strong>
+      ) : (
+        current
+      ),
     );
   }, [] as FormatError[]);
 }

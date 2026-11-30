@@ -115,6 +115,7 @@ const _DynamicIcon = (props: DynamicIconProps): JSX.Element => {
   // Create a string representation of the icon family and name mapping for memoization.
   const key = Object.entries(iconObj).flat().join('--');
   try {
+    // biome-ignore lint/correctness/useHookAtTopLevel: the hook runs on every render; the try block only catches icon errors.
     const [library, iconName] = useMemo(() => {
       return iconPath(iconObj);
     }, [key]);
@@ -127,6 +128,7 @@ const _DynamicIcon = (props: DynamicIconProps): JSX.Element => {
     // family/icon names are changed. Attempt to dynamically import icon from formatted
     // library/icon name.
 
+    // biome-ignore lint/correctness/useHookAtTopLevel: the hook runs on every render; the try block only catches icon errors.
     const Component = useMemo(
       () =>
         dynamic(() =>
@@ -142,6 +144,7 @@ const _DynamicIcon = (props: DynamicIconProps): JSX.Element => {
             .catch(error => {
               // Handle any error that occurs during dynamic import.
               console.error(error);
+              // biome-ignore lint/correctness/noComponentHookFactories: the fallback is created once per failed import and memoized.
               const CaughtError = (): JSX.Element => <ErrorIcon message={String(error)} />;
               return CaughtError;
             }),
