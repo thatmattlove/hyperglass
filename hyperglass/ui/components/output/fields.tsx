@@ -224,7 +224,7 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
 
   const paths = [] as JSX.Element[];
 
-  path.map((asn, i) => {
+  path.forEach((asn, i) => {
     const asnStr = String(asn);
     const orgName = asnOrgs?.[asnStr]?.name;
     // "ASN - ORG", shared with the copy-to-clipboard text.
