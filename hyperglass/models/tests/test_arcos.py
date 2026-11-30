@@ -125,6 +125,24 @@ def test_attr_index_path():
     assert route.communities == ["65100:1", "65100:2"]
 
 
+def test_communities_in_config_and_state_are_listed_once():
+    params = use_state("params")
+    params.structured.communities.mode = "deny"
+    params.structured.communities.items = []
+    use_state().redis.set("params", params)
+    text = (FIXTURES / "route4-attrset.json").read_text()
+    state = '"state": {\n                        "community": ["65100:1", "65100:2"]'
+    assert state in text
+    text = text.replace(
+        state,
+        '"config": {"community": ["65100:1", "65100:2"]},'
+        ' "state": {"community": ["65100:2", "65100:1", "65100:3"]',
+    )
+    (route,) = parse_arcos(text, "10.0.0.0/16").routes
+    # Each community once, in the order first seen: config before state.
+    assert route.communities == ["65100:1", "65100:2", "65100:3"]
+
+
 def test_missing_prefix_is_empty_table():
     table = parse_arcos((FIXTURES / "route4.json").read_text(), "203.0.113.0/24")
     assert table.count == 0 and table.routes == []

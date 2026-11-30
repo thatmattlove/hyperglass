@@ -138,14 +138,9 @@ def _communities(node: dict) -> t.List[str]:
             values = parse_communities(value)
             if all(map(is_community, values)):
                 found.extend(values)
-    # Preserve order while dropping duplicates introduced by nested state copies.
-    seen = set()
-    unique = []
-    for item in found:
-        if item not in seen:
-            seen.add(item)
-            unique.append(item)
-    return unique
+    # Nested `config` and `state` copies can repeat a community; `BGPRoute`
+    # lists each community once, in first-seen order.
+    return found
 
 
 def _next_hop(node: dict) -> str:
