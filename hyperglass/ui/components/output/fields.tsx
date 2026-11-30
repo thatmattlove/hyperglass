@@ -330,9 +330,9 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
             fontWeight="normal"
             whiteSpace="pre-wrap"
           >
-            {communities.map((community, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a route can repeat a community, so the index keeps the key unique
-              <Text key={`${i}-${community}`} as="div">
+            {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
+            {[...new Set(communities)].map(community => (
+              <Text key={community} as="div">
                 {formatCommunity(community)}
               </Text>
             ))}

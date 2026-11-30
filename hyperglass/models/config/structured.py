@@ -126,6 +126,17 @@ class Structured(HyperglassModel):
         }.get(kind)
         return flag is not False
 
+    def defers_enrichment(self) -> bool:
+        """Return whether any query can finish its enrichment after the response.
+
+        Only then can a response be `pending`, and only then does the UI poll
+        `GET /api/query/{query_id}/enrichment`. Matches `is_async_enrichment_enabled`.
+        """
+        config = self.ip_enrichment
+        return (config.enrich_traceroute and self.enabled_for("traceroute")) or (
+            config.mode == "async" and config.enrich_bgproute and self.enabled_for("bgp_route")
+        )
+
     def is_async_enrichment_enabled(self, output: t.Any) -> bool:
         """Return whether an output should be enriched after the initial response."""
         config = self.ip_enrichment
