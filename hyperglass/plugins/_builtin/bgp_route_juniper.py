@@ -2,7 +2,7 @@
 
 # Standard Library
 import re
-from typing import TYPE_CHECKING, List, Sequence, Generator
+from typing import TYPE_CHECKING, Sequence
 
 # Third Party
 import xmltodict  # type: ignore
@@ -28,41 +28,30 @@ if TYPE_CHECKING:
     from .._output import OutputType
 
 
-REMOVE_PATTERNS = (
-    # The XML response can a CLI banner appended to the end of the XML
-    # string. For example:
-    # ```
-    # <rpc-reply>
-    # ...
-    # <cli>
-    #   <banner>{master}</banner>
-    # </cli>
-    # </rpc-reply>
-    #
-    # {master} noqa: E800
-    # ```
-    #
-    # This pattern will remove anything inside braces, including the braces.
-    r"\{.+\}",
-)
+# Junos prints a CLI banner showing the routing engine or cluster node role on a
+# line of its own after the XML reply, for example:
+# ```
+# <rpc-reply>
+# ...
+# </rpc-reply>
+#
+# {master}
+# ```
+#
+# Forms include `{master}`, `{backup}`, `{master:0}`, `{linecard:2}`,
+# `{master:member0-re0}` (virtual chassis) and `{primary:node0}`,
+# `{secondary-hold:node1}` (chassis cluster). Only a whole line holding nothing
+# but such a banner is removed: braces inside XML text, such as an AS_SET in an
+# AS path (`65000 {13335 64512} I`) or a device error message, are kept. The
+# role must start with a letter, so a line holding only an AS_SET such as
+# `{13335}` is never taken for a banner.
+BANNER_PATTERN = re.compile(r"\{[A-Za-z][\w.-]*(?::[\w.-]+)?\}")
 
 
 def clean_xml_output(output: str) -> str:
-    """Remove Juniper-specific patterns from output."""
-
-    def scrub(lines: List[str]) -> Generator[str, None, None]:
-        """Clean & remove each pattern from each line."""
-        for pattern in REMOVE_PATTERNS:
-            for line in lines:
-                # Remove the pattern & strip extra newlines
-                scrubbed = re.sub(pattern, "", line.strip())
-                # Only return non-empty and non-newline lines
-                if scrubbed and scrubbed != "\n":
-                    yield scrubbed
-
-    lines = scrub(output.splitlines())
-
-    return "\n".join(lines)
+    """Remove Junos CLI banner lines and blank lines from output."""
+    lines = (line.strip() for line in output.splitlines())
+    return "\n".join(line for line in lines if line and not BANNER_PATTERN.fullmatch(line))
 
 
 def parse_juniper(output: Sequence[str]) -> "OutputDataModel":  # noqa: C901
