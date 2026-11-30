@@ -34,6 +34,7 @@ def test_legacy_algorithms_opt_in(platform):
     "platform,kwargs",
     [
         ("cisco_ios_telnet", {}),
+        ("cisco_ios_serial", {}),
         ("http", {}),
         ("cisco_ios", {"driver": "hyperglass_http_client"}),
     ],

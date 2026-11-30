@@ -20,7 +20,7 @@ from netmiko import (  # type: ignore
     NetMikoAuthenticationException,
 )
 from netmiko.exceptions import ReadTimeout
-from netmiko.ssh_dispatcher import ssh_dispatcher  # type: ignore
+from netmiko.ssh_dispatcher import platforms, ssh_dispatcher  # type: ignore
 
 # Project
 from hyperglass.log import log
@@ -159,11 +159,12 @@ def open_session(
 
     With `legacy_algorithms`, the session also offers SHA-1 key exchange and `ssh-rsa` (#418).
     """
-    if legacy_algorithms:
+    if legacy_algorithms and driver_kwargs["device_type"] in platforms:
         session = legacy_session_class(ssh_dispatcher(driver_kwargs["device_type"]))(
             **driver_kwargs
         )
     else:
+        # Also raises netmiko's "Unsupported 'device_type'" for an unknown device type.
         session = ConnectHandler(**driver_kwargs)
     if not disable_paging:
         session.disable_paging = lambda *args, **kwargs: ""
@@ -175,12 +176,16 @@ def open_session(
 def legacy_key_args(driver_kwargs: t.Dict[str, t.Any], legacy: bool) -> t.Dict[str, t.Any]:
     """Return a `pkey` that can sign `ssh-rsa`, when legacy algorithms are on and the key is RSA.
 
-    Paramiko 5 RSA keys sign only `rsa-sha2-*`, which IOS 15 refuses (#418).
+    Paramiko 5 RSA keys sign only `rsa-sha2-*`, which IOS 15 refuses (#418). The key
+    file and key search are turned off, so paramiko does not retry the same key as a
+    stock `RSAKey`, which cannot sign `ssh-rsa`, after the device rejects it.
     """
     if not legacy:
         return {}
     pkey = load_legacy_pkey(str(driver_kwargs["key_file"]), driver_kwargs.get("passphrase"))
-    return {} if pkey is None else {"pkey": pkey}
+    if pkey is None:
+        return {}
+    return {"pkey": pkey, "key_file": None, "use_keys": False, "allow_agent": False}
 
 
 def collect_commands(

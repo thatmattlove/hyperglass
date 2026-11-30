@@ -1000,10 +1000,10 @@ class SSHTunnelForwarder:
             self.logger.debug("Connecting via proxy: {0}".format(proxy_repr))
             _socket = self.ssh_proxy
         else:
-            _socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        if isinstance(_socket, socket.socket):
-            _socket.settimeout(self.gateway_timeout)
-            _socket.connect((self.ssh_host, self.ssh_port))
+            # create_connection picks the address family, so an IPv6 gateway works.
+            _socket = socket.create_connection(
+                (self.ssh_host, self.ssh_port), timeout=self.gateway_timeout
+            )
         transport = self.transport_class(_socket)
         transport.set_keepalive(self.set_keepalive)
         transport.use_compression(compress=self.compression)

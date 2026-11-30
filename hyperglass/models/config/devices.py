@@ -428,7 +428,7 @@ class Device(HyperglassModelWithId, extra="allow"):
         """Allow legacy SSH algorithms only on a device that connects over SSH."""
         platform = info.data.get("platform") or ""
         driver = get_driver(platform, info.data.get("driver"))
-        if value and (driver != "netmiko" or "telnet" in platform):
+        if value and (driver != "netmiko" or "telnet" in platform or platform.endswith("_serial")):
             raise ConfigError(
                 "Device '{device}' sets 'ssh_legacy_algorithms', but does not connect over SSH.",
                 device=info.data.get("name"),
