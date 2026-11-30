@@ -1,4 +1,4 @@
-FROM python:3.13-alpine AS base
+FROM python:3.15-alpine AS base
 # Pull patched Alpine packages (zlib, expat, musl, sqlite, libxml2, ...) on top of
 # the base image so the image does not wait for an upstream base rebuild.
 RUN apk upgrade --no-cache
@@ -62,12 +62,12 @@ COPY . .
 # that directory belongs to the runtime user. The rest of /opt stays root-owned.
 RUN pip3 install --no-cache-dir -e . --no-deps \
   && rm -rf /root/.cache/pip \
-    /opt/venv/lib/python3.13/site-packages/pip \
-    /opt/venv/lib/python3.13/site-packages/pip-*.dist-info \
-    /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
-    /usr/local/lib/python3.13/site-packages/pip \
-    /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
-    /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+    /opt/venv/lib/python3.*/site-packages/pip \
+    /opt/venv/lib/python3.*/site-packages/pip-*.dist-info \
+    /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.* \
+    /usr/local/lib/python3.*/site-packages/pip \
+    /usr/local/lib/python3.*/site-packages/pip-*.dist-info \
+    /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.* \
   && chown hyperglass:hyperglass /opt/hyperglass/hyperglass/plugins/external
 
 # A fixed UID/GID lets operators chown a bind-mounted /etc/hyperglass to match.
