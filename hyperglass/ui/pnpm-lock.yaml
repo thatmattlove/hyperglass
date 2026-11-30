@@ -124,8 +124,8 @@ importers:
         specifier: ^5.3.3
         version: 5.3.3
       vest:
-        specifier: ^3.2.8
-        version: 3.2.8
+        specifier: ^6.0.0
+        version: 6.3.4
       zustand:
         specifier: ^5.0.16
         version: 5.0.16(@types/react@18.2.60)(react@18.2.0)(use-sync-external-store@1.2.0(react@18.2.0))
@@ -1749,6 +1749,9 @@ packages:
   compute-scroll-into-view@3.0.3:
     resolution: {integrity: sha512-nadqwNxghAGTamwIqQSG433W6OADZx2vCo3UXHNrzTRHK/htu+7+L0zhjEoaeaQVNAi3YgqWDv8+tzf0hRfR+A==}
 
+  context@4.0.18:
+    resolution: {integrity: sha512-kJoI6eSw+haK++CDuGzitDDRiydybT7HX1ChiZPqcTootjXzEJEHOlpl/jY4ymiZTVhv7bW7ziVQuKYVD9TfVA==}
+
   convert-source-map@1.8.0:
     resolution: {integrity: sha512-+OQdjP49zViI/6i7nIJpA8rAl4sV/JdPfU9nZs3VqOwGIgizICvuN2ru6fMd+4llL0tar18UYJXfZ/TWtmhUjA==}
 
@@ -2402,6 +2405,9 @@ packages:
   ms@2.1.2:
     resolution: {integrity: sha512-sGkPx+VjMtmA6MX27oA4FBFELFCZZ4S4XqeGOXCv68tT+jb3vk/RyaKWP0PTKyWtmLSM0b+adUTEvbs1PEaH2w==}
 
+  n4s@6.2.2:
+    resolution: {integrity: sha512-uasGNzSesDlOGV/aTpYUWIlVYfX4sAR6lur7BAr2dFSZ7AYI/2u525zmIQWM92sTvpTJKYJUr2rbK4wXP2f4cg==}
+
   nanoid@3.3.18:
     resolution: {integrity: sha512-DTg4MJbGMWkfi6VZFdNt2/caMbQy4Ou+Op/hJQvGEWcnVfoA1QA+xzRKAzw9jD6+GVOOeYr/mIcuDSdug6F6+w==}
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
@@ -2948,8 +2954,14 @@ packages:
     resolution: {integrity: sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g==}
     engines: {node: '>=18.12.0'}
 
-  vest@3.2.8:
-    resolution: {integrity: sha512-O+GLawwfIO7ESODaJMevsI+LL959dZzjwK6oUYzMTxog+6fZ8U/NPR/ITX6tmECb8EEUVuLkNJ1lGOkoor35SA==}
+  vest-utils@2.0.18:
+    resolution: {integrity: sha512-Pn897hpDMROyfrycky71azKpToZAlD65gLwj+Zp52laLKLy4m3xinzhuXqilAC2Doon81fFjmcYIggJlaikxAA==}
+
+  vest@6.3.4:
+    resolution: {integrity: sha512-P3Lg3Q4l0DdggdIfr4SxfXGc0xjlzWTQ43363bnchsgP9Bqm1wQpHyD+aP5WVTerVsmy9jEpYP8nxoT2rgwRtQ==}
+
+  vestjs-runtime@2.0.18:
+    resolution: {integrity: sha512-OfqQNdeIPaViinLzGolAB0DhxZIDIOokBhbCdlzXpR+TuQFXTPZ1TZbVyXvR50ryyvyNZXzLnX1D8gQay439Dw==}
 
   vfile-message@2.0.4:
     resolution: {integrity: sha512-DjssxRGkMvifUOJre00juHoP9DPWuzjxKuMDrhNbk2TdaYYBNMStsNhEOt3idrtI12VQYM/1+iM0KOzXi4pxwQ==}
@@ -4858,6 +4870,10 @@ snapshots:
 
   compute-scroll-into-view@3.0.3: {}
 
+  context@4.0.18:
+    dependencies:
+      vest-utils: 2.0.18
+
   convert-source-map@1.8.0:
     dependencies:
       safe-buffer: 5.1.2
@@ -5536,6 +5552,11 @@ snapshots:
 
   ms@2.1.2: {}
 
+  n4s@6.2.2:
+    dependencies:
+      context: 4.0.18
+      vest-utils: 2.0.18
+
   nanoid@3.3.18: {}
 
   next@15.5.28(@babel/core@8.1.4)(@types/node@20.11.20)(babel-plugin-macros@3.1.0)(react-dom@18.2.0(react@18.2.0))(react@18.2.0):
@@ -6125,7 +6146,19 @@ snapshots:
 
   verkit@0.5.0: {}
 
-  vest@3.2.8: {}
+  vest-utils@2.0.18: {}
+
+  vest@6.3.4:
+    dependencies:
+      context: 4.0.18
+      n4s: 6.2.2
+      vest-utils: 2.0.18
+      vestjs-runtime: 2.0.18
+
+  vestjs-runtime@2.0.18:
+    dependencies:
+      context: 4.0.18
+      vest-utils: 2.0.18
 
   vfile-message@2.0.4:
     dependencies:
