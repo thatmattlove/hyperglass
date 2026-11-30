@@ -62,12 +62,12 @@ COPY . .
 # that directory belongs to the runtime user. The rest of /opt stays root-owned.
 RUN pip3 install --no-cache-dir -e . --no-deps \
   && rm -rf /root/.cache/pip \
-    /opt/venv/lib/python3.13/site-packages/pip \
-    /opt/venv/lib/python3.13/site-packages/pip-*.dist-info \
-    /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13 \
-    /usr/local/lib/python3.13/site-packages/pip \
-    /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
-    /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+    /opt/venv/lib/python3.*/site-packages/pip \
+    /opt/venv/lib/python3.*/site-packages/pip-*.dist-info \
+    /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.* \
+    /usr/local/lib/python3.*/site-packages/pip \
+    /usr/local/lib/python3.*/site-packages/pip-*.dist-info \
+    /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.* \
   && chown hyperglass:hyperglass /opt/hyperglass/hyperglass/plugins/external
 
 # A fixed UID/GID lets operators chown a bind-mounted /etc/hyperglass to match.
