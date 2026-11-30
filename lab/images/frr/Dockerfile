@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.24
 RUN apk add --no-cache frr openssh traceroute iputils iproute2 \
     && ssh-keygen -A \
     && adduser -D -s /bin/sh lg && echo "lg:lg" | chpasswd \
