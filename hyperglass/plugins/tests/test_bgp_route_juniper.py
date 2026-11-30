@@ -236,17 +236,12 @@ def test_juniper_device_error_is_logged_not_returned():
     assert response.content["output"] == use_state("params").messages.general
 
 
-def test_juniper_device_error_with_braces_is_logged_intact(monkeypatch):
+def test_juniper_device_error_with_braces_is_logged_intact():
     """Braces in the device's message are logged as sent, not read as placeholders (#547).
 
-    `clean_xml_output` removes brace pairs on a line, such as the `{master}` banner,
-    before the reply is parsed, so it is bypassed here to pin the error path itself:
-    the device text must not go through `_safe_format`, which blanks `{...}`.
+    The device text must not go through `_safe_format`, which blanks `{...}`.
     """
     text = "unknown command {master:0} near {target}"
-    monkeypatch.setattr(
-        "hyperglass.plugins._builtin.bgp_route_juniper.clean_xml_output", lambda output: output
-    )
     error, records = _capture_device_error(_device_error(text))
 
     assert error.message == "Device returned an error"
