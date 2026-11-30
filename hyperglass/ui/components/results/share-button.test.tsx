@@ -209,9 +209,10 @@ describe('ShareButton', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       await waitFor(() => expect(trigger).toHaveFocus());
       // Focus coming back doesn't open the tooltip over the content. The tooltip opens on
-      // a zero-delay timer set by that focus; one set after it runs after it.
+      // a zero-delay timer set by that focus; one set after it runs after it. Motion 14
+      // keeps a tooltip that is closing mounted until that animation ends.
       await act(() => new Promise(resolve => setTimeout(resolve, 0)));
-      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
     });
 
     it('shows the tooltip on the next focus after a close that moved focus elsewhere', async () => {
