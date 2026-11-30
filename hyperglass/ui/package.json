@@ -34,7 +34,7 @@
     "merge-anything": "^4.0.1",
     "next": "15.5.28",
     "palette-by-numbers": "^0.1.6",
-    "plur": "^4.0.0",
+    "plur": "^7.0.0",
     "react": "^18.2.0",
     "react-countdown": "^2.3.0",
     "react-device-detect": "^1.15.0",
