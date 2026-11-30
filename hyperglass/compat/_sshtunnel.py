@@ -1261,10 +1261,7 @@ class SSHTunnelForwarder:
                     text in str(error)
                     for text in ("no acceptable kex algorithm", "no acceptable host key")
                 ):
-                    self.logger.warning(
-                        "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
-                        "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
-                    )
+                    self.logger.warning(self._legacy_algorithms_hint())
                 raise
 
         if self.ssh_password:  # avoid conflict using both pass and pkey
@@ -1288,13 +1285,22 @@ class SSHTunnelForwarder:
                     text in str(error)
                     for text in ("no acceptable kex algorithm", "no acceptable host key")
                 ):
-                    self.logger.warning(
-                        "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
-                        "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
-                    )
+                    self.logger.warning(self._legacy_algorithms_hint())
                 raise
 
         self.logger.error("Could not open connection to gateway")
+
+    def _legacy_algorithms_hint(self) -> str:
+        """Explain a proxy that rejected every SSH algorithm offered (#418)."""
+        if self.transport_class is not paramiko.Transport:
+            return (
+                "The SSH proxy rejected the SSH algorithms Hyperglass offers, "
+                "although 'ssh_legacy_algorithms' is on (#418)."
+            )
+        return (
+            "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
+            "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
+        )
 
     def _serve_forever_wrapper(self, _srv, poll_interval=0.1) -> None:
         """Wrapper for the server created for a SSH forward."""

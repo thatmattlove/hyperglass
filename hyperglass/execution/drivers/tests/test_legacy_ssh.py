@@ -242,7 +242,13 @@ def test_proxy_setting_sets_tunnel_transport(monkeypatch, tmp_path, legacy):
     assert conn.setup_proxy()() is tunnel
     assert (tunnel.transport_class is LegacyTransport) is legacy
     # The key path is passed as before; `LegacyTransport` signs `ssh-rsa` with it.
-    assert open_tunnel.call_args.kwargs["ssh_pkey"] == path.as_posix()
+    kwargs = open_tunnel.call_args.kwargs
+    assert kwargs["ssh_pkey"] == path.as_posix()
+    # Only the configured key: no agent and no ~/.ssh/config identity with the option on.
+    assert ("allow_agent" in kwargs) is legacy
+    if legacy:
+        assert kwargs["allow_agent"] is False
+        assert kwargs["ssh_config_file"] is None
 
 
 class _AuthServer(paramiko.ServerInterface):
@@ -441,22 +447,25 @@ def test_rejected_rsa_key_then_password_logs_in(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "error,proxy,warned",
+    "error,legacy,warned",
     [
-        ("Incompatible ssh peer (no acceptable kex algorithm)", None, True),
-        ("Incompatible ssh peer (no acceptable host key)", object(), True),
-        ("Connection timed out", None, False),
+        ("Incompatible ssh peer (no acceptable kex algorithm)", False, True),
+        ("Incompatible ssh peer (no acceptable host key)", True, True),
+        ("Connection timed out", False, False),
     ],
 )
-def test_incompatible_peer_names_the_option(monkeypatch, error, proxy, warned):
+def test_incompatible_peer_hint(monkeypatch, error, legacy, warned):
+    """Name the option when it is off; say the peer still refused when it is on."""
     logger = Mock()
     monkeypatch.setattr(ssh_netmiko, "log", logger)
-    ssh_netmiko.warn_legacy_algorithms(Exception(error), SimpleNamespace(name="iosv", proxy=proxy))
+    device = SimpleNamespace(name="iosv", proxy=None, ssh_legacy_algorithms=legacy)
+    ssh_netmiko.warn_legacy_algorithms(Exception(error), device)
     assert logger.bind.called is warned
     if warned:
         message = logger.bind.return_value.warning.call_args.args[0]
         assert "ssh_legacy_algorithms" in message
-        assert ("SSH proxy" in message) is (proxy is not None)
+        assert ("although" in message) is legacy
+        assert ("Set " in message) is not legacy
 
 
 def test_unknown_device_type_keeps_netmiko_error():
@@ -510,8 +519,9 @@ def test_tunnel_connects_to_an_ipv6_gateway():
         listener.close()
 
 
-def test_incompatible_proxy_names_the_option():
-    """An SSH proxy that offers only legacy algorithms logs the proxy option, then fails."""
+@pytest.mark.parametrize("legacy", [False, True])
+def test_incompatible_proxy_hint(legacy):
+    """An SSH proxy that refuses every algorithm logs a hint about the option, then fails."""
     # Project
     from hyperglass.compat import SSHTunnelForwarder
 
@@ -526,8 +536,81 @@ def test_incompatible_proxy_names_the_option():
     forwarder.ssh_username = "lg"
     forwarder.logger = Mock()
     forwarder._get_transport = lambda: transport
+    forwarder.transport_class = LegacyTransport if legacy else paramiko.Transport
     with pytest.raises(paramiko.SSHException, match="no acceptable host key"):
         forwarder._connect_to_gateway()
     message = forwarder.logger.warning.call_args.args[0]
     assert "ssh_legacy_algorithms" in message
     assert "proxy" in message
+    assert ("although" in message) is legacy
+
+
+@pytest.mark.parametrize("fmt", ["pem", "openssh"])
+def test_unencrypted_key_with_password_still_loads(tmp_path, fmt):
+    """Key plus password on an unencrypted key: the password is not a passphrase here."""
+    path = tmp_path / "id_rsa"
+    key = _rsa_key()
+    form = PrivateFormat.OpenSSH if fmt == "openssh" else PrivateFormat.TraditionalOpenSSL
+    path.write_bytes(key.private_bytes(Encoding.PEM, form, NoEncryption()))
+    device = _key_device(path, "encrypted_key", "device password")
+    assert isinstance(ssh_netmiko.auth_args(device, True)["pkey"], paramiko.RSAKey)
+
+
+def test_unencrypted_key_with_password_logs_in(tmp_path):
+    path = tmp_path / "id_rsa"
+    key = _write_key(path)
+    listener, servers = _legacy_only_listener(key=LegacyRSAKey(key=key))
+    device = _key_device(path, "encrypted_key", "device password")
+    params = legacy_session_class(CiscoIosSSH)(
+        **_netmiko_kwargs(listener, device)
+    )._connect_params_dict()
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507 - in-process test server
+    try:
+        client.connect(**params)
+        assert client.get_transport()._agreed_pubkey_algorithm == "ssh-rsa"
+    finally:
+        _close(listener, servers, client)
+
+
+@pytest.mark.parametrize("fmt", ["pem", "openssh"])
+def test_encrypted_key_without_password_is_an_auth_error(tmp_path, fmt):
+    path = tmp_path / "id_rsa"
+    form = PrivateFormat.OpenSSH if fmt == "openssh" else PrivateFormat.TraditionalOpenSSL
+    path.write_bytes(_rsa_key().private_bytes(Encoding.PEM, form, BestAvailableEncryption(b"pw")))
+    with pytest.raises(AuthError):
+        ssh_netmiko.auth_args(_key_device(path), True)
+
+
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+@pytest.mark.filterwarnings("ignore:.*DSA.*")
+@pytest.mark.parametrize("fmt", ["pem", "openssh"])
+def test_dsa_key_is_an_auth_error(tmp_path, fmt):
+    """Paramiko 4 removed DSA; a DSA key is an authentication error, not UnknownKeyType."""
+    # Third Party
+    from cryptography.hazmat.primitives.asymmetric import dsa
+
+    path = tmp_path / "id_dsa"
+    form = PrivateFormat.OpenSSH if fmt == "openssh" else PrivateFormat.TraditionalOpenSSL
+    key = dsa.generate_private_key(key_size=1024)  # noqa: S505 - test key
+    path.write_bytes(key.private_bytes(Encoding.PEM, form, NoEncryption()))
+    with pytest.raises(AuthError):
+        ssh_netmiko.auth_args(_key_device(path), True)
+
+
+def test_rsa_conversion_keeps_the_certificate(monkeypatch):
+    """`auth_publickey` keeps an OpenSSH certificate loaded with the key."""
+    sent = []
+    monkeypatch.setattr(
+        paramiko.Transport, "auth_publickey", lambda self, user, key, event=None: sent.append(key)
+    )
+    left, right = socket.socketpair()
+    try:
+        key = paramiko.RSAKey(key=_rsa_key())
+        key.public_blob = paramiko.pkey.PublicBlob("ssh-rsa-cert-v01@openssh.com", b"cert")
+        LegacyTransport(left).auth_publickey("lg", key)
+        assert isinstance(sent[0], LegacyRSAKey)
+        assert sent[0].public_blob is key.public_blob
+    finally:
+        left.close()
+        right.close()

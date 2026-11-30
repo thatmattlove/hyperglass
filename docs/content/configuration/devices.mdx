@@ -138,7 +138,7 @@ The setting adds these algorithms after the default ones:
 - Key exchange: `diffie-hellman-group-exchange-sha1`, `diffie-hellman-group14-sha1`, `diffie-hellman-group1-sha1`.
 - Host key and RSA login signature: `ssh-rsa`. When the device does not send `server-sig-algs`, an RSA key logs in with `ssh-rsa`. A device that refuses an `ssh-rsa` login but does not send `server-sig-algs` needs `driver_config.disabled_algorithms: {pubkeys: [ssh-rsa]}`, so the login is signed with `rsa-sha2-512`.
 
-With the option on, Hyperglass uses only the configured key file: it does not try keys from `~/.ssh` or an SSH agent.
+With the option on, Hyperglass uses only the configured credential for that device or SSH proxy: it does not try keys from `~/.ssh`, `~/.ssh/config` or an SSH agent.
 
 The device still negotiates a stronger algorithm when it offers one, except on FortiGate: the netmiko FortiGate driver limits key exchange to its own list, which on paramiko 5 leaves only `diffie-hellman-group-exchange-sha256`. This option does not help a FortiGate that allows only `curve25519-sha256` or ECDH key exchange. Other devices are not changed. The [SSH proxy](/configuration/devices/ssh-proxy.mdx) session keeps the defaults unless the proxy sets its own `ssh_legacy_algorithms: true`. To drop one of these algorithms, list it under `driver_config.disabled_algorithms`, for example `{kex: [diffie-hellman-group1-sha1]}`. DSA keys are not supported. Upgrade the device software where possible, because SHA-1 key exchange and `ssh-rsa` are weak.
 

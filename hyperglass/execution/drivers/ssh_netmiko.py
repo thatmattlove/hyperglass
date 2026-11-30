@@ -174,6 +174,32 @@ def open_session(
     return session
 
 
+# What paramiko and cryptography raise for a key file that does not load.
+KEY_LOAD_ERRORS = (
+    paramiko.SSHException,
+    paramiko.pkey.UnknownKeyType,
+    OSError,
+    ValueError,
+    TypeError,
+)
+
+
+def load_key(path, passphrase: t.Optional[str]) -> paramiko.PKey:
+    """Load a private key of any type paramiko supports.
+
+    A credential with both a key and a password passes the password as the key
+    passphrase. Paramiko's RSA loader ignores it for an unencrypted key, so load
+    such a key again without it instead of failing.
+    """
+    password = passphrase.encode() if passphrase else None
+    try:
+        return paramiko.PKey.from_path(path, password)
+    except TypeError as error:
+        if password is None or "not encrypted" not in str(error):
+            raise
+        return paramiko.PKey.from_path(path, None)
+
+
 def auth_args(device, legacy: bool) -> t.Dict[str, t.Any]:
     """Return the netmiko login arguments for the device credential.
 
@@ -196,12 +222,9 @@ def auth_args(device, legacy: bool) -> t.Dict[str, t.Any]:
     if legacy:
         args.update(use_keys=False, allow_agent=False)
         if "key_file" in args:
-            passphrase = args.get("passphrase")
             try:
-                args["pkey"] = paramiko.PKey.from_path(
-                    args["key_file"], passphrase.encode() if passphrase else None
-                )
-            except (paramiko.SSHException, OSError, ValueError) as error:
+                args["pkey"] = load_key(args["key_file"], args.get("passphrase"))
+            except KEY_LOAD_ERRORS as error:
                 raise AuthError(error=error, device=device) from error
             args["key_file"] = None
     return args
@@ -211,11 +234,17 @@ def warn_legacy_algorithms(error: BaseException, device) -> None:
     """Name `ssh_legacy_algorithms` in the log when the device offers only legacy algorithms."""
     if not needs_legacy_algorithms(error):
         return
-    where = "the device or its SSH proxy" if getattr(device, "proxy", None) else "the device"
-    log.bind(device=device.name).warning(
-        "The device offers only SSH algorithms that paramiko 5 does not enable by default. "
-        f"Set 'ssh_legacy_algorithms: true' on {where} (#418)."
-    )
+    if getattr(device, "ssh_legacy_algorithms", False):
+        message = (
+            "The device rejected the SSH algorithms Hyperglass offers, "
+            "although 'ssh_legacy_algorithms' is on (#418)."
+        )
+    else:
+        message = (
+            "The device offers only SSH algorithms that paramiko 5 does not enable by default. "
+            "Set 'ssh_legacy_algorithms: true' on the device (#418)."
+        )
+    log.bind(device=device.name).warning(message)
 
 
 def collect_commands(

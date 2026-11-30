@@ -96,7 +96,10 @@ class LegacyTransport(paramiko.Transport):
         `KeyError: 'ssh-rsa'`.
         """
         if type(key) is paramiko.RSAKey:
-            key = LegacyRSAKey(key=key.key)
+            legacy = LegacyRSAKey(key=key.key)
+            # Keep an OpenSSH certificate loaded with the key.
+            legacy.public_blob = key.public_blob
+            key = legacy
         return super().auth_publickey(username, key, event)
 
 

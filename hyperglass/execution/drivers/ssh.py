@@ -48,6 +48,10 @@ class SSHConnection(Connection):
                     tunnel_kwargs["ssh_private_key_password"] = (
                         proxy.credential.password.get_secret_value()
                     )
+            if proxy.ssh_legacy_algorithms:
+                # Only the configured credential: no SSH agent or ~/.ssh/config keys (#418).
+                tunnel_kwargs["allow_agent"] = False
+                tunnel_kwargs["ssh_config_file"] = None
             try:
                 tunnel = open_tunnel(
                     ssh_address_or_host=proxy._target, ssh_port=proxy.port, **tunnel_kwargs
