@@ -123,6 +123,9 @@ class Device(HyperglassModelWithId, extra="allow"):
     # Retries when the device drops a new SSH session before login, for example a
     # session rate limit. Unset uses the platform default: 3 on cisco_xr, else 0.
     connect_retries: t.Optional[int] = Field(None, ge=0, le=10)
+    # Also offer the SHA-1 key exchange and `ssh-rsa` signatures that paramiko 5
+    # removed, for SSH devices that offer nothing newer, such as IOS 15 (#418).
+    ssh_legacy_algorithms: bool = False
     attrs: t.Dict[str, str] = {}
 
     def __init__(self, **kw) -> None:
@@ -419,6 +422,18 @@ class Device(HyperglassModelWithId, extra="allow"):
     def validate_driver(cls: "Device", value: t.Optional[str], info: ValidationInfo) -> str:
         """Set the correct driver and override if supported."""
         return get_driver(info.data.get("platform"), value)
+
+    @field_validator("ssh_legacy_algorithms")
+    def validate_ssh_legacy_algorithms(cls, value: bool, info: ValidationInfo) -> bool:
+        """Allow legacy SSH algorithms only on a device that connects over SSH."""
+        platform = info.data.get("platform") or ""
+        driver = get_driver(platform, info.data.get("driver"))
+        if value and (driver != "netmiko" or "telnet" in platform):
+            raise ConfigError(
+                "Device '{device}' sets 'ssh_legacy_algorithms', but does not connect over SSH.",
+                device=info.data.get("name"),
+            )
+        return value
 
 
 class Devices(MultiModel, model=Device, unique_by="id"):

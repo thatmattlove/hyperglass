@@ -11,6 +11,7 @@ from hyperglass.exceptions.public import ScrapeError
 
 # Local
 from ._common import Connection
+from ._legacy_ssh import LegacyTransport, load_legacy_pkey
 
 if TYPE_CHECKING:
     # Project
@@ -47,10 +48,20 @@ class SSHConnection(Connection):
                     tunnel_kwargs["ssh_private_key_password"] = (
                         proxy.credential.password.get_secret_value()
                     )
+                if proxy.ssh_legacy_algorithms:
+                    # An RSA key that can sign `ssh-rsa`; other keys load as before (#418).
+                    pkey = load_legacy_pkey(
+                        tunnel_kwargs["ssh_pkey"], tunnel_kwargs.get("ssh_private_key_password")
+                    )
+                    if pkey is not None:
+                        tunnel_kwargs["ssh_pkey"] = pkey
             try:
-                return open_tunnel(
+                tunnel = open_tunnel(
                     ssh_address_or_host=proxy._target, ssh_port=proxy.port, **tunnel_kwargs
                 )
+                if proxy.ssh_legacy_algorithms:
+                    tunnel.transport_class = LegacyTransport
+                return tunnel
 
             except BaseSSHTunnelForwarderError as scrape_proxy_error:
                 log.bind(device=self.device.name, proxy=proxy.name).error(

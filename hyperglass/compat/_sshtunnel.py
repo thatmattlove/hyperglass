@@ -611,6 +611,9 @@ class SSHTunnelForwarder:
     """
 
     skip_tunnel_checkup = True
+    # Paramiko transport for the gateway session. A proxy with
+    # `ssh_legacy_algorithms` sets a transport that also offers SHA-1 (#418).
+    transport_class = paramiko.Transport
     daemon_forward_servers = _DAEMON  #: flag tunnel threads in daemon mode
     daemon_transport = _DAEMON  #: flag SSH transport thread in daemon mode
 
@@ -905,7 +908,6 @@ class SSHTunnelForwarder:
         if host_pkey_directories is not None:
             paramiko_key_types = {
                 "rsa": paramiko.RSAKey,
-                "dsa": paramiko.DSSKey,
                 "ecdsa": paramiko.ECDSAKey,
                 "ed25519": paramiko.Ed25519Key,
             }
@@ -1002,7 +1004,7 @@ class SSHTunnelForwarder:
         if isinstance(_socket, socket.socket):
             _socket.settimeout(self.gateway_timeout)
             _socket.connect((self.ssh_host, self.ssh_port))
-        transport = paramiko.Transport(_socket)
+        transport = self.transport_class(_socket)
         transport.set_keepalive(self.set_keepalive)
         transport.use_compression(compress=self.compression)
         transport.daemon = self.daemon_transport
@@ -1103,7 +1105,6 @@ class SSHTunnelForwarder:
             if key_type
             else (
                 paramiko.RSAKey,
-                paramiko.DSSKey,
                 paramiko.ECDSAKey,
                 paramiko.Ed25519Key,
             )

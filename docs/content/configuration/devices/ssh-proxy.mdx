@@ -8,6 +8,7 @@ When devices sit behind a jump box or other intermediary server, Hyperglass can 
 | `proxy.port`       | Number  | `22`          | TCP port to use for connecting to the SSH proxy.                                     |
 | `proxy.platform`   | String  | `linux_ssh`   | Optional. Currently, only `linux_ssh` is supported. |
 | `proxy.credential` | Mapping |               | Mapping/dict of a [credential configuration](/configuration/devices/credentials.mdx). |
+| `proxy.ssh_legacy_algorithms` | Boolean | `false` | Also offer SHA-1 key exchange and `ssh-rsa` host key and login signatures to a jump host that offers nothing newer. The jump host still negotiates stronger algorithms when it offers them. See [Legacy SSH algorithms](/configuration/devices#legacy-ssh-algorithms). |
 
 ### Examples
 

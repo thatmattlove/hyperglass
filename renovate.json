@@ -97,10 +97,10 @@
       "enabled": false
     },
     {
-      "description": "paramiko 5 no longer accepts by default the SHA-1 key exchange and ssh-rsa host keys that IOSv and EXOS still need; stay on 4 until #418 is resolved (https://github.com/hyperglass-community/hyperglass/issues/418).",
+      "description": "The opt-in legacy SSH transport (hyperglass/execution/drivers/_legacy_ssh.py) extends paramiko's private algorithm tables, so a paramiko major bump must be checked by hand against it (#418, https://github.com/hyperglass-community/hyperglass/issues/418).",
       "matchDatasources": ["pypi"],
       "matchPackageNames": ["paramiko"],
-      "allowedVersions": "<5"
+      "allowedVersions": "<6"
     },
     {
       "description": "Lab images (MikroTik, Huawei) are built locally from a vrnetlab checkout and are in no registry, so lookups always fail.",
