@@ -39,6 +39,29 @@ Change the `lg.example.com` value to match your Hyperglass FQDN.
 
 Change the `<path to cert chain>` and `<path to key>` values to match the path to your certificate and private key files.
 
+## Static files and symbolic links
+
+With the [Docker installation](/installation/docker.mdx#host-files), the container user, UID `10001`, owns `/etc/hyperglass` and everything under `static`. Code running in the container could replace a file there with a symbolic link to another file on the host, such as `static/ui/x.js` pointing to `/etc/passwd`. A web server on the host that follows the link serves that file to anyone who requests it. The exposure is limited to files the web server's user can read. A manual installation runs Hyperglass on the host, with no container boundary, so this does not apply to it.
+
+### NGINX
+
+The sample sets [`disable_symlinks`](https://nginx.org/en/docs/http/ngx_http_core_module.html#disable_symlinks) in the `server` block, after `root`:
+
+```nginx filename="/etc/nginx/sites-available/hyperglass"
+root /etc/hyperglass/static;
+disable_symlinks if_not_owner;
+```
+
+With `if_not_owner`, NGINX refuses a file if any component of its path is a symbolic link whose owner differs from the owner of the file or directory it points to. The UI build writes regular files into `static`, so the UI and images are served as before. A link that the container plants to a file or directory owned by another user, such as root, is refused. With the sample's `try_files`, the client gets 404, and NGINX logs `openat() "..." failed (40: Symbolic link loop)` at the `crit` level. The directive needs the `openat()` and `fstatat()` system calls, which Linux, FreeBSD and Solaris have.
+
+- A link to a file owned by UID `10001` is still served. Inside `/etc/hyperglass`, those are the container's own files. Elsewhere on the host, don't leave files owned by UID `10001`, such as those of a host account with that UID, where the web server's user can read them.
+- Don't add `from=$document_root`. It stops NGINX checking `/etc/hyperglass/static` itself, and the container owns `/etc/hyperglass`, so it could replace `static` with a link to `/` and NGINX would serve any file it can read.
+- NGINX also checks the directories above `root`. If the path goes through a symbolic link, for example `/etc/hyperglass` linked to `/srv/hyperglass`, every file is refused, because root owns the link and UID `10001` owns its target. Set `root` to the real path, `/srv/hyperglass/static`.
+
+### Caddy
+
+Caddy's [`file_server`](https://caddyserver.com/docs/caddyfile/directives/file_server) follows symbolic links and has no option to refuse them. Its documentation notes that symbolic links within the root can still allow access outside of the root. The sample Caddyfile therefore sends every request to Hyperglass, which serves the UI and images from inside the container, where a link reaches only the container's files. Don't add `file_server` for `/etc/hyperglass/static` to it. To have the host's web server serve the static files, use NGINX with `disable_symlinks`.
+
 ## Client addresses
 
 Hyperglass ignores forwarding headers until you list the proxy in `web.client_ip.trusted_proxies`. Without that setting, the My IP button, the webhook `source` and the per-client limits use the proxy address. See [Client Address](/configuration/config/web-ui.mdx#client-address). For a proxy on the same host:

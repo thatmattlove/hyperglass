@@ -128,6 +128,8 @@ The container can change anything in the directory mounted at `/etc/hyperglass`,
 - The environment file is `/etc/default/hyperglass`, owned by root with mode `0600`.
 - `/opt/hyperglass`, with `compose.yaml`, `.env` and `compose.override.yaml`, stays owned by root. Do not set `HYPERGLASS_APP_PATH` to it, to a directory that contains it, or to a directory that holds other host files.
 
+A web server on the host that serves files from `/etc/hyperglass/static` must not follow symbolic links that the container plants there. See [static files and symbolic links](/installation/reverse-proxy.mdx#static-files-and-symbolic-links).
+
 Installations that followed an earlier version of this guide keep the unit and `hyperglass.env` in `/etc/hyperglass`. Move them as described in [upgrading](/installation/upgrading.mdx#move-the-service-and-environment-file-out-of-the-app-directory).
 
 ## Health check
