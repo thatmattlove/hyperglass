@@ -1,6 +1,7 @@
 """Logging instance setup & configuration."""
 
 # Standard Library
+import re
 import sys
 import typing as t
 import logging
@@ -78,12 +79,32 @@ HyperglassConsole = Console(
 log = _loguru_logger
 
 
+# loguru's markup tag pattern (documented in `logger.opt()`), less tags containing a brace: loguru
+# parses tags in the literal text between format fields, and a doubled brace splits that text.
+_MARKUP_TAG = re.compile(r"(\\*)(</?(?:[fb]g\s)?[^<>\s{}]*>)")
+
+
+def _escape_markup(text: str) -> str:
+    """Escape text so that a loguru format template prints it verbatim.
+
+    Backslashes at the end of `text` would escape a tag that follows it in the template, so the
+    escaped text must end the template or come right before a format field.
+    """
+    text = text.replace("{", "{{").replace("}", "}}")
+    # Double any backslashes in front of a tag, then add one to escape the tag itself.
+    return _MARKUP_TAG.sub(lambda m: m.group(1) * 2 + "\\" + m.group(2), text)
+
+
 def formatter(record: "Record") -> str:
-    """Format log messages with extra data as kwargs string."""
-    msg = record.get("message", "")
-    extra = record.get("extra", {})
-    extra_str = dict_to_kwargs(extra)
-    return " ".join((msg, extra_str))
+    """Format log messages with extra data as kwargs string.
+
+    loguru reads the returned string as a format template, so the message is referenced as a
+    field rather than inlined, and the rendered extras are escaped.
+    """
+    extra_str = dict_to_kwargs(record.get("extra", {}))
+    if not extra_str:
+        return "{message}"
+    return "{message} " + _escape_markup(extra_str)
 
 
 def filter_uvicorn_values(record: "Record") -> bool:
