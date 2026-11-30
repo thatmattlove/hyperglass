@@ -192,6 +192,92 @@ def test_arcos_confederation_type_outside_members(segment):
     assert route.source_as == 13335
 
 
+@pytest.mark.parametrize(
+    "segments,expected",
+    [
+        # Members only in state, the OpenConfig shape (as-segment has no config).
+        ([{"state": {"type": "AS_SEQ", "member": [64500, 13335]}}], [64500, 13335]),
+        # Members only in config.
+        ([{"config": {"type": "AS_SEQ", "member": [64500, 13335]}}], [64500, 13335]),
+        # The same members in both are counted once.
+        (
+            [
+                {
+                    "config": {"type": "AS_SEQ", "member": [64500, 13335]},
+                    "state": {"type": "AS_SEQ", "member": [64500, 13335]},
+                }
+            ],
+            [64500, 13335],
+        ),
+        # State is the operational value, so it wins when the two differ.
+        (
+            [
+                {
+                    "config": {"type": "AS_SEQ", "member": [64999]},
+                    "state": {"type": "AS_SEQ", "member": [64500, 13335]},
+                }
+            ],
+            [64500, 13335],
+        ),
+        # A state without members falls back to the config members.
+        (
+            [{"config": {"member": [64500, 13335]}, "state": {"type": "AS_SEQ"}}],
+            [64500, 13335],
+        ),
+        # An AS_SET listed in both is counted once.
+        (
+            [
+                {"state": {"type": "AS_SEQ", "member": [64500]}},
+                {
+                    "config": {"type": "AS_SET", "member": [1, 2]},
+                    "state": {"type": "AS_SET", "member": [1, 2]},
+                },
+            ],
+            [64500, 1, 2],
+        ),
+        # A keyed segment (OpenConfig 0.9.0+) with both containers.
+        (
+            [
+                {
+                    "index": 0,
+                    "config": {"index": 0, "type": "AS_SEQ", "member": [64500, 13335]},
+                    "state": {"index": 0, "type": "AS_SEQ", "member": [64500, 13335]},
+                }
+            ],
+            [64500, 13335],
+        ),
+        # Members on the segment itself and in its state are counted once.
+        (
+            [{"type": "AS_SEQ", "member": [64500, 13335], "state": {"member": [64500, 13335]}}],
+            [64500, 13335],
+        ),
+        # Members on the segment itself and in its config are counted once.
+        (
+            [{"type": "AS_SEQ", "member": [64500, 13335], "config": {"member": [64500, 13335]}}],
+            [64500, 13335],
+        ),
+        # A confederation listed in both is still dropped.
+        (
+            [
+                {
+                    "config": {"type": "AS_CONFED_SEQUENCE", "member": [65001]},
+                    "state": {"type": "AS_CONFED_SEQUENCE", "member": [65001]},
+                },
+                {
+                    "config": {"type": "AS_SEQ", "member": [64500, 13335]},
+                    "state": {"type": "AS_SEQ", "member": [64500, 13335]},
+                },
+            ],
+            [64500, 13335],
+        ),
+    ],
+)
+def test_arcos_segment_members_from_state_or_config(segments, expected):
+    route = arcos_with(segments)
+    assert route.as_path == expected
+    assert route.source_as == expected[-1]
+
+
 def test_huawei_detail_origin_without_space():
     text = (FIXTURES / "huawei-vrp/route4.txt").read_text()
     text = text.replace("AS-path 65000 37239 13335, origin igp", "AS-path 65000 13335,origin igp")
