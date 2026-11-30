@@ -79,6 +79,21 @@ describe('Communities', () => {
     expect(screen.getByRole('img', { name: 'Aucune communauté' })).toHaveFocus();
     expect(tooltip).toHaveTextContent('Aucune communauté');
   });
+
+  it('lists a repeated community once, without a duplicate React key (#654)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      renderWithProviders(<Communities communities={['65000:1', '65000:1', '65000:2']} />);
+      await userEvent.click(screen.getByRole('button'));
+
+      const items = await screen.findAllByText(/^65000:/);
+      expect(items.map(item => item.textContent)).toEqual(['65000:1', '65000:2']);
+      const messages = error.mock.calls.map(call => call.map(String).join(' '));
+      expect(messages.filter(message => message.includes('same key'))).toEqual([]);
+    } finally {
+      error.mockRestore();
+    }
+  });
 });
 
 describe('MonoField', () => {
@@ -280,6 +295,29 @@ describe('Age', () => {
     expect(screen.getByText('2 hours')).toHaveFocus();
     expect(tooltip).toHaveTextContent(ENGLISH);
     vi.restoreAllMocks();
+  });
+
+  it('writes the tooltip in English when the age falls back to it (#624)', async () => {
+    // dayjs has no Zulu locale, but Intl does: the tooltip mustn't be in Zulu.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    renderWithProviders(<Age inSeconds={TWO_HOURS} />, {
+      config: makeConfig({ web: { locale: 'zu' } }),
+    });
+
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    const tooltip = await tooltipOnFocus();
+
+    expect(screen.getByText('2 hours')).toHaveFocus();
+    expect(tooltip).toHaveTextContent(ENGLISH);
+    vi.restoreAllMocks();
+  });
+
+  it('writes zh-Hant in Traditional Chinese (#624)', async () => {
+    renderWithProviders(<Age inSeconds={TWO_HOURS} />, {
+      config: makeConfig({ web: { locale: 'zh-Hant' } }),
+    });
+
+    expect(await screen.findByText('2 小時')).toBeInTheDocument();
   });
 
   it('opens its tooltip when tapped and keeps it open (#605)', async () => {

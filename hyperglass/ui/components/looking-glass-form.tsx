@@ -28,7 +28,7 @@ import {
   useStrf,
   withoutPrefill,
 } from '~/hooks';
-import { Directive, isQueryField, isString } from '~/types';
+import { type Directive, isQueryField, isString } from '~/types';
 import { isFQDN } from '~/util';
 
 import type { FieldErrors } from 'react-hook-form';

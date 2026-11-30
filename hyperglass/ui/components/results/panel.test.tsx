@@ -262,8 +262,8 @@ describe('Result', () => {
     );
     await waitFor(() =>
       expect(
-        (useFormState.getState().response('router_one')?.output as StructuredResponse)
-          .asn_organizations,
+        (useFormState.getState().response('router_one')?.output as StructuredResponse | undefined)
+          ?.asn_organizations,
       ).toEqual(organizations),
     );
   });

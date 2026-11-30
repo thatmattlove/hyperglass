@@ -1,10 +1,10 @@
-import { createContext, useContext } from 'react';
 import { Flex } from '@chakra-ui/react';
+import { createContext, useContext } from 'react';
 import { Table } from '~/components';
 import { TracerouteCell } from './traceroute-cell';
 
 import type { FlexProps } from '@chakra-ui/react';
-import type { TracerouteTableColumn, TracerouteCellRenderProps } from '~/types';
+import type { TracerouteCellRenderProps, TracerouteTableColumn } from '~/types';
 
 type TracerouteTableProps = Swap<FlexProps, 'children', TracerouteResult>;
 

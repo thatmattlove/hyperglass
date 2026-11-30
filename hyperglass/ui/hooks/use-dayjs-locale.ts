@@ -15,10 +15,34 @@ const loaded = new Map<string, string>([[BUILT_IN, BUILT_IN]]);
 const loading = new Map<string, Promise<string>>();
 
 /**
+ * The dayjs locales a Chinese script is written in: the one a tag with the script and no
+ * region uses, and the regions whose dayjs locale is written in it. dayjs names Chinese
+ * by region (`zh-cn`, `zh-hk`, `zh-tw`) rather than by script, and its `zh` is
+ * Simplified, so without this `zh-Hant` would be Simplified and `zh-Hans-HK` Traditional.
+ * The scripts of other languages dayjs splits by script have their own files
+ * (`sr-cyrl`, `uz-latn`), which a tag finds as is.
+ */
+const SCRIPT_LOCALES: Record<string, { fallback: string; regions: string[] }> = {
+  'zh-hans': { fallback: 'zh-cn', regions: ['cn'] },
+  'zh-hant': { fallback: 'zh-tw', regions: ['hk', 'tw'] },
+};
+
+/**
+ * dayjs locales for a region dayjs has none for, whose language dayjs writes in another
+ * script there: Macau writes Traditional Chinese, which dayjs's `zh` isn't.
+ */
+const REGION_LOCALES: Record<string, string> = {
+  'zh-mo': 'zh-hk',
+};
+
+/**
  * dayjs locale names to try for a BCP 47 tag, most specific first. dayjs names its
- * locales in lower case (`pt-br`, `zh-cn`), so `pt-BR` tries `pt-br`, then `pt`. dayjs
- * has no script locales, so a tag with a script also tries its language and region
- * without it: `zh-Hant-TW` tries `zh-hant-tw`, `zh-hant`, `zh-tw`, then `zh`.
+ * locales in lower case (`pt-br`, `zh-cn`), so `pt-BR` tries `pt-br`, then `pt`. A tag
+ * with a script also tries its language and region without it, as few dayjs locales
+ * have a script: `sr-Latn-RS` tries `sr-latn-rs`, `sr-latn`, `sr-rs`, then `sr`. A
+ * Chinese script tries the locales written in it (see `SCRIPT_LOCALES`): `zh-Hant`
+ * tries `zh-hant`, `zh-tw`, then `zh`, and `zh-MO` tries `zh-mo`, `zh-hk`, then `zh` (see
+ * `REGION_LOCALES`).
  */
 export function dayjsLocaleCandidates(locale: string): string[] {
   const parts = locale.toLowerCase().replace(/_/g, '-').split('-').filter(Boolean);
@@ -27,13 +51,24 @@ export function dayjsLocaleCandidates(locale: string): string[] {
     candidates.push(parts.slice(0, i).join('-'));
   }
   const [language, script, region] = parts;
-  if (region !== undefined && /^[a-z]{4}$/.test(script)) {
-    candidates.push(`${language}-${region}`);
+  if (script !== undefined && /^[a-z]{4}$/.test(script)) {
+    const written = SCRIPT_LOCALES[`${language}-${script}`];
+    if (region !== undefined && (written === undefined || written.regions.includes(region))) {
+      candidates.push(`${language}-${region}`);
+    }
+    if (written !== undefined) {
+      candidates.push(written.fallback);
+    }
+  } else if (script !== undefined) {
+    const regional = REGION_LOCALES[`${language}-${script}`];
+    if (regional !== undefined) {
+      candidates.push(regional);
+    }
   }
   if (language !== undefined) {
     candidates.push(language);
   }
-  return candidates;
+  return [...new Set(candidates)];
 }
 
 /** Import a dayjs locale file, which registers the locale with dayjs. */

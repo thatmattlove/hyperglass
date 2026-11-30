@@ -1,22 +1,22 @@
 import {
-  Tag,
-  Modal,
-  HStack,
   Button,
+  HStack,
+  Modal,
   ModalBody,
+  ModalCloseButton,
+  ModalContent,
   ModalHeader,
   ModalOverlay,
-  ModalContent,
+  Tag,
   useDisclosure,
-  ModalCloseButton,
 } from '@chakra-ui/react';
 import { useConfig } from '~/context';
 import { CodeBlock, DynamicIcon } from '~/elements';
 import {
-  useTheme,
+  useBreakpointValue,
   useColorMode,
   useColorValue,
-  useBreakpointValue,
+  useTheme,
   // useHyperglassConfig,
 } from '~/hooks';
 

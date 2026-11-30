@@ -1,7 +1,7 @@
-import { Badge, chakra, HStack } from '@chakra-ui/react';
+import { Badge, HStack, chakra } from '@chakra-ui/react';
 import { components } from 'react-select';
 
-import type { OptionProps, GroupBase } from 'react-select';
+import type { GroupBase, OptionProps } from 'react-select';
 import type { SingleOption } from '~/types';
 
 export const Option = <Opt extends SingleOption, IsMulti extends boolean>(

@@ -1,4 +1,4 @@
-import { Text, Tooltip, Badge, Link } from '@chakra-ui/react';
+import { Badge, Link, Text, Tooltip } from '@chakra-ui/react';
 import {
   TRACEROUTE_BLANK,
   TRACEROUTE_NO_RTT,

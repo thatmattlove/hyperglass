@@ -1,11 +1,11 @@
-import { createContext, useContext } from 'react';
 import { Flex } from '@chakra-ui/react';
+import { createContext, useContext } from 'react';
 import { Table } from '~/components';
 import { useConfig } from '~/context';
 import { Cell } from './cell';
 
 import type { FlexProps } from '@chakra-ui/react';
-import type { TableColumn, ParsedDataField, CellRenderProps } from '~/types';
+import type { CellRenderProps, ParsedDataField, TableColumn } from '~/types';
 
 type BGPTableProps = Swap<FlexProps, 'children', StructuredResponse>;
 

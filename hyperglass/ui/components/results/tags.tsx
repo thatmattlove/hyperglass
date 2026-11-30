@@ -1,5 +1,5 @@
 import { Box, Stack, useToken } from '@chakra-ui/react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useConfig } from '~/context';
 import { Label } from '~/elements';
 import { useBreakpointValue } from '~/hooks';

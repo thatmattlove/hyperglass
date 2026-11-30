@@ -23,6 +23,7 @@ Each configured device may have the following parameters:
 | `driver_config` | Mapping | | Options passed to the connection driver. Values override its defaults. `global_delay_factor` defaults to `0.1`, `1` on MikroTik and `2` on telnet platforms. Raise it for a slow CLI. Built-in MikroTik BGP queries retry a transport read fault once with a higher delay factor. Valid zero-route results complete without retries. |
 | `disable_paging`    | Boolean         | True (`false` on `tnsr`) | Send the driver's paging and terminal width commands, such as `terminal length 0`, after login. Set to `false` when a login policy rejects them; directives must then disable paging themselves, for example with `\| no-more`. TNSR defaults to `false` because its CLI has no `terminal length` command. |
 | `connect_retries` | Number | `3` on `cisco_xr`, `0` on other platforms | Retries when the device drops a new SSH session before login, with `Error reading SSH protocol banner`, `Connection reset by peer` or `Connection refused`. IOS-XR accepts about one new SSH session per second, so back-to-back queries hit this. Each wait doubles from 1 s to at most 4 s, plus up to 1 s of jitter. Retries stop at half of `request_timeout`. A query that fails after the session opens is never retried. Range `0` to `10`; `0` turns retries off. |
+| `ssh_legacy_algorithms` | Boolean | `false` | Also offer SHA-1 key exchange and `ssh-rsa` host key and login signatures, for SSH devices that offer nothing newer, such as Cisco IOS 15 and Extreme EXOS. Hyperglass still prefers stronger algorithms when the device offers them. See [Legacy SSH algorithms](#legacy-ssh-algorithms). |
 | `attrs`             | Mapping         |               | Mapping/dict of variables, as referenced in configured directives.                                                                         |
 | `credential`        | Mapping         |               | Mapping/dict of a [credential configuration](/configuration/devices/credentials.mdx). Required on every device, including HTTP devices.     |
 | `http`              | Mapping         |               | Mapping/dict of [HTTP client options](/configuration/devices/http-device.mdx), if this device is connected via HTTP.                       |
@@ -113,6 +114,33 @@ Define separate device entries with distinct names to offer multiple VRFs on one
 Setting `vrf` on a platform without VRF-capable built-ins, such as FortiGate, causes a configuration error unless built-ins are disabled.
 
 Custom directives must provide their own VRF commands. A device's `vrf` setting does not rewrite arbitrary custom commands. Rules can supply `vrf_command` or `vrf_commands` containing the `{vrf}` placeholder.
+
+### Legacy SSH algorithms
+
+Hyperglass connects with paramiko 5, which does not offer SHA-1 key exchange or `ssh-rsa` signatures. A device that offers only these algorithms fails to connect with `Incompatible ssh peer (no acceptable kex algorithm)` or `Incompatible ssh peer (no acceptable host key)`. A device that predates `rsa-sha2` signatures fails an RSA key login with an authentication error. Cisco IOS 15 and Extreme EXOS are examples. Set `ssh_legacy_algorithms: true` on that device only:
+
+```yaml filename="devices.yaml" {5} copy
+devices:
+    - name: Lab IOSv
+      address: 192.0.2.20
+      platform: cisco_ios
+      ssh_legacy_algorithms: true
+      attrs:
+          source4: 192.0.2.20
+          source6: "2001:db8::20"
+      credential:
+          username: you
+          password: your password
+```
+
+The setting adds these algorithms after the default ones:
+
+- Key exchange: `diffie-hellman-group-exchange-sha1`, `diffie-hellman-group14-sha1`, `diffie-hellman-group1-sha1`.
+- Host key and RSA login signature: `ssh-rsa`. When the device does not send `server-sig-algs`, an RSA key logs in with `ssh-rsa`. A device that refuses an `ssh-rsa` login but does not send `server-sig-algs` needs `driver_config.disabled_algorithms: {pubkeys: [ssh-rsa]}`, so the login is signed with `rsa-sha2-512`.
+
+With the option on, Hyperglass uses only the configured credential for that device or SSH proxy: it does not try keys from `~/.ssh`, `~/.ssh/config` or an SSH agent.
+
+The device still negotiates a stronger algorithm when it offers one, except on FortiGate: the netmiko FortiGate driver limits key exchange to its own list, which on paramiko 5 leaves only `diffie-hellman-group-exchange-sha256`. This option does not help a FortiGate that allows only `curve25519-sha256` or ECDH key exchange. Other devices are not changed. The [SSH proxy](/configuration/devices/ssh-proxy.mdx) session keeps the defaults unless the proxy sets its own `ssh_legacy_algorithms: true`. To drop one of these algorithms, list it under `driver_config.disabled_algorithms`, for example `{kex: [diffie-hellman-group1-sha1]}`. DSA keys are not supported. Upgrade the device software where possible, because SHA-1 key exchange and `ssh-rsa` are weak.
 
 ### Simple
 

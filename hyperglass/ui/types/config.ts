@@ -1,5 +1,5 @@
+import type { CamelCasedProperties, CamelCasedPropertiesDeep } from 'type-fest';
 import type { Theme } from './theme';
-import type { CamelCasedPropertiesDeep, CamelCasedProperties } from 'type-fest';
 
 type Side = 'left' | 'right' | string;
 
