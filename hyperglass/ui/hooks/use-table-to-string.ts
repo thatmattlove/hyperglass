@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useConfig } from '~/context';
-import { useDayjsLocale } from './use-dayjs-locale';
-import { isStructuredOutput, isBGPStructuredOutput, isTracerouteStructuredOutput } from '~/types';
+import { isBGPStructuredOutput, isStructuredOutput, isTracerouteStructuredOutput } from '~/types';
 import {
   TRACEROUTE_BLANK,
   TRACEROUTE_NO_RTT,
@@ -16,6 +15,7 @@ import {
   formatRPKIState,
   isBlankValue,
 } from '~/util';
+import { useDayjsLocale } from './use-dayjs-locale';
 
 type TableToStringFormatter =
   | ((v: string) => string)

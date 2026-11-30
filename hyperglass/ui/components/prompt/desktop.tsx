@@ -1,10 +1,10 @@
 import {
   Popover,
-  PopoverBody,
   PopoverArrow,
-  PopoverTrigger,
-  PopoverContent,
+  PopoverBody,
   PopoverCloseButton,
+  PopoverContent,
+  PopoverTrigger,
   Portal,
 } from '@chakra-ui/react';
 import { getAllTabbable } from '@chakra-ui/utils';

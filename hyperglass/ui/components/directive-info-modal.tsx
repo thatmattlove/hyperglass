@@ -1,13 +1,13 @@
 import {
-  Modal,
-  ScaleFade,
-  ModalBody,
   IconButton,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
   ModalHeader,
   ModalOverlay,
-  ModalContent,
+  ScaleFade,
   useDisclosure,
-  ModalCloseButton,
 } from '@chakra-ui/react';
 import { DynamicIcon, Markdown } from '~/elements';
 import { useColorValue } from '~/hooks';

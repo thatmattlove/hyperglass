@@ -1,5 +1,5 @@
-import { googleFontUrl } from './theme';
 import { describe, expect, test } from 'vitest';
+import { googleFontUrl } from './theme';
 
 describe('google font URL generation', () => {
   test('no space font', () => {

@@ -1,5 +1,6 @@
 import { Badge, Tooltip, useStyleConfig } from '@chakra-ui/react';
-import React, { memo } from 'react';
+import type React from 'react';
+import { memo } from 'react';
 import isEqual from 'react-fast-compare';
 import replace from 'react-string-replace';
 

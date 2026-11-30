@@ -1,7 +1,7 @@
-import dynamic from 'next/dynamic';
 import { AnimatePresence } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
-import { If, Then, Else } from 'react-if';
+import { Else, If, Then } from 'react-if';
 import { Loading } from '~/elements';
 import { shareParam, useHistoryView, useShareView, useView } from '~/hooks';
 
