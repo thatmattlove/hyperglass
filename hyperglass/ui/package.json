@@ -72,7 +72,7 @@
     "@vitest/ui": "^5.1.0",
     "identity-obj-proxy": "^3.0.0",
     "isomorphic-fetch": "^3.0.0",
-    "jsdom": "^24.0.0",
+    "jsdom": "^31.0.0",
     "react-test-renderer": "^18.2.0",
     "type-fest": "^4.10.3",
     "vite": "^8.3.6",
