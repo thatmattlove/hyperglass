@@ -39,11 +39,10 @@ def resolve_directive_by_name(
     selected device. Match on that shared name.
 
     A device carries either the plain builtin or its table-output variant, never
-    both. Prefer the one the device's own `structured_output` flag selected when its
-    directive list was built: the table variant when structured, the plain builtin
-    otherwise. Every
-    structured-output plugin gates on that same device flag, so the requester's
-    variant carries no signal here.
+    both: its directive list was built with the table variant only for query kinds that
+    return structured output on it (#649). Prefer the table variant when the device is
+    structured, the plain builtin otherwise, and fall back to whichever it carries. The
+    requester's variant carries no signal here.
     """
     source: t.Optional[Directive] = None
 
