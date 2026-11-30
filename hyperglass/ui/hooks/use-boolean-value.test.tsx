@@ -1,5 +1,5 @@
-import { expect, describe, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom';
 import { useBooleanValue } from './use-boolean-value';
 

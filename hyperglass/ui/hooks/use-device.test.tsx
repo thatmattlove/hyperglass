@@ -1,10 +1,10 @@
-import { expect, describe, it } from 'vitest';
 import { render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom';
-import { useDevice } from './use-device';
 import { HyperglassContext } from '~/context';
+import { useDevice } from './use-device';
 
-import type { DeviceGroup, Config } from '~/types';
+import type { Config, DeviceGroup } from '~/types';
 
 interface TestComponentProps {
   deviceId: string;

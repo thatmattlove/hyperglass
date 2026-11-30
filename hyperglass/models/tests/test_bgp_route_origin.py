@@ -1,10 +1,12 @@
-"""BGPRoute reports the same origin AS on every platform."""
+"""BGPRoute reports the same origin AS and communities on every platform."""
 
 # Third Party
 import pytest
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.models.data import bgp_route
+from hyperglass.models.config.params import Params
 from hyperglass.models.data.bgp_route import BGPRoute
 
 ROUTE = {
@@ -46,3 +48,20 @@ def test_unknown_as_path_has_no_origin():
     """`None` from the parser: the output held no AS path, so the origin is unknown."""
     route = BGPRoute(**ROUTE, as_path=[], source_as=None)
     assert route.source_as == 0
+
+
+def _route(**fields):
+    return BGPRoute(**{**ROUTE, "as_path": [64500], **fields})
+
+
+def test_repeated_communities_are_listed_once():
+    """Parsers that join several community lists may repeat a value (#654)."""
+    route = _route(communities=["65000:2", "65000:1:1", "65000:2", "no-export", "65000:1:1"])
+    assert route.communities == ["65000:2", "65000:1:1", "no-export"]
+
+
+def test_repeated_communities_are_named_once(monkeypatch):
+    params = Params(structured={"communities": {"mode": "name", "names": {"65000:1": "Peer"}}})
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = _route(communities=["65000:1", "65000:2", "65000:1"])
+    assert route.communities == ["65000:1,Peer", "65000:2"]

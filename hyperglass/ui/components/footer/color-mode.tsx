@@ -1,8 +1,8 @@
-import { forwardRef } from 'react';
 import { Button, Tooltip } from '@chakra-ui/react';
-import { Switch, Case } from 'react-if';
+import { forwardRef } from 'react';
+import { Case, Switch } from 'react-if';
 import { DynamicIcon } from '~/elements';
-import { useOpposingColor, useColorMode, useColorValue, useBreakpointValue } from '~/hooks';
+import { useBreakpointValue, useColorMode, useColorValue, useOpposingColor } from '~/hooks';
 
 import type { ButtonProps } from '@chakra-ui/react';
 

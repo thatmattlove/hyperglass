@@ -1,4 +1,4 @@
-import { Modal, ModalBody, ModalOverlay, ModalContent, ModalCloseButton } from '@chakra-ui/react';
+import { Modal, ModalBody, ModalCloseButton, ModalContent, ModalOverlay } from '@chakra-ui/react';
 import { useColorValue } from '~/hooks';
 
 import type { PromptProps } from './types';

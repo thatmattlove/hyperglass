@@ -179,3 +179,40 @@ def test_mikrotik_bgp_route_wrapped_commented(state):
     table = parsed.bgp_table()
     assert isinstance(table, BGPRouteTable)
     assert table.count == 2, f"Expected 2 routes, got {table.count}"
+
+
+def _rpki_sample(afi: str, prefix: str, gateway: str, rpki: str) -> str:
+    """Build a one-route capture whose `rpki=` token is `rpki` (omitted when empty)."""
+    rpki_token = f"rpki={rpki} " if rpki else ""
+    return (
+        "Flags: X - disabled, F - filtered, U - unreachable, A - active;\n"
+        f" Ab   afi={afi} contribution=active dst-address={prefix} routing-table=main"
+        f" gateway={gateway}\n"
+        '       distance=20 scope=40 target-scope=10 belongs-to="bgp-peer-1"\n'
+        f'       {rpki_token}bgp.session=peer-1 .as-path="64496" .origin=igp\n'
+    )
+
+
+@pytest.mark.parametrize(
+    "afi,prefix,gateway",
+    (("ip4", "203.0.113.0/24", "198.51.100.1"), ("ip6", "2001:db8:1::/48", "2001:db8::1")),
+)
+@pytest.mark.parametrize(
+    "rpki,expected",
+    (
+        ("valid", 1),
+        ("invalid", 0),
+        ("unknown", 2),
+        ("unverified", 3),
+        # An RPKI state the parser doesn't recognise, and no `rpki=` field at all
+        # (RPKI not configured, or RouterOS 6), are not validated: 3 ("Not
+        # Verified"), never 2 ("No ROAs Exist") (#650).
+        ("some-new-state", 3),
+        ("", 3),
+    ),
+)
+def test_mikrotik_bgp_route_rpki_state(state, afi, prefix, gateway, rpki, expected):
+    """RouterOS RPKI states map like every other parser, falling back to unverified."""
+    table = MikrotikBGPTable.parse_text(_rpki_sample(afi, prefix, gateway, rpki)).bgp_table()
+    assert [route.prefix for route in table.routes] == [prefix]
+    assert table.routes[0].rpki_state == expected

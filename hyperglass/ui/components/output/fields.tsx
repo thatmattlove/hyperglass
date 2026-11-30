@@ -224,7 +224,7 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
 
   const paths = [] as JSX.Element[];
 
-  path.map((asn, i) => {
+  path.forEach((asn, i) => {
     const asnStr = String(asn);
     const orgName = asnOrgs?.[asnStr]?.name;
     // "ASN - ORG", shared with the copy-to-clipboard text.
@@ -330,7 +330,8 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
             fontWeight="normal"
             whiteSpace="pre-wrap"
           >
-            {communities.map(community => (
+            {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
+            {[...new Set(communities)].map(community => (
               <Text key={community} as="div">
                 {formatCommunity(community)}
               </Text>

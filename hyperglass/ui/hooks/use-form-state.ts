@@ -144,7 +144,7 @@ export function queryPrefill(form: FormData, directive: Directive | null): FormP
   return {
     queryLocation: form.queryLocation,
     queryType: form.queryType === '' ? null : form.queryType,
-    queryTarget: directive?.fieldType === null ? null : form.queryTarget[0] ?? null,
+    queryTarget: directive?.fieldType === null ? null : (form.queryTarget[0] ?? null),
     queryVariables: form.queryVariables ?? {},
   };
 }
@@ -377,8 +377,8 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
     const kept =
       previous === null
         ? undefined
-        : directives.find(d => d.id === previous.id) ??
-          directives.find(d => d.name === previous.name);
+        : (directives.find(d => d.id === previous.id) ??
+          directives.find(d => d.name === previous.name));
 
     if (kept !== undefined && previous !== null) {
       if (kept.id !== previous.id) {
@@ -462,9 +462,9 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
     const queryType =
       wanted === null
         ? undefined
-        : offered.find(d => d.id === wanted) ??
+        : (offered.find(d => d.id === wanted) ??
           offered.find(d => d.name === wanted) ??
-          offered.find(d => d.name === ofLocation?.name);
+          offered.find(d => d.name === ofLocation?.name));
     if (wanted !== null && queryType === undefined) {
       // A query type the locations don't offer: its target and variables can't apply,
       // also not to a query type `locationChange` chose on its own.

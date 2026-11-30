@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
 import { Button, Stack, Text, VStack } from '@chakra-ui/react';
+import { useMemo } from 'react';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useStrf, useColorValue, useDNSQuery, useFormState } from '~/hooks';
+import { useColorValue, useDNSQuery, useFormState, useStrf } from '~/hooks';
 
 import type { DnsOverHttps } from '~/types';
 
