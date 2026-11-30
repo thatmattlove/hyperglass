@@ -1,0 +1,67 @@
+<rpc-reply xmlns:junos="http://xml.juniper.net/junos/26.2R0/junos">
+    <route-information xmlns="http://xml.juniper.net/junos/26.2R0/junos-routing">
+        <route-table>
+            <table-name>inet.0</table-name>
+            <destination-count>52671</destination-count>
+            <total-route-count>82561</total-route-count>
+            <active-route-count>52671</active-route-count>
+            <holddown-route-count>0</holddown-route-count>
+            <hidden-route-count>0</hidden-route-count>
+            <rt junos:style="detail">
+                <rt-destination>192.0.2.0</rt-destination>
+                <rt-prefix-length>24</rt-prefix-length>
+                <rt-entry-count junos:format="1 entry">1</rt-entry-count>
+                <rt-announced-count>1</rt-announced-count>
+                <rt-state></rt-state>
+                <rt-entry>
+                    <active-tag>*</active-tag>
+                    <current-active/>
+                    <last-active/>
+                    <protocol-name>BGP</protocol-name>
+                    <preference>170</preference>
+                    <preference2>-101</preference2>
+                    <nhh junos:indent="16">
+                        <nh-type>Router</nh-type>
+                        <nh-index>0</nh-index>
+                        <nh-address>0x57c96f662058</nh-address>
+                        <nh-reference-count>82558</nh-reference-count>
+                        <nh-session-id>0</nh-session-id>
+                        <nh-kernel-id>0</nh-kernel-id>
+                    </nhh>
+                    <gateway>10.250.12.0</gateway>
+                    <nh junos:indent="16">
+                        <nh-string>Next hop</nh-string>
+                        <to>10.250.12.0</to>
+                        <via>eth1</via>
+                        <selected-next-hop/>
+                        <session>0</session>
+                    </nh>
+                    <rt-entry-state>Active Ext</rt-entry-state>
+                    <local-as>65012</local-as>
+                    <peer-as>65000</peer-as>
+                    <age junos:seconds="8">8</age>
+                    <validation-state>unverified</validation-state>
+                    <task-name>BGP_65000.10.250.12.0</task-name>
+                    <announce-bits>1</announce-bits>
+                    <announce-tasks>1-KRT MFS </announce-tasks>
+                    <as-path>AS path: 65000 64500 {64501 64502} ?
+                    </as-path>
+                    <bgp-path-attributes>
+                        <attr-as-path-effective>
+                            <aspath-effective-string>AS path: </aspath-effective-string>
+                            <attr-value>65000 64500 {64501 64502} ?</attr-value>
+                        </attr-as-path-effective>
+                    </bgp-path-attributes>
+                    <bgp-rt-flag>Accepted</bgp-rt-flag>
+                    <local-preference>100</local-preference>
+                    <peer-id>10.250.0.1</peer-id>
+                    <path-id>1</path-id>
+                    <thread-name>junos-main</thread-name>
+                </rt-entry>
+            </rt>
+        </route-table>
+    </route-information>
+    <cli>
+        <banner></banner>
+    </cli>
+</rpc-reply>
