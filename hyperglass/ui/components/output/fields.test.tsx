@@ -80,14 +80,14 @@ describe('Communities', () => {
     expect(tooltip).toHaveTextContent('Aucune communauté');
   });
 
-  it('lists a repeated community without a duplicate React key (#654)', async () => {
+  it('lists a repeated community once, without a duplicate React key (#654)', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       renderWithProviders(<Communities communities={['65000:1', '65000:1', '65000:2']} />);
       await userEvent.click(screen.getByRole('button'));
 
       const items = await screen.findAllByText(/^65000:/);
-      expect(items.map(item => item.textContent)).toEqual(['65000:1', '65000:1', '65000:2']);
+      expect(items.map(item => item.textContent)).toEqual(['65000:1', '65000:2']);
       const messages = error.mock.calls.map(call => call.map(String).join(' '));
       expect(messages.filter(message => message.includes('same key'))).toEqual([]);
     } finally {
