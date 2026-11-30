@@ -144,7 +144,7 @@ jobs:
 
       - name: Upload Python coverage
         if: ${{ !cancelled() && hashFiles('coverage.xml') != '' }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-backend-python-${{ matrix.python-version }}
           path: coverage.xml
@@ -224,7 +224,7 @@ jobs:
 
       - name: Upload TypeScript coverage
         if: ${{ !cancelled() && hashFiles('hyperglass/ui/coverage/coverage-summary.json') != '' }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-frontend
           path: |
@@ -298,7 +298,7 @@ jobs:
           "$RUNNER_TEMP/wheel-test/bin/hyperglass" --help
 
       - name: Upload Python distributions
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-distributions
           path: dist/*
@@ -410,7 +410,7 @@ jobs:
 
       - name: Upload scanned image
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.scan.outcome == 'success' }}
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: scanned-image
           path: |
@@ -542,7 +542,7 @@ jobs:
       attestations: write
     steps:
       - name: Download scanned image
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: scanned-image
           path: ${{ runner.temp }}
@@ -808,7 +808,7 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Download Python distributions
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: python-distributions
           path: dist
