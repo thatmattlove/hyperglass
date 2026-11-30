@@ -52,7 +52,7 @@ root /etc/hyperglass/static;
 disable_symlinks if_not_owner;
 ```
 
-With `if_not_owner`, NGINX refuses a file if any component of its path is a symbolic link whose owner differs from the owner of the file or directory it points to. The UI build writes regular files into `static`, so the UI and images are served as before. A link that the container plants to a file or directory owned by another user, such as root, is refused. With the sample's `try_files`, the client gets 404, and NGINX logs `openat() "..." failed (40: Symbolic link loop)` at the `crit` level. The directive needs the `openat()` and `fstatat()` system calls, which Linux, FreeBSD and Solaris have.
+With `if_not_owner`, NGINX refuses a file if any component of its path is a symbolic link whose owner differs from the owner of the file or directory it points to. The UI build writes regular files into `static`, so the UI and images are served as before. A link that the container plants to a file or directory owned by another user, such as root, is refused. The client doesn't get the file, and NGINX logs `openat() "..." failed (40: Symbolic link loop)` at the `crit` level. The directive needs the `openat()` and `fstatat()` system calls, which Linux, FreeBSD and Solaris have.
 
 - A link to a file owned by UID `10001` is still served. Inside `/etc/hyperglass`, those are the container's own files. Elsewhere on the host, don't leave files owned by UID `10001`, such as those of a host account with that UID, where the web server's user can read them.
 - Don't add `from=$document_root`. It stops NGINX checking `/etc/hyperglass/static` itself, and the container owns `/etc/hyperglass`, so it could replace `static` with a link to `/` and NGINX would serve any file it can read.
