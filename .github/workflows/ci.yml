@@ -25,7 +25,7 @@ permissions:
 
 env:
   NODE_VERSION: "24"
-  PNPM_VERSION: "11.28.11"
+  PNPM_VERSION: "11.29.0"
   # Trivy runs by the index digest of the aquasec/trivy:<TRIVY_VERSION> tag, so a
   # replaced tag cannot change what runs. Renovate updates both lines together.
   TRIVY_VERSION: 0.76.2
