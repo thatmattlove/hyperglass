@@ -63,7 +63,7 @@
     "@testing-library/user-event": "^14.5.2",
     "@types/dagre": "^0.7.44",
     "@types/lodash": "^4.14.177",
-    "@types/node": "^20.11.20",
+    "@types/node": "^26.0.0",
     "@types/react": "^18.2.60",
     "@types/react-table": "^7.7.1",
     "@types/string-format": "^2.0.0",
