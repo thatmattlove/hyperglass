@@ -10,6 +10,7 @@ connection keeps the paramiko defaults.
 # Standard Library
 import typing as t
 from hashlib import sha1
+from functools import lru_cache
 
 # Third Party
 import paramiko
@@ -87,32 +88,34 @@ class LegacyTransport(paramiko.Transport):
             return ("ssh-rsa", *(a for a in algorithms if a != "ssh-rsa"))
         return algorithms
 
+    def auth_publickey(self, username, key, event=None):
+        """Log in with a stock RSA key as a `LegacyRSAKey`, so it can sign `ssh-rsa`.
 
-def load_legacy_pkey(path: str, passphrase: t.Optional[str] = None) -> t.Optional[LegacyRSAKey]:
-    """Load an RSA private key that can sign `ssh-rsa`.
-
-    Return None for another key type or a key that does not load, so netmiko loads
-    the key file itself and reports the error.
-    """
-    try:
-        return LegacyRSAKey.from_private_key_file(path, password=passphrase)
-    except (paramiko.SSHException, OSError, ValueError):
-        return None
-
-
-_SESSION_CLASSES: t.Dict[type, type] = {}
+        Paramiko loads key files, `~/.ssh` keys and SSH proxy keys as a stock
+        `RSAKey`, which cannot sign `ssh-rsa` on paramiko 5 and fails with
+        `KeyError: 'ssh-rsa'`.
+        """
+        if type(key) is paramiko.RSAKey:
+            key = LegacyRSAKey(key=key.key)
+        return super().auth_publickey(username, key, event)
 
 
+# Error text paramiko gives for a peer that offers only algorithms it does not enable.
+INCOMPATIBLE_PEER = ("no acceptable kex algorithm", "no acceptable host key")
+
+
+def needs_legacy_algorithms(error: BaseException) -> bool:
+    """Return True when an SSH error says the peer offers only algorithms paramiko 5 removed."""
+    return any(text in str(error) for text in INCOMPATIBLE_PEER)
+
+
+@lru_cache(maxsize=None)
 def legacy_session_class(base: t.Type["BaseConnection"]) -> t.Type["BaseConnection"]:
     """Return a subclass of a netmiko connection class that connects with `LegacyTransport`."""
-    if base not in _SESSION_CLASSES:
 
-        def _connect_params_dict(self) -> t.Dict[str, t.Any]:
-            params = base._connect_params_dict(self)
-            params["transport_factory"] = LegacyTransport
-            return params
+    def _connect_params_dict(self) -> t.Dict[str, t.Any]:
+        params = base._connect_params_dict(self)
+        params["transport_factory"] = LegacyTransport
+        return params
 
-        _SESSION_CLASSES[base] = type(
-            f"Legacy{base.__name__}", (base,), {"_connect_params_dict": _connect_params_dict}
-        )
-    return _SESSION_CLASSES[base]
+    return type(f"Legacy{base.__name__}", (base,), {"_connect_params_dict": _connect_params_dict})

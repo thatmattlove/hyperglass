@@ -10,14 +10,21 @@ from unittest.mock import Mock
 import pytest
 import paramiko
 from netmiko.cisco import CiscoIosSSH  # type: ignore
-from cryptography.hazmat.primitives.asymmetric import rsa
+from paramiko.primes import ModulusPack
+from netmiko.exceptions import (  # type: ignore
+    NetmikoTimeoutException,
+    NetmikoAuthenticationException,
+)
+from cryptography.hazmat.primitives.asymmetric import rsa, ed25519
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
     NoEncryption,
     PrivateFormat,
+    BestAvailableEncryption,
 )
 
 # Project
+from hyperglass.exceptions.public import AuthError
 from hyperglass.execution.drivers import ssh_netmiko
 from hyperglass.execution.drivers._legacy_ssh import (
     LEGACY_KEX,
@@ -25,7 +32,6 @@ from hyperglass.execution.drivers._legacy_ssh import (
     KexGroup1SHA1,
     KexGroup14SHA1,
     LegacyTransport,
-    load_legacy_pkey,
     legacy_session_class,
 )
 
@@ -100,24 +106,6 @@ def test_legacy_rsa_key_signs_and_verifies_ssh_rsa():
     assert public.verify_ssh_sig(b"exchange hash", paramiko.Message(signature.asbytes()))
     stock = paramiko.RSAKey(msg=paramiko.Message(key.asbytes()))
     assert not stock.verify_ssh_sig(b"exchange hash", paramiko.Message(signature.asbytes()))
-
-
-def test_load_legacy_pkey(tmp_path):
-    path = tmp_path / "id_rsa"
-    pem = _rsa_key().private_bytes(Encoding.PEM, PrivateFormat.TraditionalOpenSSL, NoEncryption())
-    path.write_bytes(pem)
-    assert isinstance(load_legacy_pkey(str(path)), LegacyRSAKey)
-    path.write_text("not a key")
-    assert load_legacy_pkey(str(path)) is None
-
-
-def test_legacy_key_args_only_when_set(tmp_path):
-    path = tmp_path / "id_rsa"
-    pem = _rsa_key().private_bytes(Encoding.PEM, PrivateFormat.TraditionalOpenSSL, NoEncryption())
-    path.write_bytes(pem)
-    kwargs = {"key_file": path}
-    assert ssh_netmiko.legacy_key_args(kwargs, False) == {}
-    assert isinstance(ssh_netmiko.legacy_key_args(kwargs, True)["pkey"], LegacyRSAKey)
 
 
 class _Server(paramiko.ServerInterface):
@@ -253,21 +241,31 @@ def test_proxy_setting_sets_tunnel_transport(monkeypatch, tmp_path, legacy):
     conn.device = SimpleNamespace(name="iosv", _target="192.0.2.10", port=22, proxy=proxy)
     assert conn.setup_proxy()() is tunnel
     assert (tunnel.transport_class is LegacyTransport) is legacy
-    pkey = open_tunnel.call_args.kwargs["ssh_pkey"]
-    assert isinstance(pkey, LegacyRSAKey) is legacy
+    # The key path is passed as before; `LegacyTransport` signs `ssh-rsa` with it.
+    assert open_tunnel.call_args.kwargs["ssh_pkey"] == path.as_posix()
 
 
-class _RejectKeyServer(paramiko.ServerInterface):
-    """Accept only public key auth and reject every key."""
+class _AuthServer(paramiko.ServerInterface):
+    """Server side auth: accept `key` (by public blob) and `password`; reject anything else."""
+
+    def __init__(self, allowed, key=None, password=None):
+        self.allowed, self.key, self.password = allowed, key, password
 
     def get_allowed_auths(self, username):
-        return "publickey"
+        return self.allowed
 
     def check_auth_publickey(self, username, key):
+        if self.key is not None and key.asbytes() == self.key.asbytes():
+            return paramiko.AUTH_SUCCESSFUL
+        return paramiko.AUTH_FAILED
+
+    def check_auth_password(self, username, password):
+        if self.password is not None and password == self.password:
+            return paramiko.AUTH_SUCCESSFUL
         return paramiko.AUTH_FAILED
 
 
-def _legacy_only_listener():
+def _legacy_only_listener(allowed="publickey", key=None, password=None, kex=None):
     """Serve one SSH session that offers only SHA-1 kex and `ssh-rsa`, without `server-sig-algs`.
 
     This is how IOS 15 behaves: an RSA login is signed with `ssh-rsa`.
@@ -280,48 +278,185 @@ def _legacy_only_listener():
     def serve():
         conn, _ = listener.accept()
         server = LegacyTransport(conn)
-        server._preferred_kex = ("diffie-hellman-group14-sha1",)
+        server._preferred_kex = (kex or "diffie-hellman-group14-sha1",)
         server._preferred_keys = ("ssh-rsa",)
         server.server_sig_algs = False
+        if kex == "diffie-hellman-group-exchange-sha1":
+            pack = ModulusPack()
+            pack.pack = {2048: [(2, KexGroup14SHA1.P)]}
+            server._modulus_pack = pack
         server.add_server_key(LegacyRSAKey(key=_rsa_key()))
-        server.start_server(threading.Event(), server=_RejectKeyServer())
         servers.append(server)
+        server.start_server(threading.Event(), server=_AuthServer(allowed, key, password))
 
     threading.Thread(target=serve, daemon=True).start()
     return listener, servers
 
 
-def test_rejected_legacy_key_is_an_auth_error(tmp_path):
-    """A rejected key ends in an authentication error, not `KeyError: 'ssh-rsa'` (#418).
+def _write_key(path, key=None, password=None):
+    key = key or _rsa_key()
+    encryption = BestAvailableEncryption(password) if password else NoEncryption()
+    fmt = (
+        PrivateFormat.OpenSSH
+        if isinstance(key, ed25519.Ed25519PrivateKey)
+        else PrivateFormat.TraditionalOpenSSL
+    )
+    path.write_bytes(key.private_bytes(Encoding.PEM, fmt, encryption))
+    return key
 
-    Before the fix, paramiko retried the key file as a stock `RSAKey`, which cannot sign
-    `ssh-rsa` on paramiko 5.
-    """
-    path = tmp_path / "id_rsa"
-    pem = _rsa_key().private_bytes(Encoding.PEM, PrivateFormat.TraditionalOpenSSL, NoEncryption())
-    path.write_bytes(pem)
-    listener, servers = _legacy_only_listener()
+
+def _netmiko_kwargs(listener, device, legacy=True, **extra):
     kwargs = {
         "device_type": "cisco_ios",
         "host": "127.0.0.1",
         "port": listener.getsockname()[1],
         "username": "lg",
-        "use_keys": True,
-        "key_file": path,
+        "conn_timeout": 10,
+        "auth_timeout": 10,
+        "banner_timeout": 10,
         "auto_connect": False,
+        **ssh_netmiko.auth_args(device, legacy),
+        **extra,
     }
-    kwargs.update(ssh_netmiko.legacy_key_args(kwargs, True))
+    return kwargs
+
+
+def _key_device(path, method="unencrypted_key", password=None):
+    secret = Mock()
+    secret.get_secret_value.return_value = password
+    credential = SimpleNamespace(_method=method, key=path, password=secret)
+    return SimpleNamespace(name="iosv", proxy=None, credential=credential)
+
+
+def _close(listener, servers, client=None):
+    if client is not None:
+        client.close()
+    listener.close()
+    for server in servers:
+        server.close()
+
+
+def _plant_home_rsa(tmp_path, monkeypatch):
+    """Put an unrelated `~/.ssh/id_rsa` in a temporary HOME, as on a real server."""
+    home = tmp_path / "home"
+    (home / ".ssh").mkdir(parents=True)
+    _write_key(home / ".ssh" / "id_rsa")
+    monkeypatch.setenv("HOME", str(home))
+
+
+def test_auth_args_turn_off_key_search_only_with_the_option(tmp_path):
+    device = _key_device(tmp_path / "id_rsa")
+    assert ssh_netmiko.auth_args(device, False)["use_keys"] is True
+    _write_key(tmp_path / "id_rsa")
+    legacy = ssh_netmiko.auth_args(device, True)
+    assert legacy["use_keys"] is False and legacy["allow_agent"] is False
+    assert legacy["key_file"] is None
+    assert isinstance(legacy["pkey"], paramiko.RSAKey)
+
+
+@pytest.mark.parametrize("kind", ["rsa", "ed25519"])
+def test_rejected_key_is_an_auth_error(tmp_path, monkeypatch, kind):
+    """A rejected key ends in an authentication error, never `KeyError: 'ssh-rsa'`.
+
+    A stray ~/.ssh/id_rsa must not be tried as a stock `RSAKey`, which cannot sign `ssh-rsa`
+    on paramiko 5. The session runs through netmiko's own connection code.
+    """
+    _plant_home_rsa(tmp_path, monkeypatch)
+    path = tmp_path / "id_key"
+    _write_key(path, ed25519.Ed25519PrivateKey.generate() if kind == "ed25519" else None)
+    listener, servers = _legacy_only_listener()
+    session = legacy_session_class(CiscoIosSSH)(**_netmiko_kwargs(listener, _key_device(path)))
+    try:
+        with pytest.raises(NetmikoAuthenticationException):
+            session.establish_connection()
+    finally:
+        _close(listener, servers)
+
+
+def test_wrong_key_passphrase_is_an_auth_error(tmp_path, monkeypatch):
+    _plant_home_rsa(tmp_path, monkeypatch)
+    path = tmp_path / "id_rsa"
+    _write_key(path, password=b"right passphrase")
+    device = _key_device(path, "encrypted_key", "wrong passphrase")
+    with pytest.raises(AuthError):
+        ssh_netmiko.auth_args(device, True)
+    right = _key_device(path, "encrypted_key", "right passphrase")
+    assert isinstance(ssh_netmiko.auth_args(right, True)["pkey"], paramiko.RSAKey)
+
+
+def test_stock_netmiko_session_refuses_a_legacy_only_device(tmp_path):
+    """Without the option the device fails at key exchange, and the error names the reason."""
+    path = tmp_path / "id_rsa"
+    _write_key(path)
+    listener, servers = _legacy_only_listener()
+    session = CiscoIosSSH(**_netmiko_kwargs(listener, _key_device(path), legacy=False))
+    try:
+        with pytest.raises(NetmikoTimeoutException, match="no acceptable kex algorithm"):
+            session.establish_connection()
+    finally:
+        _close(listener, servers)
+
+
+@pytest.mark.parametrize(
+    "kex",
+    [
+        "diffie-hellman-group14-sha1",
+        "diffie-hellman-group1-sha1",
+        "diffie-hellman-group-exchange-sha1",
+    ],
+)
+def test_accepted_rsa_key_logs_in_with_ssh_rsa(tmp_path, kex):
+    """The device accepts an `ssh-rsa` signed login with the configured key file."""
+    path = tmp_path / "id_rsa"
+    key = _write_key(path)
+    listener, servers = _legacy_only_listener(key=LegacyRSAKey(key=key), kex=kex)
+    params = legacy_session_class(CiscoIosSSH)(
+        **_netmiko_kwargs(listener, _key_device(path))
+    )._connect_params_dict()
+    client = paramiko.SSHClient()
+    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507 - in-process test server
+    try:
+        client.connect(**params)
+        transport = client.get_transport()
+        assert transport.is_authenticated()
+        assert transport._agreed_pubkey_algorithm == "ssh-rsa"
+        assert transport.host_key_type == "ssh-rsa"
+    finally:
+        _close(listener, servers, client)
+
+
+def test_rejected_rsa_key_then_password_logs_in(tmp_path):
+    path = tmp_path / "id_rsa"
+    _write_key(path)
+    listener, servers = _legacy_only_listener("publickey,password", password="lg-password")  # noqa: S106 - test server
+    kwargs = _netmiko_kwargs(listener, _key_device(path), password="lg-password")  # noqa: S106 - test server
     params = legacy_session_class(CiscoIosSSH)(**kwargs)._connect_params_dict()
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507 - in-process test server
     try:
-        with pytest.raises(paramiko.AuthenticationException):
-            client.connect(**params)
+        client.connect(**params)
+        assert client.get_transport().is_authenticated()
     finally:
-        client.close()
-        listener.close()
-        for server in servers:
-            server.close()
+        _close(listener, servers, client)
+
+
+@pytest.mark.parametrize(
+    "error,proxy,warned",
+    [
+        ("Incompatible ssh peer (no acceptable kex algorithm)", None, True),
+        ("Incompatible ssh peer (no acceptable host key)", object(), True),
+        ("Connection timed out", None, False),
+    ],
+)
+def test_incompatible_peer_names_the_option(monkeypatch, error, proxy, warned):
+    logger = Mock()
+    monkeypatch.setattr(ssh_netmiko, "log", logger)
+    ssh_netmiko.warn_legacy_algorithms(Exception(error), SimpleNamespace(name="iosv", proxy=proxy))
+    assert logger.bind.called is warned
+    if warned:
+        message = logger.bind.return_value.warning.call_args.args[0]
+        assert "ssh_legacy_algorithms" in message
+        assert ("SSH proxy" in message) is (proxy is not None)
 
 
 def test_unknown_device_type_keeps_netmiko_error():
@@ -373,3 +508,26 @@ def test_tunnel_connects_to_an_ipv6_gateway():
         for sock in sockets:
             sock.close()
         listener.close()
+
+
+def test_incompatible_proxy_names_the_option():
+    """An SSH proxy that offers only legacy algorithms logs the proxy option, then fails."""
+    # Project
+    from hyperglass.compat import SSHTunnelForwarder
+
+    transport = Mock()
+    transport.connect.side_effect = paramiko.SSHException(
+        "Incompatible ssh peer (no acceptable host key)"
+    )
+    forwarder = object.__new__(SSHTunnelForwarder)
+    forwarder.ssh_pkeys = []
+    forwarder.ssh_password = "lg"  # noqa: S105 - test value
+    forwarder.ssh_host_key = None
+    forwarder.ssh_username = "lg"
+    forwarder.logger = Mock()
+    forwarder._get_transport = lambda: transport
+    with pytest.raises(paramiko.SSHException, match="no acceptable host key"):
+        forwarder._connect_to_gateway()
+    message = forwarder.logger.warning.call_args.args[0]
+    assert "ssh_legacy_algorithms" in message
+    assert "proxy" in message

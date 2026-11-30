@@ -35,6 +35,8 @@ def test_legacy_algorithms_opt_in(platform):
     [
         ("cisco_ios_telnet", {}),
         ("cisco_ios_serial", {}),
+        ("cisco_ios", {"driver_config": {"device_type": "cisco_ios_telnet"}}),
+        ("cisco_ios", {"driver_config": {"device_type": "cisco_ios_serial"}}),
         ("http", {}),
         ("cisco_ios", {"driver": "hyperglass_http_client"}),
     ],

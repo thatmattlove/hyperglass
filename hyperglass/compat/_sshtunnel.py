@@ -1256,6 +1256,16 @@ class SSHTunnelForwarder:
             except paramiko.AuthenticationException:
                 self.logger.debug("Authentication error")
                 self._stop_transport()
+            except paramiko.SSHException as error:
+                if any(
+                    text in str(error)
+                    for text in ("no acceptable kex algorithm", "no acceptable host key")
+                ):
+                    self.logger.warning(
+                        "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
+                        "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
+                    )
+                raise
 
         if self.ssh_password:  # avoid conflict using both pass and pkey
             self.logger.debug(
@@ -1273,6 +1283,16 @@ class SSHTunnelForwarder:
             except paramiko.AuthenticationException:
                 self.logger.debug("Authentication error")
                 self._stop_transport()
+            except paramiko.SSHException as error:
+                if any(
+                    text in str(error)
+                    for text in ("no acceptable kex algorithm", "no acceptable host key")
+                ):
+                    self.logger.warning(
+                        "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
+                        "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
+                    )
+                raise
 
         self.logger.error("Could not open connection to gateway")
 

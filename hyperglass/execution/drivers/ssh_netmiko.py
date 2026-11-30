@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from contextvars import ContextVar
 
 # Third Party
+import paramiko  # type: ignore
 from netmiko import (  # type: ignore
     ConnectHandler,
     NetMikoTimeoutException,
@@ -30,7 +31,7 @@ from hyperglass.exceptions.public import AuthError, DeviceTimeout, ResponseEmpty
 # Local
 from .ssh import SSHConnection
 from ._common import command_error
-from ._legacy_ssh import load_legacy_pkey, legacy_session_class
+from ._legacy_ssh import legacy_session_class, needs_legacy_algorithms
 
 if t.TYPE_CHECKING:
     # Project
@@ -173,19 +174,48 @@ def open_session(
     return session
 
 
-def legacy_key_args(driver_kwargs: t.Dict[str, t.Any], legacy: bool) -> t.Dict[str, t.Any]:
-    """Return a `pkey` that can sign `ssh-rsa`, when legacy algorithms are on and the key is RSA.
+def auth_args(device, legacy: bool) -> t.Dict[str, t.Any]:
+    """Return the netmiko login arguments for the device credential.
 
-    Paramiko 5 RSA keys sign only `rsa-sha2-*`, which IOS 15 refuses (#418). The key
-    file and key search are turned off, so paramiko does not retry the same key as a
-    stock `RSAKey`, which cannot sign `ssh-rsa`, after the device rejects it.
+    With `legacy`, paramiko uses only the configured key: it must not fall back to
+    ~/.ssh keys or an agent, and `LegacyTransport` makes an RSA key sign `ssh-rsa` (#418).
+    The key is loaded here, so a rejected key ends in an authentication error rather
+    than paramiko retrying the file as every key type, and a key that does not load
+    (wrong passphrase, unsupported format) is reported as an authentication error.
     """
-    if not legacy:
-        return {}
-    pkey = load_legacy_pkey(str(driver_kwargs["key_file"]), driver_kwargs.get("passphrase"))
-    if pkey is None:
-        return {}
-    return {"pkey": pkey, "key_file": None, "use_keys": False, "allow_agent": False}
+    credential = device.credential
+    if credential._method == "password":
+        # Use password auth if no key is defined.
+        args = {"password": credential.password.get_secret_value()}
+    else:
+        # Otherwise, use key auth.
+        args = {"use_keys": True, "key_file": credential.key}
+        if credential._method == "encrypted_key":
+            # If the key is encrypted, use the password field as the private key password.
+            args["passphrase"] = credential.password.get_secret_value()
+    if legacy:
+        args.update(use_keys=False, allow_agent=False)
+        if "key_file" in args:
+            passphrase = args.get("passphrase")
+            try:
+                args["pkey"] = paramiko.PKey.from_path(
+                    args["key_file"], passphrase.encode() if passphrase else None
+                )
+            except (paramiko.SSHException, OSError, ValueError) as error:
+                raise AuthError(error=error, device=device) from error
+            args["key_file"] = None
+    return args
+
+
+def warn_legacy_algorithms(error: BaseException, device) -> None:
+    """Name `ssh_legacy_algorithms` in the log when the device offers only legacy algorithms."""
+    if not needs_legacy_algorithms(error):
+        return
+    where = "the device or its SSH proxy" if getattr(device, "proxy", None) else "the device"
+    log.bind(device=device.name).warning(
+        "The device offers only SSH algorithms that paramiko 5 does not enable by default. "
+        f"Set 'ssh_legacy_algorithms: true' on {where} (#418)."
+    )
 
 
 def collect_commands(
@@ -281,18 +311,7 @@ class NetmikoConnection(SSHConnection):
             # Connect after replacing the paging and terminal width commands.
             driver_kwargs["auto_connect"] = False
 
-        if self.device.credential._method == "password":
-            # Use password auth if no key is defined.
-            driver_kwargs["password"] = self.device.credential.password.get_secret_value()
-        else:
-            # Otherwise, use key auth.
-            driver_kwargs["use_keys"] = True
-            driver_kwargs["key_file"] = self.device.credential.key
-            if self.device.credential._method == "encrypted_key":
-                # If the key is encrypted, use the password field as the
-                # private key password.
-                driver_kwargs["passphrase"] = self.device.credential.password.get_secret_value()
-            driver_kwargs.update(legacy_key_args(driver_kwargs, legacy))
+        driver_kwargs.update(auth_args(self.device, legacy))
 
         # Run blocking netmiko operations in thread executor to prevent blocking the event loop
         # Standard Library
@@ -319,6 +338,7 @@ class NetmikoConnection(SSHConnection):
                 )
 
             except (NetMikoTimeoutException, ReadTimeout) as scrape_error:
+                warn_legacy_algorithms(scrape_error, self.device)
                 raise DeviceTimeout(error=scrape_error, device=self.device) from scrape_error
 
             except NetMikoAuthenticationException as auth_error:
