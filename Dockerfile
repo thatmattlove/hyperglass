@@ -1,4 +1,4 @@
-FROM python:3.13-alpine AS base
+FROM python:3.15-alpine AS base
 # Pull patched Alpine packages (zlib, expat, musl, sqlite, libxml2, ...) on top of
 # the base image so the image does not wait for an upstream base rebuild.
 RUN apk upgrade --no-cache
