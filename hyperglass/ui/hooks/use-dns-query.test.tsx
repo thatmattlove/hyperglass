@@ -3,9 +3,8 @@ import '@testing-library/jest-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react-hooks';
 import { HyperglassContext } from '~/context';
-import { useDNSQuery } from './use-dns-query';
-
 import type { Config } from '~/types';
+import { useDNSQuery } from './use-dns-query';
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
   const requestUrl = new URL(String(input));
@@ -25,7 +24,7 @@ afterEach(() => {
 });
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, cacheTime: Number.POSITIVE_INFINITY } },
+  defaultOptions: { queries: { retry: false, gcTime: Number.POSITIVE_INFINITY } },
 });
 
 const CloudflareWrapper = (props: React.PropsWithChildren<Dict<JSX.Element>>) => {

@@ -2,16 +2,14 @@
  * Shared formatting for traceroute hop values.
  *
  * Both the on-screen traceroute table and the copy-to-clipboard text use these helpers, so the
- * copied output shows the same values as the table.
+ * copied output shows the same values as the table. A missing value is shown as
+ * `web.text.traceroute_no_value`, and a missing round-trip time (a probe that timed out) as
+ * `web.text.traceroute_no_rtt`.
  */
 
 import { isBlankValue } from './format';
 
-/** Shown in place of a missing ASN, IP address or hostname. */
-export const TRACEROUTE_BLANK = '—';
-
-/** Shown in place of a missing round-trip time (a probe that timed out). */
-export const TRACEROUTE_NO_RTT = '*';
+import type { Config, TracerouteTableColumn } from '~/types';
 
 /** A hop's text value, or `null` when it is missing. */
 function presentText(value: string | null | undefined): string | null {
@@ -53,4 +51,23 @@ export function formatHopLoss(loss: number | null | undefined): string | null {
     return null;
   }
   return `${loss}%`;
+}
+
+/**
+ * The traceroute table's columns, headed by their `web.text` labels. The copy-to-clipboard text
+ * uses the same headers.
+ */
+export function tracerouteColumns(text: Config['web']['text']): TracerouteTableColumn[] {
+  return [
+    { Header: text.tracerouteHop, accessor: 'hop_number', align: 'center', hidden: false },
+    { Header: text.tracerouteIpAddress, accessor: 'ip_address', align: 'left', hidden: false },
+    { Header: text.tracerouteHostname, accessor: 'hostname', align: 'left', hidden: false },
+    { Header: text.tracerouteAsn, accessor: 'asn', align: 'center', hidden: false },
+    { Header: text.tracerouteLoss, accessor: 'loss_pct', align: 'center', hidden: false },
+    { Header: text.tracerouteSent, accessor: 'sent_count', align: 'center', hidden: false },
+    { Header: text.tracerouteLast, accessor: 'last_rtt', align: 'right', hidden: false },
+    { Header: text.tracerouteAvg, accessor: 'avg_rtt', align: 'right', hidden: false },
+    { Header: text.tracerouteBest, accessor: 'best_rtt', align: 'right', hidden: false },
+    { Header: text.tracerouteWorst, accessor: 'worst_rtt', align: 'right', hidden: false },
+  ];
 }

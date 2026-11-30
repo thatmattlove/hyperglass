@@ -154,7 +154,7 @@ One Ultraglass report also shaped 3.0.0: [@allanfrizzo](https://github.com/allan
 ### Reviewers
 
 - [@jdhall75](https://github.com/jdhall75) reviewed the pull requests listed under project lineage.
-- [@WilhelmZA](https://github.com/WilhelmZA) reviewed the pull requests merged between `v3.0.0-rc.2` and `v3.0.0-rc.3`, and tested 3.0.0-rc.3 on 21 lab routers before its release, which found [#627](https://github.com/hyperglass-community/hyperglass/issues/627) ([#626](https://github.com/hyperglass-community/hyperglass/pull/626)).
+- [@WilhelmZA](https://github.com/WilhelmZA) reviewed the pull requests merged between `v3.0.0-rc.2` and `v3.0.0-rc.3`, and tested 3.0.0-rc.3 on 22 lab routers before its release, which found [#627](https://github.com/hyperglass-community/hyperglass/issues/627) ([#626](https://github.com/hyperglass-community/hyperglass/pull/626)).
 - [@jsenecal](https://github.com/jsenecal) reviewed [#407](https://github.com/hyperglass-community/hyperglass/pull/407), [#409](https://github.com/hyperglass-community/hyperglass/pull/409), [#489](https://github.com/hyperglass-community/hyperglass/pull/489), [#497](https://github.com/hyperglass-community/hyperglass/pull/497) and [#501](https://github.com/hyperglass-community/hyperglass/pull/501).
 - [@hcaldicott](https://github.com/hcaldicott) reviewed [#343](https://github.com/hyperglass-community/hyperglass/pull/343).
 

@@ -57,7 +57,7 @@ async def test_enrichment_accepts_a_query_digest(routes):
 
 @pytest.mark.parametrize(
     "kind,flag",
-    [("traceroute", "enable_for_traceroute"), ("bgp_route_table", "enable_for_bgp_route")],
+    [("traceroute", "enable_for_traceroute"), ("bgp_route", "enable_for_bgp_route")],
 )
 def test_builtin_ids_honor_structured_feature_flags(kind, flag):
     state = use_state()
@@ -78,5 +78,7 @@ def test_builtin_ids_honor_structured_feature_flags(kind, flag):
     query = Query(
         queryLocation="test", queryType=f"__hyperglass_frr_{kind}__", queryTarget="1.1.1.1"
     )
+    # The opted-out kind runs the text command, not the table one (#649).
+    assert query.directive.id == f"__hyperglass_frr_{kind}__"
     assert query.device.structured_output is False
     assert state.devices["test"].structured_output is True

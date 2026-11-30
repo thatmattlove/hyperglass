@@ -15,7 +15,7 @@ from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
 from ._fixtures import MockDevice
-from .._builtin.bgp_route_juniper import BGPRoutePluginJuniper, parse_juniper
+from .._builtin.bgp_route_juniper import BGPRoutePluginJuniper, parse_juniper, clean_xml_output
 
 DEPENDS_KWARGS = {
     "depends": [
@@ -181,3 +181,119 @@ def test_juniper_empty_ipv4_keeps_ipv6_table(empty):
     assert table is not None
     assert table.count > 0
     assert [route.prefix for route in table.routes] == [route.prefix for route in expected.routes]
+
+
+ROUTE4 = Path(__file__).parent / "fixtures" / "juniper-live" / "route4.xml"
+
+
+@pytest.mark.parametrize(
+    ("as_path_text", "as_path", "origin"),
+    [
+        ("65000 64999 {13335 64512} I", [65000, 64999, 13335, 64512], 64512),
+        (
+            "65000 {64999 64998} 13335 {64512 64513} I",
+            [65000, 64999, 64998, 13335, 64512, 64513],
+            64513,
+        ),
+        ("65000 {64999 64998} 13335 I", [65000, 64999, 64998, 13335], 13335),
+    ],
+    ids=["trailing-set", "two-sets", "mid-path-set"],
+)
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_bgp_route_as_set(as_path_text, as_path, origin, sample_path):
+    """AS_SET members in braces survive output cleanup and reach the AS path (#659)."""
+    sample = sample_path.read_text().replace("65000 64999 13335 I", as_path_text)
+    assert as_path_text in sample
+
+    route = _parse(sample).routes[0]
+
+    assert route.as_path == as_path
+    # The origin is the last ASN in the path, as on every other platform.
+    assert route.source_as == origin
+
+
+@pytest.mark.parametrize(
+    "banner",
+    [
+        "{master}",
+        "{backup}",
+        "{master:0}",
+        "{backup:1}",
+        "{linecard:2}",
+        "{master:member0-re0}",
+        "{primary:node0}",
+        "{secondary:node1}",
+        "{secondary-hold:node1}",
+        "{ineligible:node0}",
+        "{hold:node0}",
+        "{disabled:node1}",
+        "{lost:node1}",
+        "{local:member0-re1}",
+        "  {master}  ",
+    ],
+)
+@pytest.mark.parametrize("sample_path", [ROUTE4, ROUTE6], ids=["ipv4", "ipv6"])
+def test_juniper_banner_removed(banner, sample_path):
+    """A Junos CLI banner on a line of its own is stripped before XML parsing (#659)."""
+    original = sample_path.read_text()
+    sample = f"{original}\n\n{banner}\n"
+
+    assert clean_xml_output(sample) == clean_xml_output(original)
+    assert _parse(sample).model_dump() == _parse(original).model_dump()
+
+
+def test_juniper_banner_inside_cli_element_parses():
+    """The `<banner>` element Junos appends inside the reply does not break parsing."""
+    original = ROUTE6.read_text()
+    sample = original.replace(
+        "</rpc-reply>", "<cli>\n<banner>{master}</banner>\n</cli>\n</rpc-reply>"
+    )
+    assert sample != original
+
+    assert _parse(sample).model_dump() == _parse(original).model_dump()
+
+
+def test_juniper_braced_error_text_preserved():
+    """Braces inside a device error message are not deleted (#659)."""
+    message = "syntax error: unknown command {master:0} near {target}"
+    sample = f"""<rpc-reply xmlns:junos="http://xml.juniper.net/junos/26.2R1.7/junos">
+<xnm:error xmlns="http://xml.juniper.net/xnm/1.1/xnm" xmlns:xnm="http://xml.juniper.net/xnm/1.1/xnm">
+<message>{message}</message>
+</xnm:error>
+</rpc-reply>
+
+{{master:0}}
+"""
+    cleaned = clean_xml_output(sample)
+    assert message in cleaned
+    assert "{master:0}" not in cleaned.splitlines()
+
+
+@pytest.mark.parametrize("line", ["{13335}", "{13335 64512}", "{65000.100}"])
+def test_juniper_braced_asn_line_kept(line):
+    """A line holding only braced ASNs is not taken for a banner (#659)."""
+    assert clean_xml_output(f"<a>\n{line}\n</a>").splitlines() == ["<a>", line, "</a>"]
+
+
+@pytest.mark.parametrize(
+    ("fixture", "prefix"),
+    [("route4-as-set.xml", "192.0.2.0/24"), ("route6-as-set.xml", "2001:db8:659::/48")],
+    ids=["ipv4", "ipv6"],
+)
+def test_juniper_live_as_set(fixture, prefix):
+    """A live cRPD 26.2R1.7 reply with an AS_SET keeps the set's members (#659).
+
+    Captured in the lab: the core announced each prefix with the AS path
+    `64500 {64501,64502}`, and cRPD prints it as `65000 64500 {64501 64502} ?`.
+    The replies come from `cli -c` on the cRPD node (AS 65012), not the router
+    behind the other fixtures here, and cRPD writes `26.2R0` in the root
+    namespace although `show version` reports 26.2R1.7.
+    """
+    sample = (Path(__file__).parent / "fixtures" / "juniper-live" / fixture).read_text()
+    assert "{64501 64502}" in sample
+
+    route = _parse(sample).routes[0]
+
+    assert route.prefix == prefix
+    assert route.as_path == [65000, 64500, 64501, 64502]
+    assert route.source_as == 64502

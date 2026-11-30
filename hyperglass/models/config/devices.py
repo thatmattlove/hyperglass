@@ -387,8 +387,24 @@ class Device(HyperglassModelWithId, extra="allow"):
         device_directives = directives.filter(*directive_ids)
         # Matching built-in directives for this device's platform.
         vrf = info.data.get("vrf") is not None
+        # Run the table command only where the query returns structured output: the
+        # device's own setting, unless a global `structured.enable_for_*` flag opts the
+        # query kind out (#649). `Query.device.structured_output` makes the same decision
+        # for the plugins. Params are stored before devices are loaded. Read them off the
+        # state rather than `use_state("params")`, which keeps the first value it reads,
+        # and straight from the store, so a validator never rebuilds state from disk.
+        # Without params (tests that load devices first, or Redis emptied mid-load, which
+        # recovery then rebuilds), use the device flag, as default params would.
+        state = use_state()
+        store = getattr(state, "redis", None)
+        params = store.get("params") if store is not None else state.params
+        structured = params.structured if params is not None else None
         builtins = directives.device_builtins(
-            platform=platform, table_output=structured_output, vrf=vrf
+            platform=platform,
+            table_output=lambda kind: (
+                bool(structured_output) and (structured is None or structured.enabled_for(kind))
+            ),
+            vrf=vrf,
         )
 
         if directive_options.builtins is True:
