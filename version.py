@@ -3,6 +3,8 @@
 
 # Standard Library
 import re
+import sys
+import subprocess
 from typing import Tuple, Union, Pattern
 from pathlib import Path
 
@@ -29,6 +31,9 @@ RELEASE_PIN_PATTERN = re.compile(
     r"githubusercontent\.com/hyperglass-community/hyperglass/v|`v)"
     r"(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?)"
 )
+
+# The UI test fixture embeds the version, so a bump must regenerate it.
+UI_FIXTURE_SCRIPT = Path(__file__).parent / ".tests" / "ui-fixture" / "generate.py"
 
 UPGRADES = (
     ("package.json", PACKAGE_JSON, PACKAGE_JSON_PATTERN),
@@ -158,5 +163,27 @@ def update_versions(new_version: str) -> None:
             typer.echo(str(version))
 
 
+def regenerate_ui_fixture() -> None:
+    """Regenerate the UI test fixture, which embeds the version, with this interpreter."""
+    script = UI_FIXTURE_SCRIPT.relative_to(Path(__file__).parent)
+    # The command is this interpreter and a fixed script in the repository.
+    result = subprocess.run([sys.executable, str(UI_FIXTURE_SCRIPT)], check=False)  # noqa: S603
+    if result.returncode != 0:
+        # The script imports hyperglass, so it needs the project's environment.
+        typer.echo(
+            f"The versions were updated, but {script} failed, so the UI test fixture "
+            "still has the old version. Install the project's development dependencies "
+            f"with 'uv sync' and run 'uv run python {script}'.",
+            err=True,
+        )
+        raise typer.Exit(result.returncode)
+
+
+def main(new_version: str) -> None:
+    """Update hyperglass version in all package files and regenerate the UI test fixture."""
+    update_versions(new_version)
+    regenerate_ui_fixture()
+
+
 if __name__ == "__main__":
-    typer.run(update_versions)
+    typer.run(main)
