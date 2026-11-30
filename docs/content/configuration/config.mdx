@@ -12,7 +12,7 @@ Every feature and API endpoint follows two rules for its default:
 - **On by default:** a feature that works without additional configuration and exposes nothing more.
 - **Off by default:** a feature that needs additional configuration, such as credentials, API keys, external services or extra infrastructure, or that exposes more, such as more information, more attack surface, debug output, API documentation or wider target classes.
 
-An API endpoint of a feature that is off is not registered, and returns 404. New options follow the same rules.
+An API endpoint that only a feature that is off uses is not registered, and returns 404. `GET /api/myip` is the exception: it returns only the caller's own address, so it stays registered when `web.my_ip` is `off`. New options follow the same rules.
 
 ## Top Level Parameters
 

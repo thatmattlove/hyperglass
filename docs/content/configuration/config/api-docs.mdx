@@ -18,7 +18,7 @@ A `GET /api/devices/{id}` request for an ID that no device has gets HTTP 404, wi
 
 When `share.enable` is `true`, `POST /api/share`, `GET /api/share/{id}` and `DELETE /api/share/{id}` copy a cached result into a snapshot, read it and delete it. They are not in the generated documentation; see [Share Snapshots](/configuration/config/share#api).
 
-`GET /api/query/{query_id}/enrichment` returns a result whose enrichment finishes after the response. It exists only when a query can defer its enrichment: with `structured.ip_enrichment.enrich_traceroute: true`, or with `enrich_bgproute: true` and `mode: async`. Otherwise it returns 404. See [IP Enrichment](/configuration/config/structured-output#bgp-route-enrichment).
+`GET /api/query/{query_id}/enrichment` returns a result whose enrichment finishes after the response. It exists only when a query can defer its enrichment: with `structured.ip_enrichment.enrich_traceroute: true`, or with `enrich_bgproute: true` and `mode: async`. Otherwise it returns 404. See [IP Enrichment Examples](/configuration/config/structured-output#ip-enrichment-examples).
 
 ### Endpoint Parameters
 

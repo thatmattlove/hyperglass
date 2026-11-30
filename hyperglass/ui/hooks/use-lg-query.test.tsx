@@ -565,6 +565,41 @@ describe('useLGQuery enrichment polling', () => {
     await waitFor(() => expect(result.current.data?.output).toBe('enriched output'));
   });
 
+  it('stops polling when the server has no enrichment endpoint', async () => {
+    const interval = captureInterval();
+    fetchMock.mockImplementation(async (url: string) =>
+      url === enrichmentUrl ? new Response('', { status: 404 }) : jsonResponse(pending),
+    );
+    const { result } = renderQuery();
+
+    await waitFor(() => expect(interval.isCleared()).toBe(true));
+    expect(enrichmentCalls()).toHaveLength(1);
+    expect(result.current.data?.enrichment).toBe('pending');
+  });
+
+  it('stops polling after two minutes of failed or pending polls', async () => {
+    const interval = captureInterval();
+    let polls = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== enrichmentUrl) {
+        return jsonResponse(pending);
+      }
+      polls += 1;
+      return polls % 2 === 0
+        ? new Response('', { status: 503 })
+        : jsonResponse({ status: 'pending' });
+    });
+    renderQuery();
+
+    await waitFor(() => expect(polls).toBe(1));
+    for (let expected = 2; expected <= 120; expected++) {
+      await interval.tick();
+      await waitFor(() => expect(polls).toBe(expected));
+    }
+    await waitFor(() => expect(interval.isCleared()).toBe(true));
+    expect(polls).toBe(120);
+  });
+
   it('logs a poll that throws and keeps the response', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     fetchMock.mockImplementation(async (url: string) => {
