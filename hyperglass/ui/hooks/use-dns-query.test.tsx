@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, describe, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react-hooks';
-import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import { HyperglassContext } from '~/context';
 import { useDNSQuery } from './use-dns-query';
 
@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, cacheTime: Infinity } },
+  defaultOptions: { queries: { retry: false, cacheTime: Number.POSITIVE_INFINITY } },
 });
 
 const CloudflareWrapper = (props: React.PropsWithChildren<Dict<JSX.Element>>) => {

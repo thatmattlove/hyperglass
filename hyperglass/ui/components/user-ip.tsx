@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
 import { Button, Stack, Text, VStack, useDisclosure } from '@chakra-ui/react';
+import { useMemo, useState } from 'react';
 import { Prompt } from '~/components';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useStrf, useWtf, useColorValue } from '~/hooks';
+import { useColorValue, useStrf, useWtf } from '~/hooks';
 
 interface UserIPProps {
   setTarget(target: string): void;

@@ -76,7 +76,7 @@ class MikrotikRouteEntry(MikrotikBase):
     belongs_to: str = ""  # BGP session identifier
     is_active: bool = False
     is_filtered: bool = False
-    rpki_state: int = RPKIState.UNKNOWN
+    rpki_state: int = RPKIState.UNVERIFIED
 
     @property
     def next_hop(self) -> str:
@@ -193,7 +193,7 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
             route["ext_communities"] = parse_communities(val)
     elif key == "rpki":
         clean_val = val.strip().strip('"').lower()
-        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, RPKIState.UNKNOWN)
+        route["rpki_state"] = RPKI_STATE_MAP.get(clean_val, RPKIState.UNVERIFIED)
     elif key == "belongs-to":
         route["belongs_to"] = val
     elif key == "contribution":
@@ -269,7 +269,7 @@ def _parse_route_block(block: t.List[str]) -> t.Optional[MikrotikRouteEntry]:
         "belongs_to": "",
         "is_active": False,
         "is_filtered": False,
-        "rpki_state": RPKIState.UNKNOWN,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
     # Find all key=value tokens in the entire block

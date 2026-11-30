@@ -1,5 +1,5 @@
+import { Avatar, Flex, chakra } from '@chakra-ui/react';
 import { useId, useMemo } from 'react';
-import { Flex, Avatar, chakra } from '@chakra-ui/react';
 import { motionChakra } from '~/elements';
 import { useColorValue, useOpposingColor } from '~/hooks';
 
