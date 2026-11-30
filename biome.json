@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/1.5.3/schema.json",
+    "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
     "organizeImports": {
         "enabled": true
     },
@@ -28,6 +28,9 @@
                 "noInferrableTypes": "off",
                 "noNonNullAssertion": "off"
             },
+            "a11y": {
+                "useSemanticElements": "off"
+            },
             "correctness": {
                 "useExhaustiveDependencies": "off"
             }
@@ -44,7 +47,7 @@
             "bracketSpacing": true,
             "semicolons": "always",
             "arrowParentheses": "asNeeded",
-            "trailingComma": "all"
+            "trailingCommas": "all"
         }
     }
 }

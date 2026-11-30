@@ -1,5 +1,5 @@
-import { forwardRef } from 'react';
 import { Flex } from '@chakra-ui/react';
+import { forwardRef } from 'react';
 import { useColorValue, useOpposingColor } from '~/hooks';
 
 import type { FlexProps } from '@chakra-ui/react';

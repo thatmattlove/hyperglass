@@ -4,9 +4,9 @@ import { fetchWithTimeout } from '~/util';
 
 import type {
   QueryFunction,
-  UseQueryResult,
-  UseQueryOptions,
   QueryFunctionContext,
+  UseQueryOptions,
+  UseQueryResult,
 } from '@tanstack/react-query';
 
 interface WtfIndividual {

@@ -1,5 +1,5 @@
-import { useMemo, useCallback } from 'react';
 import { getColor, isLight } from '@chakra-ui/theme-tools';
+import { useCallback, useMemo } from 'react';
 import { useTheme } from './theme-hooks';
 
 interface OpposingColorOptions {

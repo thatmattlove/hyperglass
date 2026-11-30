@@ -1,6 +1,6 @@
-import { memo, useMemo } from 'react';
+import { Icon as ChakraIcon, chakra } from '@chakra-ui/react';
 import dynamic from 'next/dynamic';
-import { chakra, Icon as ChakraIcon } from '@chakra-ui/react';
+import { memo, useMemo } from 'react';
 import isEqual from 'react-fast-compare';
 
 import type { IconProps as ChakraIconProps, TooltipProps } from '@chakra-ui/react';
