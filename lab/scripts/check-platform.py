@@ -31,7 +31,15 @@ SSH_PROBE = """
 import json, sys
 from netmiko import ConnectHandler
 job = json.load(sys.stdin)
-with ConnectHandler(**job["connect"]) as conn:
+if job["legacy"]:
+    # The same opt-in transport Hyperglass uses for `ssh_legacy_algorithms` (#418).
+    from netmiko.ssh_dispatcher import ssh_dispatcher
+    from hyperglass.execution.drivers._legacy_ssh import legacy_session_class
+    session = legacy_session_class(ssh_dispatcher(job["connect"]["device_type"]))
+    conn = session(**job["connect"])
+else:
+    conn = ConnectHandler(**job["connect"])
+with conn:
     output = conn.send_command(job["command"], read_timeout=30)
     if not output.strip():
         sys.exit("Empty SSH command result")
@@ -45,6 +53,23 @@ with ConnectHandler(**job["connect"]) as conn:
         if "LAB_STATUS:0" not in output:
             sys.exit(output)
 """
+# Lab devices file that sets `ssh_legacy_algorithms` per device, such as lab-exos.
+DEVICES_FILE = Path(__file__).resolve().parents[1] / "configs/hyperglass/devices.yaml"
+
+
+def legacy_algorithms(node, devices_file=DEVICES_FILE):
+    """Return True when the lab device `lab-<node>` sets `ssh_legacy_algorithms: true`."""
+    name = f"lab-{node}"
+    current = None
+    for line in devices_file.read_text().splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- name:"):
+            current = stripped.split(":", 1)[1].strip()
+        elif current == name and stripped.replace(" ", "") == "ssh_legacy_algorithms:true":
+            return True
+    return False
+
+
 # Seconds to wait for SSH and the data links. OS9 boots slower than the others.
 DEFAULT_TIMEOUT = 600
 TIMEOUTS = {"os9": 1500}
@@ -75,11 +100,12 @@ def require_probe_container():
         )
 
 
-def ssh_probe(connect, command, fixture=""):
+def ssh_probe(connect, command, fixture="", legacy=False):
     """Run one SSH check from the Hyperglass container."""
+    job = {"connect": connect, "command": command, "fixture": fixture, "legacy": legacy}
     result = subprocess.run(
         ["docker", "exec", "-i", PROBE_CONTAINER, "python3", "-c", SSH_PROBE],
-        input=json.dumps({"connect": connect, "command": command, "fixture": fixture}),
+        input=json.dumps(job),
         text=True,
         capture_output=True,
     )
@@ -95,6 +121,7 @@ def check(node, timeout):
     deadline = time.monotonic() + timeout
     last_error = "waiting for startup"
     configured = False
+    legacy = legacy_algorithms(node)
     while time.monotonic() < deadline:
         state = json.loads(subprocess.check_output(["docker", "inspect", container]))[0]["State"]
         if not state["Running"]:
@@ -119,6 +146,7 @@ def check(node, timeout):
                 },
                 command,
                 payload,
+                legacy,
             )
             configured = configured or bool(payload)
             for family, target in (
