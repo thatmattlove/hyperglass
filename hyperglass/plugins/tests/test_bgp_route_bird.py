@@ -19,6 +19,10 @@ FIXTURES = Path(__file__).parent / "fixtures" / "bird-live"
 
 
 def _process(name: str, vrf: t.Optional[str] = None):
+    return _process_text((FIXTURES / name).read_text(), vrf)
+
+
+def _process_text(text: str, vrf: t.Optional[str] = None):
     device = MockDevice(
         name="lab-bird",
         address="127.0.0.1",
@@ -33,7 +37,7 @@ def _process(name: str, vrf: t.Optional[str] = None):
         # VRF. Set it after validation to check the plugin still passes it through.
         device = device.model_copy(update={"vrf": vrf})
     query = type("Query", (), {"device": device})
-    return BGPRoutePluginBird().process(output=((FIXTURES / name).read_text(),), query=query)
+    return BGPRoutePluginBird().process(output=(text,), query=query)
 
 
 @pytest.mark.parametrize(
@@ -75,6 +79,14 @@ def test_bird_large_community_and_med():
     assert route.communities == ["65000:100", "65000:1:1"]
     assert route.med == 5
     assert route.as_path == [65000]
+
+
+def test_bird_repeated_community_is_listed_once():
+    """BIRD prints a community as often as the route carries it (#654)."""
+    text = (FIXTURES / "large_community.txt").read_text()
+    text = text.replace("(65000,100)", "(65000,100) (65000,200) (65000,100)")
+
+    assert _process_text(text).routes[0].communities == ["65000:100", "65000:200", "65000:1:1"]
 
 
 def test_bird_empty_result():
