@@ -33,6 +33,20 @@ function renderSelect(isError: boolean) {
   return { ...result, red };
 }
 
+/**
+ * jsdom 31 serializes a hex color as `rgb(r, g, b)`. The theme token stays hex.
+ * Compare both forms as the same color.
+ */
+function cssColors(value: string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+  return value.replace(/#([0-9a-fA-F]{6})\b/g, (_match, hex: string) => {
+    const n = Number.parseInt(hex, 16);
+    return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+  });
+}
+
 /** The react-select control around the combobox, which draws the border. */
 function control(): HTMLElement {
   const found = screen
@@ -52,18 +66,23 @@ describe('Select', () => {
 
     // The control's own rule, and the hover rule after it.
     const base = classRules(control());
-    expect(lastValue(base, 'border-color')).toBe(red);
-    expect(lastValue(base, 'box-shadow')).toBe(`0 0 0 1px ${red}`);
-    expect(lastValue(classRules(control(), [':hover']), 'border-color')).toBe(red);
+    expect(cssColors(lastValue(base, 'border-color'))).toBe(cssColors(red));
+    // jsdom 31 writes the color first and adds px on the zero lengths.
+    expect(cssColors(lastValue(base, 'box-shadow'))).toBe(`${cssColors(red)} 0px 0px 0px 1px`);
+    expect(cssColors(lastValue(classRules(control(), [':hover']), 'border-color'))).toBe(
+      cssColors(red),
+    );
   });
 
   it('draws no error border without an error', () => {
     const { red } = renderSelect(false);
 
     const base = classRules(control());
-    expect(lastValue(base, 'border-color')).not.toBe(red);
+    expect(cssColors(lastValue(base, 'border-color'))).not.toBe(cssColors(red));
     expect(lastValue(base, 'box-shadow')).toBeNull();
-    expect(lastValue(classRules(control(), [':hover']), 'border-color')).not.toBe(red);
+    expect(cssColors(lastValue(classRules(control(), [':hover']), 'border-color'))).not.toBe(
+      cssColors(red),
+    );
   });
 
   it('marks the combobox invalid only when it has an error', () => {
