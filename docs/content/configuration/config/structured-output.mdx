@@ -222,6 +222,7 @@ When `enrich_bgproute: true`, Hyperglass enriches each route when the query runs
 - Next-hop IPs show the peer ASN and organization, for example `192.0.2.1 (ASN Organization)`.
 - Copied text includes enriched data: `37468 (Organization) → 12956 (Organization)`.
 - With the default `mode: inline`, the lookups add a delay to the query. Set `mode: async` to return the result first.
+- With `mode: async`, the UI fetches the enriched result from `GET /api/query/{query_id}/enrichment`. Hyperglass registers that endpoint only when a query can defer its enrichment: with `enrich_traceroute: true`, which also defers missing hop names, or with `enrich_bgproute: true` and `mode: async`.
 
 ```yaml filename="config.yaml" copy {3}
 structured:
