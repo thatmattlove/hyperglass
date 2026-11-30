@@ -1,19 +1,19 @@
 import { Flex, Text } from '@chakra-ui/react';
+import { Else, If, Then } from 'react-if';
 import { usePagination, useSortBy, useTable } from 'react-table';
-import { If, Then, Else } from 'react-if';
 import { useConfig } from '~/context';
 import { CardBody, CardFooter, CardHeader, DynamicIcon } from '~/elements';
 import { useMobile, useStrf } from '~/hooks';
-import { TableMain } from './table';
-import { TableCell } from './cell';
-import { TableHead } from './head';
-import { TableRow } from './row';
 import { TableBody } from './body';
 import { TableIconButton } from './button';
+import { TableCell } from './cell';
+import { TableHead } from './head';
 import { PageSelect } from './page-select';
+import { TableRow } from './row';
+import { TableMain } from './table';
 
-import type { TableOptions, PluginHook } from 'react-table';
-import type { Theme, TableColumn, CellRenderProps } from '~/types';
+import type { PluginHook, TableOptions } from 'react-table';
+import type { CellRenderProps, TableColumn, Theme } from '~/types';
 
 interface TableProps<T extends object = Route> {
   data: T[];
@@ -96,8 +96,10 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
       <TableMain {...getTableProps()}>
         <TableHead>
           {headerGroups.map((headerGroup, i) => (
+            // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getHeaderGroupProps()
             <TableRow index={i} {...headerGroup.getHeaderGroupProps()}>
               {headerGroup.headers.map(column => (
+                // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getHeaderProps()
                 <TableCell
                   as="th"
                   align={column.align}
@@ -130,6 +132,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
             prepareRow(row);
             const dimText = Boolean((row.original as { filtered?: boolean }).filtered);
             return (
+              // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getRowProps()
               <TableRow
                 index={key}
                 doStripe={striped}
@@ -142,6 +145,7 @@ export const Table = <T extends object = Route>(props: TableProps<T>): JSX.Eleme
                 {row.cells.map((cell, i) => {
                   const { column, row, value } = cell as unknown as CellRenderProps<T>;
                   return (
+                    // biome-ignore lint/correctness/useJsxKeyInIterable: react-table passes key in getCellProps()
                     <TableCell
                       align={cell.column.align}
                       bordersVertical={[bordersVertical, i]}

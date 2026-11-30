@@ -24,6 +24,9 @@ class Proxy(HyperglassModel):
     port: int = 22
     credential: Credential
     platform: str = "linux_ssh"
+    # Also offer the SHA-1 key exchange and `ssh-rsa` signatures that paramiko 5
+    # removed, for a jump host that offers nothing newer (#418).
+    ssh_legacy_algorithms: bool = False
 
     def __init__(self: "Proxy", **kwargs: t.Any) -> None:
         """Check for legacy fields."""

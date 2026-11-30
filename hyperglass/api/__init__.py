@@ -69,7 +69,6 @@ HANDLERS = [
     info,
     health,
     query,
-    query_enrichment,
     myip,
 ]
 
@@ -121,6 +120,9 @@ def create_app() -> Litestar:
 
     route_handlers = [*HANDLERS]
     middleware = []
+
+    if params.structured.defers_enrichment():
+        route_handlers.append(query_enrichment)
 
     if params.share.enable:
         route_handlers.extend((share_create, share_read, share_delete))

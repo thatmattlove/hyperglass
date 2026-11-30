@@ -19,7 +19,7 @@ export const useGreeting = create<UseGreeting>()(
         isAck: false,
         greetingReady: false,
         ack(isAck: boolean, required: boolean): void {
-          const greetingReady = isAck ? true : !required ? true : false;
+          const greetingReady = isAck ? true : !required;
           set(() => ({ isAck, greetingReady, isOpen: false }));
         },
         open(): void {

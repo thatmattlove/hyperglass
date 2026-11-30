@@ -611,6 +611,9 @@ class SSHTunnelForwarder:
     """
 
     skip_tunnel_checkup = True
+    # Paramiko transport for the gateway session. A proxy with
+    # `ssh_legacy_algorithms` sets a transport that also offers SHA-1 (#418).
+    transport_class = paramiko.Transport
     daemon_forward_servers = _DAEMON  #: flag tunnel threads in daemon mode
     daemon_transport = _DAEMON  #: flag SSH transport thread in daemon mode
 
@@ -905,7 +908,6 @@ class SSHTunnelForwarder:
         if host_pkey_directories is not None:
             paramiko_key_types = {
                 "rsa": paramiko.RSAKey,
-                "dsa": paramiko.DSSKey,
                 "ecdsa": paramiko.ECDSAKey,
                 "ed25519": paramiko.Ed25519Key,
             }
@@ -998,11 +1000,11 @@ class SSHTunnelForwarder:
             self.logger.debug("Connecting via proxy: {0}".format(proxy_repr))
             _socket = self.ssh_proxy
         else:
-            _socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        if isinstance(_socket, socket.socket):
-            _socket.settimeout(self.gateway_timeout)
-            _socket.connect((self.ssh_host, self.ssh_port))
-        transport = paramiko.Transport(_socket)
+            # create_connection picks the address family, so an IPv6 gateway works.
+            _socket = socket.create_connection(
+                (self.ssh_host, self.ssh_port), timeout=self.gateway_timeout
+            )
+        transport = self.transport_class(_socket)
         transport.set_keepalive(self.set_keepalive)
         transport.use_compression(compress=self.compression)
         transport.daemon = self.daemon_transport
@@ -1103,7 +1105,6 @@ class SSHTunnelForwarder:
             if key_type
             else (
                 paramiko.RSAKey,
-                paramiko.DSSKey,
                 paramiko.ECDSAKey,
                 paramiko.Ed25519Key,
             )
@@ -1255,6 +1256,13 @@ class SSHTunnelForwarder:
             except paramiko.AuthenticationException:
                 self.logger.debug("Authentication error")
                 self._stop_transport()
+            except paramiko.SSHException as error:
+                if any(
+                    text in str(error)
+                    for text in ("no acceptable kex algorithm", "no acceptable host key")
+                ):
+                    self.logger.warning(self._legacy_algorithms_hint())
+                raise
 
         if self.ssh_password:  # avoid conflict using both pass and pkey
             self.logger.debug(
@@ -1272,8 +1280,27 @@ class SSHTunnelForwarder:
             except paramiko.AuthenticationException:
                 self.logger.debug("Authentication error")
                 self._stop_transport()
+            except paramiko.SSHException as error:
+                if any(
+                    text in str(error)
+                    for text in ("no acceptable kex algorithm", "no acceptable host key")
+                ):
+                    self.logger.warning(self._legacy_algorithms_hint())
+                raise
 
         self.logger.error("Could not open connection to gateway")
+
+    def _legacy_algorithms_hint(self) -> str:
+        """Explain a proxy that rejected every SSH algorithm offered (#418)."""
+        if self.transport_class is not paramiko.Transport:
+            return (
+                "The SSH proxy rejected the SSH algorithms Hyperglass offers, "
+                "although 'ssh_legacy_algorithms' is on (#418)."
+            )
+        return (
+            "The SSH proxy offers only SSH algorithms that paramiko 5 does not "
+            "enable by default. Set 'ssh_legacy_algorithms: true' on the proxy (#418)."
+        )
 
     def _serve_forever_wrapper(self, _srv, poll_interval=0.1) -> None:
         """Wrapper for the server created for a SSH forward."""

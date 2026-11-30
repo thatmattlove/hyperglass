@@ -1,41 +1,41 @@
 import {
-  Th,
-  Tr,
-  Td,
   Box,
-  Tbody,
-  Thead,
-  useToken,
-  OrderedList,
-  UnorderedList,
+  Checkbox as ChakraCheckbox,
   Code as ChakraCode,
-  Link as ChakraLink,
-  Text as ChakraText,
-  Table as ChakraTable,
   Divider as ChakraDivider,
   Heading as ChakraHeading,
-  Checkbox as ChakraCheckbox,
+  Link as ChakraLink,
   ListItem as ChakraListItem,
+  Table as ChakraTable,
+  Text as ChakraText,
+  OrderedList,
+  Tbody,
+  Td,
+  Th,
+  Thead,
+  Tr,
+  UnorderedList,
+  useToken,
 } from '@chakra-ui/react';
-import { If, Then, Else } from 'react-if';
+import { Else, If, Then } from 'react-if';
 import { CodeBlock as CustomCodeBlock } from '~/elements';
 import { useColorValue } from '~/hooks';
 
 import type {
   BoxProps,
-  CodeProps,
-  LinkProps,
-  TextProps,
-  TableProps,
+  CheckboxProps as ChakraCheckboxProps,
+  HeadingProps as ChakraHeadingProps,
+  ListProps as ChakraListProps,
   ChakraProps,
+  TableCellProps as ChakraTableCellProps,
+  CodeProps,
   DividerProps,
-  TableRowProps,
+  LinkProps,
   TableBodyProps,
   TableHeadProps,
-  ListProps as ChakraListProps,
-  HeadingProps as ChakraHeadingProps,
-  CheckboxProps as ChakraCheckboxProps,
-  TableCellProps as ChakraTableCellProps,
+  TableProps,
+  TableRowProps,
+  TextProps,
 } from '@chakra-ui/react';
 
 interface CheckboxProps extends ChakraCheckboxProps {

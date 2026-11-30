@@ -79,12 +79,17 @@ class BGPRoute(HyperglassModel):
     def validate_communities(cls, value):
         """Filter returned communities against configured policy.
 
+        A repeated community is listed once, in first-seen order: the attribute
+        is a set (RFC 1997, RFC 4360, RFC 8092), and parsers that join several
+        community lists or lines can repeat a value.
+
         Actions:
             permit: only permit matches
             deny: only deny matches
             name: append configured names without dropping unmatched communities
         """
 
+        value = list(dict.fromkeys(value))
         (structured := use_state("params").structured)
 
         def _permit(comm):

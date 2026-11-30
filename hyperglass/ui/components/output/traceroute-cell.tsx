@@ -1,5 +1,5 @@
 import { MonoField } from './fields';
-import { ASNField, LatencyField, LossField, HostnameField } from './traceroute-fields';
+import { ASNField, HostnameField, LatencyField, LossField } from './traceroute-fields';
 
 import { TRACEROUTE_BLANK, formatHopIP } from '~/util';
 
