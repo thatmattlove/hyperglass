@@ -1,13 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
-import { useConfig } from '~/context';
-import { fetchWithTimeout } from '~/util';
-
 import type {
   QueryFunction,
   QueryFunctionContext,
   QueryObserverResult,
 } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useConfig } from '~/context';
 import type { DnsOverHttps } from '~/types';
+import { fetchWithTimeout } from '~/util';
 
 type DNSQueryKey = [string, { target: string | null; family: 4 | 6 }];
 
@@ -47,12 +46,12 @@ export function useDNSQuery(
   target: string | null,
   /** Address family, e.g. IPv4 or IPv6. */
   family: 4 | 6,
-): QueryObserverResult<DnsOverHttps.Response> {
+): QueryObserverResult<DnsOverHttps.Response, Error> {
   const { cache, web } = useConfig();
 
-  return useQuery<DnsOverHttps.Response, unknown, DnsOverHttps.Response, DNSQueryKey>({
+  return useQuery<DnsOverHttps.Response, Error, DnsOverHttps.Response, DNSQueryKey>({
     queryKey: [web.dnsProvider.url, { target, family }],
     queryFn: query,
-    cacheTime: cache.timeout * 1000,
+    gcTime: cache.timeout * 1000,
   });
 }

@@ -1,10 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { getHyperglassConfig } from '~/util';
-
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import type { Config } from '~/types';
 import type { ConfigLoadError } from '~/util';
+import { getHyperglassConfig } from '~/util';
 
 type UseHyperglassConfig = UseQueryResult<Config, ConfigLoadError> & {
   /**
@@ -42,18 +41,18 @@ export function useHyperglassConfig(): UseHyperglassConfig {
     queryFn: getHyperglassConfig,
     refetchOnWindowFocus: false,
     refetchInterval: 10000,
-    cacheTime: Number.POSITIVE_INFINITY,
-    onError: () => {
-      if (!initFailed) {
-        setInitFailed(true);
-      }
-    },
-    onSuccess: () => {
-      if (initFailed) {
-        setInitFailed(false);
-      }
-    },
+    gcTime: Number.POSITIVE_INFINITY,
   });
+  useEffect(() => {
+    if (query.isError && !initFailed) {
+      setInitFailed(true);
+    }
+  }, [query.isError, initFailed]);
+  useEffect(() => {
+    if (query.isSuccess && initFailed) {
+      setInitFailed(false);
+    }
+  }, [query.isSuccess, initFailed]);
   const isLoadingInitial = !initFailed && query.isLoading && !query.isError;
   const showError = query.isError || (initFailed && query.isLoading);
   const ready = query.isSuccess && !query.isLoading;
