@@ -106,8 +106,8 @@ importers:
         specifier: ^5.7.0
         version: 5.7.0(@types/react@18.2.60)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       react-string-replace:
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: ^2.0.0
+        version: 2.0.1
       react-table:
         specifier: ^7.7.0
         version: 7.7.0(react@18.2.0)
@@ -2705,9 +2705,8 @@ packages:
       react: ^16.8.0 || ^17
       react-dom: ^16.8.0 || ^17
 
-  react-string-replace@1.1.1:
-    resolution: {integrity: sha512-26TUbLzLfHQ5jO5N7y3Mx88eeKo0Ml0UjCQuX4BMfOd/JX+enQqlKpL1CZnmjeBRvQE8TR+ds9j1rqx9CxhKHQ==}
-    engines: {node: '>=0.12.0'}
+  react-string-replace@2.0.1:
+    resolution: {integrity: sha512-J7y/IxZkwhOgCexu6GtkNH2FIa9f/z6ykvK1YXS8VLIdvcP8Vyx3LAUFsfIFvq3aQbmin2d+clFR1J50LnR2yA==}
 
   react-style-singleton@2.2.1:
     resolution: {integrity: sha512-ZWj0fHEMyWkHzKYUr2Bs/4zU6XLmq9HsgBURm7g5pAVfyn49DgUiNgY2d4lXRlYSiCif9YBGpQleewkcqddc7g==}
@@ -6006,7 +6005,7 @@ snapshots:
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
 
-  react-string-replace@1.1.1: {}
+  react-string-replace@2.0.1: {}
 
   react-style-singleton@2.2.1(@types/react@18.2.60)(react@18.2.0):
     dependencies:
