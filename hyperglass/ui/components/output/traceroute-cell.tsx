@@ -1,7 +1,8 @@
 import { MonoField } from './fields';
 import { ASNField, HostnameField, LatencyField, LossField } from './traceroute-fields';
 
-import { TRACEROUTE_BLANK, formatHopIP } from '~/util';
+import { useConfig } from '~/context';
+import { formatHopIP } from '~/util';
 
 import type { TracerouteCellRenderProps } from '~/types';
 
@@ -12,6 +13,7 @@ interface TracerouteCellProps {
 
 export const TracerouteCell = (props: TracerouteCellProps): JSX.Element => {
   const { data, rawData } = props;
+  const { web } = useConfig();
   const cellId = data.column.id as keyof TracerouteHop;
 
   // For IP address field, prefer display_ip if available (for truncated IPv6). Shared with the
@@ -25,7 +27,9 @@ export const TracerouteCell = (props: TracerouteCellProps): JSX.Element => {
   };
 
   // A plain value, with the traceroute blank in place of a missing one.
-  const mono = (v: React.ReactNode): JSX.Element => <MonoField v={v} blank={TRACEROUTE_BLANK} />;
+  const mono = (v: React.ReactNode): JSX.Element => (
+    <MonoField v={v} blank={web.text.tracerouteNoValue} />
+  );
 
   const component = {
     hop_number: mono(data.value),
