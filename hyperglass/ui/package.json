@@ -29,7 +29,7 @@
     "@tanstack/react-query": "^4.22.0",
     "dagre": "^0.8.5",
     "dayjs": "^1.10.4",
-    "framer-motion": "^11.2.10",
+    "framer-motion": "^14.0.0",
     "lodash": "^4.18.0",
     "merge-anything": "^6.0.0",
     "next": "15.5.28",
