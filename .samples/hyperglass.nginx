@@ -21,6 +21,10 @@ server {
   server_name lg.example.com;
 
   root /etc/hyperglass/static;
+  # With Docker, the container owns /etc/hyperglass. Refuse symbolic links it
+  # plants in static/ that point to files it doesn't own. Don't add
+  # from=$document_root; see the Reverse Proxy docs.
+  disable_symlinks if_not_owner;
 
   location / {
     try_files $uri $uri/ /ui /ui/$uri =404;
