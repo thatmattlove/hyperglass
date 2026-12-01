@@ -19,7 +19,7 @@ container:
 
 ci:
   - changed-files:
-      - any-glob-to-any-file: [".github/workflows/**", ".github/labeler.yml", ".tests/**", "renovate.json"]
+      - any-glob-to-any-file: [".github/workflows/**", ".github/labeler.yml", ".github/release-drafter.yml", ".tests/**", "renovate.json"]
 
 docs:
   - changed-files:

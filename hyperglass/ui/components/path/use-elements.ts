@@ -1,8 +1,10 @@
 import dagre from 'dagre';
 import { useMemo } from 'react';
-import { formatHopASN, isBlankValue } from '~/util';
+import { useConfig } from '~/context';
+import { formatHopASN, formatText, isBlankValue } from '~/util';
 
 import type { Edge, Node } from 'reactflow';
+import type { Config } from '~/types';
 import type { NodeData } from './chart';
 
 interface BasePath {
@@ -12,13 +14,17 @@ interface BasePath {
 
 type FlowElement<T> = Node<T> | Edge<T>;
 
+/** The `web.text` labels of nodes whose organisation isn't known. */
+export type ElementText = Pick<Config['web']['text'], 'asPathAsn' | 'asPathIxp' | 'asPathPrivate'>;
+
 const NODE_WIDTH = 128;
 const NODE_HEIGHT = 48;
 
 export function useElements(base: BasePath, data: AllStructuredResponses): FlowElement<NodeData>[] {
+  const { web } = useConfig();
   return useMemo(() => {
-    return [...buildElements(base, data)];
-  }, [base, data]);
+    return [...buildElements(base, data, web.text)];
+  }, [base, data, web.text]);
 }
 
 /**
@@ -42,13 +48,14 @@ function isTracerouteData(data: AllStructuredResponses): data is TracerouteStruc
 export function* buildElements(
   base: BasePath,
   data: AllStructuredResponses,
+  text: ElementText,
 ): Generator<FlowElement<NodeData>> {
   let asPaths: string[][] = [];
   let asnOrgs: Record<string, { name?: string; country?: string }> = {};
   // For traceroute data we may have IXPs represented as asn === 'IXP' with
   // the IXP name stored per-hop in hop.org. Collect per-path org arrays so
   // nodes for IXPs can show the proper IXP name instead of the generic
-  // "IXP" label.
+  // `web.text.as_path_ixp` label.
   const pathGroupOrgs: Record<number, Array<string | undefined>> = {};
 
   if (isBGPData(data)) {
@@ -139,11 +146,11 @@ export function* buildElements(
         typeof orgName === 'string' && !isBlankValue(orgName)
           ? orgName
           : asn === '0'
-            ? 'Private/Unknown'
-            : `AS${asn}`;
+            ? text.asPathPrivate
+            : formatText(text.asPathAsn, { asn });
       if (asn === 'IXP') {
         const ixpName = pathGroupOrgs[groupIdx]?.[idx];
-        name = typeof ixpName === 'string' && !isBlankValue(ixpName) ? ixpName : 'IXP';
+        name = typeof ixpName === 'string' && !isBlankValue(ixpName) ? ixpName : text.asPathIxp;
         node = `IXP-${name}`;
       }
       if (!nodes.has(node)) {

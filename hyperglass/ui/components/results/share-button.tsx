@@ -272,6 +272,14 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
     return () => clearTimeout(timer);
   }, [links, onRemove]);
 
+  // The tooltip is only for the button while the popover is closed. Clearing it here,
+  // rather than waiting for its exit animation, keeps the close from showing it again.
+  useEffect(() => {
+    if (isOpen) {
+      setTooltipOpen(false);
+    }
+  }, [isOpen]);
+
   // Move focus to what replaced the element an action removed, inside the popover.
   useEffect(() => {
     if (focusNext === null || !isOpen) {
@@ -294,11 +302,15 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
     setFailure(null);
     setAnnouncement(null);
     setFocusNext(null);
+    // Set before the close moves focus, so the button's focus doesn't open the tooltip.
+    const trigger = triggerRef.current;
+    if (trigger !== null && contentRef.current?.contains(document.activeElement)) {
+      skipTooltip.current = true;
+    }
     onClose();
     // Focus goes back to the button only when it was in the popover (Escape, or an
     // action): a close by a click elsewhere leaves focus where the visitor put it. Decided
     // once the close has run: during the blur of a click elsewhere, nothing has focus yet.
-    const trigger = triggerRef.current;
     setTimeout(() => {
       const active = document.activeElement;
       if (
@@ -407,6 +419,9 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
         placement="top"
         isOpen={tooltipOpen && !isOpen}
         onOpen={() => {
+          if (openRef.current) {
+            return;
+          }
           if (skipTooltip.current) {
             skipTooltip.current = false;
             return;

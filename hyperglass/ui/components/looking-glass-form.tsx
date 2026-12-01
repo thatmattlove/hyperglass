@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import isEqual from 'react-fast-compare';
 import { FormProvider, useForm } from 'react-hook-form';
-import vest, { test, enforce } from 'vest';
+import { create, enforce, test } from 'vest';
 import { useShallow } from 'zustand/react/shallow';
 import {
   DirectiveInfoModal,
@@ -103,7 +103,7 @@ export const LookingGlassForm = (): JSX.Element => {
 
   const queryTypes = useMemo(() => filtered.types.map(t => t.id), [filtered.types]);
 
-  const formSchema = vest.create((data: FormData = {} as FormData) => {
+  const formSchema = create((data: FormData) => {
     test('queryLocation', noQueryLoc, () => {
       enforce(data.queryLocation).isArrayOf(enforce.isString()).isNotEmpty();
     });

@@ -4,13 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ASNField, HostnameField, LatencyField } from '~/components/output/traceroute-fields';
 import { useTableToString } from './use-table-to-string';
 
-vi.mock('~/context', () => ({
-  useConfig: () => ({
-    web: { text: {}, locale: 'en' },
-    parsedDataFields: [],
-    messages: { noOutput: 'No output' },
-  }),
-}));
+vi.mock('~/context', async () => {
+  const { makeConfig } = await import('~/__tests__/render');
+  const config = makeConfig({ parsedDataFields: [], messages: { noOutput: 'No output' } });
+  return { useConfig: () => config };
+});
 
 const blankHop: TracerouteHop = {
   hop_number: 1,

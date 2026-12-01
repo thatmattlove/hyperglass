@@ -613,6 +613,41 @@ web:
     no_value: "N/A"
     weight_low_preferred: "Lower Weight is Preferred"
     weight_high_preferred: "Higher Weight is Preferred"
+    # Route table headers, also the field labels of the copied text.
+    route_prefix: "Prefix"
+    route_rpki_state: "RPKI State"
+    route_as_path: "AS Path"
+    route_next_hop: "Next Hop"
+    route_weight: "Weight"
+    route_local_preference: "Local Preference"
+    route_med: "MED"
+    route_communities: "Communities"
+    route_originator: "Originator"
+    route_peer: "Peer"
+    route_age: "Age"
+    # Traceroute table headers, also those of the copied text, then the text of a
+    # missing value and of a probe that timed out.
+    traceroute_hop: "Hop"
+    traceroute_ip_address: "IP Address"
+    traceroute_hostname: "Hostname"
+    traceroute_asn: "ASN"
+    traceroute_loss: "Loss"
+    traceroute_sent: "Sent"
+    traceroute_last: "Last"
+    traceroute_avg: "AVG"
+    traceroute_best: "Best"
+    traceroute_worst: "Worst"
+    traceroute_no_value: "—"
+    traceroute_no_rtt: "*"
+    # Copied text of a result: headings ({target}, {source} and {timestamp} are filled
+    # in), a route's state and the text shown when it can't be copied.
+    copied_routes: "Routes For: {target}"
+    copied_traceroute: "Traceroute to {target} from {source}"
+    copied_timestamp: "Timestamp: {timestamp} UTC"
+    copied_active: "active path"
+    copied_filtered: "filtered"
+    copied_candidate: "candidate"
+    copied_error: "An error occurred while parsing the output: '{error}'"
     # My IP button.
     ip_error: "Unable to determine IP Address"
     no_ip: "No {protocol} Address"
@@ -632,6 +667,9 @@ web:
     as_path_internal: "Internal"
     # Tooltip of an AS in an AS path whose organization isn't known.
     as_path_asn: "AS{asn}"
+    # AS path chart: an exchange point whose name isn't known, and AS 0.
+    as_path_ixp: "IXP"
+    as_path_private: "Private/Unknown"
     # Results view: copy a link to the query, its confirmation, and the label of the
     # field that shows the link when the clipboard isn't available.
     copy_link: "Copy Link"

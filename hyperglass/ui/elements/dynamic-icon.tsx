@@ -1,6 +1,6 @@
 import { Icon as ChakraIcon, chakra } from '@chakra-ui/react';
 import dynamic from 'next/dynamic';
-import { memo, useMemo } from 'react';
+import { type ComponentType, memo, useMemo } from 'react';
 import isEqual from 'react-fast-compare';
 
 import type { IconProps as ChakraIconProps, TooltipProps } from '@chakra-ui/react';
@@ -67,6 +67,52 @@ class IconError extends Error {
  * ```
  * @returns
  */
+/**
+ * react-icons 5 publishes one export per family and no pattern that a template
+ * import can match. Each family stays a separate chunk.
+ */
+const iconLibraries = {
+  ai: () => import('react-icons/ai'),
+  bi: () => import('react-icons/bi'),
+  bs: () => import('react-icons/bs'),
+  cg: () => import('react-icons/cg'),
+  ci: () => import('react-icons/ci'),
+  di: () => import('react-icons/di'),
+  fa: () => import('react-icons/fa'),
+  fa6: () => import('react-icons/fa6'),
+  fc: () => import('react-icons/fc'),
+  fi: () => import('react-icons/fi'),
+  gi: () => import('react-icons/gi'),
+  go: () => import('react-icons/go'),
+  gr: () => import('react-icons/gr'),
+  hi: () => import('react-icons/hi'),
+  hi2: () => import('react-icons/hi2'),
+  im: () => import('react-icons/im'),
+  io: () => import('react-icons/io'),
+  io5: () => import('react-icons/io5'),
+  lia: () => import('react-icons/lia'),
+  lu: () => import('react-icons/lu'),
+  md: () => import('react-icons/md'),
+  pi: () => import('react-icons/pi'),
+  ri: () => import('react-icons/ri'),
+  rx: () => import('react-icons/rx'),
+  si: () => import('react-icons/si'),
+  sl: () => import('react-icons/sl'),
+  tb: () => import('react-icons/tb'),
+  tfi: () => import('react-icons/tfi'),
+  ti: () => import('react-icons/ti'),
+  vsc: () => import('react-icons/vsc'),
+  wi: () => import('react-icons/wi'),
+};
+
+function loadIconLibrary(library: string): Promise<Record<string, ComponentType>> {
+  const load = iconLibraries[library as keyof typeof iconLibraries];
+  if (load === undefined) {
+    return Promise.reject(new Error(`Cannot find module 'react-icons/${library}'`));
+  }
+  return load() as unknown as Promise<Record<string, ComponentType>>;
+}
+
 function iconPath(iconObj: IconMap): [string, string] {
   // Capitalize the first character of a string.
   const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -132,7 +178,7 @@ const _DynamicIcon = (props: DynamicIconProps): JSX.Element => {
     const Component = useMemo(
       () =>
         dynamic(() =>
-          import(`react-icons/${library}/index.js`)
+          loadIconLibrary(library)
             .then(i => {
               if (!(iconName in i)) {
                 // If the icon name doesn't exist in the module, error out.

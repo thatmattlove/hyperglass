@@ -210,3 +210,104 @@ def test_bgp_enrichment_uses_the_same_decision(monkeypatch, flag):
     table = BGPRouteTable(vrf="default", routes=[], winning_weight="high")
     assert ZBgpRouteEnrichment().process(output=table, query=SimpleNamespace()) is table
     assert bool(calls) is (flag is not False)
+
+
+# Words that only a table-output command contains, per platform.
+TABLE_MARKERS = {"juniper": "display xml", "frr": "json"}
+
+
+def _commands(directive):
+    return [command for rule in directive.rules for command in rule.commands]
+
+
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize("platform", TABLE_MARKERS)
+@pytest.mark.parametrize("flag", FLAGS)
+def test_bgp_route_opt_out_runs_the_text_command(platform, flag, target):
+    """`enable_for_bgp_route: false` runs the router's text command, not the table one (#649)."""
+    _seed(platform, True, {"enable_for_bgp_route": flag})
+    query = _query("bgp_route", target)
+    structured = flag is not False
+    assert query.device.structured_output is structured
+    assert query.directive.id.endswith("_bgp_route_table__") is structured
+    marker = TABLE_MARKERS[platform]
+    assert any(marker in command for command in _commands(query.directive)) is structured
+
+
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize("platform", TABLE_MARKERS)
+def test_traceroute_opt_out_runs_the_text_command(platform, target):
+    """Traceroute has no table command, and its opt-out leaves BGP route queries structured."""
+    _seed(platform, True, {"enable_for_traceroute": False})
+    query = _query("traceroute", target)
+    assert query.device.structured_output is False
+    assert query.directive.id.endswith("_traceroute__")
+    marker = TABLE_MARKERS[platform]
+    assert not any(marker in command for command in _commands(query.directive))
+    route = _query("bgp_route", target)
+    assert route.device.structured_output is True
+    assert route.directive.id.endswith("_bgp_route_table__")
+
+
+@pytest.mark.parametrize("platform", TABLE_MARKERS)
+@pytest.mark.parametrize("kind,target", [("bgp_aspath", "_65001_"), ("bgp_community", "65000:1")])
+def test_bgp_route_opt_out_keeps_other_bgp_kinds_on_the_table_command(platform, kind, target):
+    """BGP AS path and community queries have no global flag, so they stay structured."""
+    _seed(platform, True, {"enable_for_bgp_route": False})
+    query = _query(kind, target)
+    assert query.device.structured_output is True
+    assert query.directive.id.endswith(f"_{kind}_table__")
+
+
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize("flag", FLAGS)
+def test_bgp_route_opt_out_resolves_another_vendors_id_to_the_text_command(flag, target):
+    """A multi-vendor selection sends one vendor's id; each device runs its own variant."""
+    use_state().cache.set("params", Params(structured={"enable_for_bgp_route": flag}))
+    device = {
+        "address": "192.0.2.1",
+        "structured_output": True,
+        "credential": {"username": "test", "password": "test"},
+        "attrs": {"source4": "192.0.2.1", "source6": "2001:db8::1"},
+    }
+    devices = Devices(
+        {"name": "juniper", "platform": "juniper", **device},
+        {"name": "frr", "platform": "frr", **device},
+    )
+    use_state().cache.set("devices", devices)
+    juniper_id = next(d.id for d in devices["juniper"].directives if "_bgp_route" in d.id)
+    query = Query(queryLocation="frr", queryType=juniper_id, queryTarget=target)
+    structured = flag is not False
+    suffix = "_table__" if structured else "__"
+    assert query.directive.id == f"__hyperglass_frr_bgp_route{suffix}"
+    assert query.device.structured_output is structured
+
+
+@pytest.mark.parametrize("device_flag", (True, False))
+def test_devices_load_without_params_using_the_device_flag(monkeypatch, device_flag):
+    """Loading devices before params uses the device flag and never rebuilds state.
+
+    A test may load devices into an emptied store before its params (see
+    `test_share_survives_a_restart`). The validator must not recover state from the
+    config files mid-validation, which raises where no config exists, as in CI.
+    """
+    state = use_state()
+    state.redis.delete("params")
+
+    def rebuild(*args, **kwargs):
+        raise AssertionError("validating devices must not rebuild state")
+
+    monkeypatch.setattr("hyperglass.state.store.rebuild_state", rebuild)
+    devices = Devices(
+        {
+            "name": "test",
+            "address": "192.0.2.1",
+            "platform": "juniper",
+            "structured_output": device_flag,
+            "credential": {"username": "test", "password": "test"},
+            "attrs": {"source4": "192.0.2.1", "source6": "2001:db8::1"},
+        }
+    )
+    ids = [directive.id for directive in devices["test"].directives]
+    assert ("__hyperglass_juniper_bgp_route_table__" in ids) is device_flag
+    assert ("__hyperglass_juniper_bgp_route__" in ids) is not device_flag

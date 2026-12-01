@@ -1,13 +1,6 @@
-import { Badge, Link, Text, Tooltip } from '@chakra-ui/react';
-import {
-  TRACEROUTE_BLANK,
-  TRACEROUTE_NO_RTT,
-  formatAsnOrg,
-  formatHopASN,
-  formatHopHostname,
-  formatHopLoss,
-  formatHopRTT,
-} from '~/util';
+import { Text, Tooltip, Badge, Link } from '@chakra-ui/react';
+import { useConfig } from '~/context';
+import { formatAsnOrg, formatHopASN, formatHopHostname, formatHopLoss, formatHopRTT } from '~/util';
 
 import type { TextProps } from '@chakra-ui/react';
 
@@ -30,6 +23,7 @@ interface LossFieldProps extends TextProps {
 
 export const ASNField = (props: ASNFieldProps): JSX.Element => {
   const { asn, org, ...rest } = props;
+  const { web } = useConfig();
 
   // Shared with the copy-to-clipboard text: "12345" or "IXP", or null when missing.
   const asnDisplay = formatHopASN(asn);
@@ -37,7 +31,7 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
   if (asnDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_BLANK}
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }
@@ -71,12 +65,13 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
 
 export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
   const { hostname: rawHostname, ...rest } = props;
+  const { web } = useConfig();
   const hostname = formatHopHostname(rawHostname);
 
   if (hostname === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_BLANK}
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }
@@ -92,12 +87,13 @@ export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
 
 export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
   const { rtt, ...rest } = props;
+  const { web } = useConfig();
   const rttDisplay = formatHopRTT(rtt);
 
   if (rtt === null || rtt === undefined || rttDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_NO_RTT}
+        {web.text.tracerouteNoRtt}
       </Text>
     );
   }
@@ -118,13 +114,14 @@ export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
 
 export const LossField = (props: LossFieldProps): JSX.Element => {
   const { loss, ...rest } = props;
+  const { web } = useConfig();
   // Shared with the copy-to-clipboard text.
   const lossDisplay = formatHopLoss(loss);
 
   if (loss === null || loss === undefined || lossDisplay === null) {
     return (
       <Text as="span" fontSize="sm" color="gray.500" {...rest}>
-        {TRACEROUTE_BLANK}
+        {web.text.tracerouteNoValue}
       </Text>
     );
   }

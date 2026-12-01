@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { useConfig } from '~/context';
 import { fetchWithTimeout, withDev } from '~/util';
-import { isRenderableResponse } from './use-query-history';
-
 import type { HistoryQuery } from './use-query-history';
+import { isRenderableResponse } from './use-query-history';
 
 /**
  * The query parameter of a share link: `/?share=<id>`. The landing page shows the shared
@@ -318,7 +317,7 @@ export function useShareSnapshot(id: string): ShareOutcome | { status: 'loading'
     refetchOnWindowFocus: false,
     refetchInterval: false,
     staleTime: Number.POSITIVE_INFINITY,
-    cacheTime: 0,
+    gcTime: 0,
   });
   if (!valid) {
     return { status: 'notFound' };
