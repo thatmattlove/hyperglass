@@ -107,3 +107,13 @@ def test_arista_no_matching_routes_returns_none():
     )
     assert parse_arista((empty,)) is None
     assert parse_arista((empty, empty)) is None
+
+
+def test_arista_as_set_origin():
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    sample = SAMPLE.read_text()
+    assert '"65002 65003"' in sample
+    result = parse_arista((sample.replace('"65002 65003"', '"65002 {65003 64512}"'),))
+    route = next(r for r in result.routes if r.as_path == [65002, 65003, 64512])
+    assert route.as_set_origin is True
+    assert route.source_as == 0

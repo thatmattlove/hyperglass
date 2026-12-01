@@ -37,18 +37,20 @@ Hyperglass ships with predefined [directives](/configuration/directives.mdx) (co
 
 <SupportedPlatforms />
 
-Most built-in ping and traceroute directives require that the following `attrs` be defined on each device using the directive:
+Most built-in ping and traceroute directives set their source address from the following optional `attrs`:
 
 | Attribute | Value                                                     |
 | :-------- | :-------------------------------------------------------- |
 | `source4` | IPv4 address used to source Ping and Traceroute commands. |
 | `source6` | IPv6 address used to source Ping and Traceroute commands. |
 
-Dell OS9 (`dell_force10`) and IP Infusion OcNOS (`ipinfusion_ocnos`) built-ins do not use these attributes. FortiGate (`fortinet`) and HPE Comware 7 (`hp_comware`) use `source6` for IPv6 ping only, because their IPv6 traceroute sets no source address. Both platforms still require `source4` and `source6`.
+When a device does not set `source4` or `source6`, or sets it to an empty value, the built-in ping and traceroute commands of that address family run without the source option, and the device selects the source address from its routing table. For example, Cisco IOS runs `ping <target> repeat 5` instead of `ping <target> repeat 5 source <source4>`. On FortiGate, Hyperglass does not send the `execute ping-options source` or `execute traceroute-options source` command. A device that sets the attributes runs the same commands as before.
 
-A device with `vrf` set on Arista EOS, FRRouting, Huawei VRP, MikroTik RouterOS, PAN-OS, SONiC or VyOS does not need these attributes, because the VRF command forms do not use them. Aruba AOS-CX, Cumulus Linux, Dell SmartFabric OS10, Extreme EXOS and VOSS, and HPE Comware 7 VRF commands still use them.
+Dell OS9 (`dell_force10`) and IP Infusion OcNOS (`ipinfusion_ocnos`) built-ins do not use these attributes. FortiGate (`fortinet`) and HPE Comware 7 (`hp_comware`) use `source6` for IPv6 ping only, because their IPv6 traceroute sets no source address.
 
-Hyperglass does not start if a device is missing an attribute that its directives reference. `hyperglass onboard device` prompts for each attribute the selected platform needs. See [device onboarding](/configuration/onboarding.mdx).
+A device with `vrf` set on Arista EOS, FRRouting, Huawei VRP, MikroTik RouterOS, PAN-OS, SONiC or VyOS does not use these attributes, because the VRF command forms do not use them. Aruba AOS-CX, Cumulus Linux, Dell SmartFabric OS10, Extreme EXOS and VOSS, and HPE Comware 7 VRF commands use them when they are set.
+
+The source attributes are optional only for built-in directives. Hyperglass does not start if a device is missing an attribute that a custom directive references. `hyperglass onboard device` prompts for each attribute the selected platform needs. See [device onboarding](/configuration/onboarding.mdx).
 
 **Example**
 

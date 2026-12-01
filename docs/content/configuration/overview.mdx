@@ -62,11 +62,11 @@ Hyperglass ships with predefined [directives](/configuration/directives.mdx) for
 
 <SupportedPlatforms />
 
-Most built-in ping and traceroute directives require that the following `attrs` be defined on each device using the directive. See [device attributes](/configuration/devices.mdx) for the platforms and VRF forms that do not use them.
+Most built-in ping and traceroute directives set their source address from the following optional `attrs`. Without them, the commands run without the source option and the device selects the source address. See [device attributes](/configuration/devices.mdx) for details and for the platforms and VRF forms that do not use them.
 
 | Attribute | Value                                                     |
 | :-------- | :-------------------------------------------------------- |
 | `source4` | IPv4 address used to source Ping and Traceroute commands. |
 | `source6` | IPv6 address used to source Ping and Traceroute commands. |
 
-<Callout type="warning">If you do not use IPv6 in your network, create your own directive that only has IPv4 commands. Hyperglass does not start if a device is missing an attribute that its directives reference.</Callout>
+<Callout type="warning">Hyperglass does not start if a device is missing an attribute that a custom directive references.</Callout>

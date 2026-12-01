@@ -9,7 +9,7 @@ from pydantic import ConfigDict
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.settings import Settings
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
@@ -67,6 +67,8 @@ class MikrotikRouteEntry(MikrotikBase):
     scope: int = 0
     target_scope: int = 0
     as_path: t.List[int] = []
+    # The AS path ends in an AS_SET.
+    as_set_origin: bool = False
     communities: t.List[str] = []
     large_communities: t.List[str] = []
     ext_communities: t.List[str] = []
@@ -176,6 +178,7 @@ def _process_kv(route: dict, key: str, val: str):  # noqa: C901 - vendor field d
     elif key in (".as-path", "as-path", "bgp-as-path"):
         if val and val.lower() != "none":
             route["as_path"] = [n for n in parse_as_path(val) if n >= 1]
+            route["as_set_origin"] = as_path_ends_in_set(val)
     elif key in (".origin", "origin", "bgp-origin"):
         route["origin"] = val
     elif key in (".med", "med", "bgp-med"):
@@ -360,6 +363,7 @@ class MikrotikBGPTable(MikrotikBase):
                 "med": route.med,
                 "local_preference": route.local_preference,
                 "as_path": route.as_path,
+                "as_set_origin": route.as_set_origin,
                 "communities": route.all_communities,
                 "next_hop": route.next_hop,
                 "source_rid": route.source_rid,

@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import is_community, parse_as_path, parse_communities
+from hyperglass.util import is_community, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 from hyperglass.exceptions.private import ParsingError
 
@@ -106,25 +106,28 @@ def _segments(obj: t.Any, kind: str = "") -> t.Iterator[t.Tuple[str, list]]:
             yield from _segments(value, kind)
 
 
-def _as_members(node: dict) -> t.List[int]:
+def _as_members(node: dict) -> t.Tuple[t.List[int], bool]:
+    """Return the AS path and whether it ends in an AS_SET."""
     raw = _first_key(node, "as-path", "as_path")
     if raw is None:
         raw = node
     members: t.List = []
     found = False
+    as_set_origin = False
     for kind, segment in _segments(raw):
         found = True
         # Confederation segments are internal, as in `parse_as_path`; AS_SET
         # members are kept like sequence members.
-        if "CONFED" not in kind:
+        if "CONFED" not in kind and segment:
             members.extend(segment)
+            as_set_origin = kind.endswith("AS_SET")
     if found:
-        return parse_as_path(members, strict=True)
+        return parse_as_path(members, strict=True), as_set_origin
     if isinstance(raw, list) and raw and not isinstance(raw[0], dict):
-        return parse_as_path(raw, strict=True)
+        return parse_as_path(raw, strict=True), False
     if isinstance(raw, str):
-        return parse_as_path(raw, strict=True)
-    return []
+        return parse_as_path(raw, strict=True), as_path_ends_in_set(raw)
+    return [], False
 
 
 def _communities(node: dict) -> t.List[str]:
@@ -216,7 +219,7 @@ def _route_nodes(tree: t.Any) -> t.List[dict]:
 
 def _path(node: dict) -> dict:
     prefix = str(ip_network(_first_key(node, "prefix")))
-    as_path = _as_members(node)
+    as_path, as_set_origin = _as_members(node)
     origin = _first_key(node, "origin")
     peer = ""
     if origin not in (None, "", "IGP", "EGP", "INCOMPLETE"):
@@ -231,6 +234,7 @@ def _path(node: dict) -> dict:
         "peer_rid": peer,
         "source_rid": peer,
         "as_path": as_path,
+        "as_set_origin": as_set_origin,
         "communities": _communities(node),
         "med": _int_field(node, 0, "med", "metric"),
         "local_preference": _int_field(node, 100, "local-pref", "local_pref", "local-preference"),
