@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Run the built-in ping and traceroute directives without a source address when a device does not set `attrs.source4` or `attrs.source6`. The command of that address family leaves out its source option, such as `source <source4>` on Cisco IOS or `-I <source4>` on FRR, and the device selects the source address; FortiGate skips its `-options source` command. A device that sets the attributes runs the same commands as before. Custom directives still need every attribute they reference. See [device attributes](https://github.com/hyperglass-community/hyperglass/blob/main/docs/content/configuration/devices.mdx) ([#518](https://github.com/hyperglass-community/hyperglass/issues/518)).
+
 ### Changed
 
 - Register `GET /api/query/{query_id}/enrichment` only when a query can defer its enrichment: with `structured.ip_enrichment.enrich_traceroute: true`, or with `enrich_bgproute: true` and `mode: async`, unless `structured.enable_for_traceroute` or `enable_for_bgp_route` turns structured output off for that query kind. **Behaviour change:** otherwise the endpoint returns 404 instead of `{"status": "not_found"}`, as the endpoints of other features that are off do. The UI calls it only for such queries ([#631](https://github.com/hyperglass-community/hyperglass/issues/631)).

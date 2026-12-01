@@ -15,7 +15,7 @@ import ipaddress
 from hyperglass.log import log
 from hyperglass.util import get_fmt_keys
 from hyperglass.constants import TRANSPORT_REST, SHELL_PLATFORMS, TARGET_FORMAT_SPACE
-from hyperglass.models.directive import version_matches
+from hyperglass.models.directive import omit_source, version_matches, unset_source_attrs
 from hyperglass.exceptions.public import InputInvalid
 from hyperglass.exceptions.private import ConfigError
 
@@ -103,8 +103,17 @@ class Construct:
             }
         )
 
-    def format(self, command: str) -> str:
-        """Return formatted command for 'Scrape' endpoints (SSH)."""
+    def format(self, command: str) -> t.Optional[str]:
+        """Return formatted command for 'Scrape' endpoints (SSH).
+
+        Return `None` for a built-in command that only sets a source address the device
+        does not have.
+        """
+        if self.directive._hyperglass_builtin:
+            # Built-ins run without a source clause when the device sets no source (#518).
+            command = omit_source(command, unset_source_attrs(self.device.attrs))
+            if command is None:
+                return None
         keys = get_fmt_keys(command)
         attrs = {
             k: v for k, v in self.device.attrs.items() if k in keys and k not in ("target", "mask")
@@ -181,7 +190,10 @@ class Construct:
                 commands = rule.commands
                 fallbacks = rule.fallback_commands
             for index, command in enumerate(commands):
-                query.append(self.format(command))
+                formatted = self.format(command)
+                if formatted is None:
+                    continue
+                query.append(formatted)
                 self.fallbacks.append(
                     self.format(fallbacks[index]) if index < len(fallbacks) else None
                 )
