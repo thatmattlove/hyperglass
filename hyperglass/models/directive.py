@@ -773,6 +773,13 @@ class Directives(MultiModel[Directive], model=Directive, unique_by="id"):
                 return _directive
         return directive
 
+    def text_if_available(self, directive: "Directive") -> "Directive":
+        """Get the plain built-in whose table-output variant is `directive`, if any."""
+        for _directive in self:
+            if _directive._hyperglass_builtin is True and _directive.table_output == directive.id:
+                return _directive
+        return directive
+
     @classmethod
     def new(cls, /, *raw_directives: t.Dict[str, t.Any]) -> "Directives":
         """Create a new Directives collection from raw directive configurations."""

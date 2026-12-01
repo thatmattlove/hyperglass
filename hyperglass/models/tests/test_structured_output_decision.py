@@ -16,6 +16,7 @@ from hyperglass.state import hooks, use_state
 from hyperglass.models.api import Query
 from hyperglass.cli.onboard.check import check_config
 from hyperglass.exceptions.private import StateError
+from hyperglass.defaults.directives import init_builtin_directives
 from hyperglass.models.config.params import Params
 from hyperglass.models.config.devices import Devices
 from hyperglass.models.data.bgp_route import BGPRouteTable
@@ -152,8 +153,8 @@ def test_query_device_combines_device_and_global_flag(kind, device_flag, flag, t
 def test_query_device_without_params_returns_text(monkeypatch, device_flag, error):
     """A failed params read hides any global opt-out, so fail closed to text."""
     _seed("frr", device_flag)
-    query = _query("traceroute", "2001:db8::9")
     _without_params(monkeypatch, error)
+    query = _query("traceroute", "2001:db8::9")
     assert query.device.structured_output is False
 
 
@@ -173,9 +174,9 @@ def test_traceroute_plugins_agree_with_the_query(monkeypatch, platform, device_f
     plugin, template = TRACEROUTE_PLUGINS[platform]
     structured = None if flag == "missing" else {"enable_for_traceroute": flag}
     _seed(platform, device_flag, structured)
-    query = _query("traceroute", target)
     if flag == "missing":
         _without_params(monkeypatch)
+    query = _query("traceroute", target)
     expected = query.device.structured_output
     assert expected is (device_flag and flag not in (False, "missing"))
     result = plugin().process(output=(template.format(t=target),), query=query)
@@ -311,3 +312,64 @@ def test_devices_load_without_params_using_the_device_flag(monkeypatch, device_f
     ids = [directive.id for directive in devices["test"].directives]
     assert ("__hyperglass_juniper_bgp_route_table__" in ids) is device_flag
     assert ("__hyperglass_juniper_bgp_route__" in ids) is not device_flag
+
+
+@pytest.mark.parametrize("error", [StateError("lost"), RedisConnectionError("refused")])
+@pytest.mark.parametrize("target", TARGETS)
+@pytest.mark.parametrize("platform", TABLE_MARKERS)
+@pytest.mark.parametrize("kind", ["bgp_route", "bgp_aspath", "bgp_community"])
+def test_query_without_params_runs_the_text_command(monkeypatch, kind, platform, target, error):
+    """A structured device runs the text command when params can't be read (#702).
+
+    Its directive list was built with the table variant while params could be read. The
+    query returns text, so running the table command would show its output unparsed.
+    """
+    _seed(platform, True)
+    table_id = next(d.id for d in use_state("devices")["test"].directives if f"_{kind}_" in d.id)
+    assert table_id.endswith("_table__")
+    _without_params(monkeypatch, error)
+    query_target = {"bgp_route": target, "bgp_aspath": "_65001_", "bgp_community": "65000:1"}
+    query = Query(queryLocation="test", queryType=table_id, queryTarget=query_target[kind])
+    assert query.device.structured_output is False
+    assert query.directive.id == table_id.replace("_table__", "__")
+    assert query.query_type == query.directive.id
+    marker = TABLE_MARKERS[platform]
+    assert not any(marker in command for command in _commands(query.directive))
+
+
+def test_text_directive_is_a_copy_of_the_builtin(monkeypatch):
+    """Validating a target marks rules on the directive, so don't share the package's."""
+    _seed("juniper", True)
+    table_id = "__hyperglass_juniper_bgp_route_table__"
+    _without_params(monkeypatch)
+    query = Query(queryLocation="test", queryType=table_id, queryTarget="192.0.2.9")
+    builtin = next(d for d in init_builtin_directives() if d.id == query.directive.id)
+    assert query.directive is not builtin
+    assert query.directive.rules[0] is not builtin.rules[0]
+
+
+@pytest.mark.parametrize("platform", TABLE_MARKERS)
+def test_structured_decision_holds_for_the_whole_query(monkeypatch, platform):
+    """The plugins see the decision the command was chosen by, whatever Redis does next."""
+    _seed(platform, True)
+    query = _query("bgp_route", "192.0.2.9")
+    _without_params(monkeypatch)
+    assert query.device.structured_output is True
+    assert query.directive.id.endswith("_bgp_route_table__")
+
+    monkeypatch.undo()
+    _seed(platform, True)
+    _without_params(monkeypatch)
+    query = _query("bgp_route", "192.0.2.9")
+    monkeypatch.undo()
+    assert query.device.structured_output is False
+    assert query.directive.id.endswith("_bgp_route__")
+
+
+def test_text_if_available():
+    builtins = init_builtin_directives()
+    table = next(d for d in builtins if d.id == "__hyperglass_juniper_bgp_route_table__")
+    text = builtins.text_if_available(table)
+    assert text.id == "__hyperglass_juniper_bgp_route__"
+    assert text.table_output == table.id
+    assert builtins.text_if_available(text) is text
