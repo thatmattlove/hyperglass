@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "Mikrotik_BGPASPath",
@@ -36,25 +33,20 @@ ROUTEROS6_BOTH_FAMILIES = (
 Mikrotik_BGPRoute, MikrotikBGPRouteTable = builtin_pair(
     id="__hyperglass_mikrotik_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
-            fallback_command="ip route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
-            fallback_os_version=ROUTEROS6,
-            vrf_command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0 and routing-table={vrf}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
-            fallback_command="ipv6 route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
-            fallback_os_version=ROUTEROS6,
-            vrf_command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0 and routing-table={vrf}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4={
+            "command": "routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
+            "fallback_command": "ip route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
+            "vrf_command": "routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0 and routing-table={vrf}",
+        },
+        ipv6={
+            "command": "routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
+            "fallback_command": "ipv6 route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
+            "vrf_command": "routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0 and routing-table={vrf}",
+        },
+        fallback_os_version=ROUTEROS6,
+    ),
+    field=text_field("target"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
     platforms=PLATFORMS,
 )
@@ -76,7 +68,7 @@ Mikrotik_BGPASPath, MikrotikBGPASPathTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
     platforms=PLATFORMS,
 )
@@ -98,7 +90,7 @@ Mikrotik_BGPCommunity, MikrotikBGPCommunityTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
     platforms=PLATFORMS,
 )
@@ -106,41 +98,23 @@ Mikrotik_BGPCommunity, MikrotikBGPCommunityTable = builtin_pair(
 Mikrotik_Ping = BuiltinDirective(
     id="__hyperglass_mikrotik_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping src-address={source4} count=5 {target}",
-            vrf_command="ping vrf={vrf} count=5 {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping src-address={source6} count=5 {target}",
-            vrf_command="ping vrf={vrf} count=5 {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping src-address={source4} count=5 {target}",
+        ipv6="ping src-address={source6} count=5 {target}",
+        vrf_command="ping vrf={vrf} count=5 {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 Mikrotik_Traceroute = BuiltinDirective(
     id="__hyperglass_mikrotik_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="tool traceroute src-address={source4} timeout=1 duration=30 count=3 {target}",
-            vrf_command="tool traceroute vrf={vrf} timeout=1 duration=30 count=3 {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="tool traceroute src-address={source6} timeout=1 duration=30 count=3 {target}",
-            vrf_command="tool traceroute vrf={vrf} timeout=1 duration=30 count=3 {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="tool traceroute src-address={source4} timeout=1 duration=30 count=3 {target}",
+        ipv6="tool traceroute src-address={source6} timeout=1 duration=30 count=3 {target}",
+        vrf_command="tool traceroute vrf={vrf} timeout=1 duration=30 count=3 {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

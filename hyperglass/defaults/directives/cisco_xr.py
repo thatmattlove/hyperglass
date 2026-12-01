@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "CiscoXR_BGPASPath",
@@ -27,19 +24,11 @@ PLATFORMS = ["cisco_xr"]
 CiscoXR_BGPRoute, CiscoXR_BGPRouteTable = builtin_pair(
     id="__hyperglass_cisco_xr_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show bgp ipv4 unicast {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show bgp ipv6 unicast {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="show bgp ipv4 unicast {target}",
+        ipv6="show bgp ipv6 unicast {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -56,7 +45,7 @@ CiscoXR_BGPASPath, CiscoXR_BGPASPathTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -73,44 +62,28 @@ CiscoXR_BGPCommunity, CiscoXR_BGPCommunityTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 CiscoXR_Ping = BuiltinDirective(
     id="__hyperglass_cisco_xr_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping ipv4 {target} count 5 source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping ipv6 {target} count 5 source {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping ipv4 {target} count 5 source {source4}",
+        ipv6="ping ipv6 {target} count 5 source {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 CiscoXR_Traceroute = BuiltinDirective(
     id="__hyperglass_cisco_xr_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute ipv4 {target} timeout 1 probe 2 source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute ipv6 {target} timeout 1 probe 2 source {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute ipv4 {target} timeout 1 probe 2 source {source4}",
+        ipv6="traceroute ipv6 {target} timeout 1 probe 2 source {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

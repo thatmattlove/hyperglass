@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "BIRD_BGPASPath",
@@ -32,20 +29,9 @@ BIRD_LONGEST_MATCH = 'birdc "show route for {target} all"'
 BIRD_BGPRoute, BIRD_BGPRouteTable = builtin_pair(
     id="__hyperglass_bird_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command=BIRD_COVERING_ROUTES,
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command=BIRD_COVERING_ROUTES,
-        ),
-    ],
+    rules=ip_rules(command=BIRD_COVERING_ROUTES),
     table_command={BIRD_COVERING_ROUTES: BIRD_LONGEST_MATCH},
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -61,7 +47,7 @@ BIRD_BGPASPath, BIRD_BGPASPathTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -77,44 +63,28 @@ BIRD_BGPCommunity, BIRD_BGPCommunityTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 BIRD_Ping = BuiltinDirective(
     id="__hyperglass_bird_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping -4 -c 5 -I {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping -6 -c 5 -I {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping -4 -c 5 -I {source4} {target}",
+        ipv6="ping -6 -c 5 -I {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 BIRD_Traceroute = BuiltinDirective(
     id="__hyperglass_bird_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute -4 -w 1 -q 1 -s {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute -6 -w 1 -q 1 -s {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute -4 -w 1 -q 1 -s {source4} {target}",
+        ipv6="traceroute -6 -w 1 -q 1 -s {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

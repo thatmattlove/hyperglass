@@ -3,12 +3,10 @@
 # Project
 from hyperglass.models.directive import (
     Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "OcNOS_BGPRoute",
@@ -25,11 +23,11 @@ OcNOS_BGPRoute, OcNOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_ipinfusion_ocnos_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    field=Text(description="IP address or prefix"),
-    rules=[
-        RuleWithIPv4(condition="0.0.0.0/0", command="show bgp ipv4 unicast {target}"),
-        RuleWithIPv6(condition="::/0", command="show bgp ipv6 unicast {target}"),
-    ],
+    field=text_field("address_or_prefix"),
+    rules=ip_rules(
+        ipv4="show bgp ipv4 unicast {target}",
+        ipv6="show bgp ipv6 unicast {target}",
+    ),
 )
 OcNOS_BGPASPath = BuiltinDirective(
     id="__hyperglass_ipinfusion_ocnos_bgp_aspath__",
@@ -57,35 +55,31 @@ OcNOS_Ping = BuiltinDirective(
     id="__hyperglass_ipinfusion_ocnos_ping__",
     name="Ping",
     platforms=PLATFORMS,
-    field=Text(description="IP address or hostname"),
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            command="ping ip {target} count 5",
-            vrf_command="ping ip {target} count 5 vrf {vrf}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            command="ping ipv6 {target} count 5",
-            vrf_command="ping ipv6 {target} count 5 vrf {vrf}",
-        ),
-    ],
+    field=text_field("host"),
+    rules=ip_rules(
+        ipv4={
+            "command": "ping ip {target} count 5",
+            "vrf_command": "ping ip {target} count 5 vrf {vrf}",
+        },
+        ipv6={
+            "command": "ping ipv6 {target} count 5",
+            "vrf_command": "ping ipv6 {target} count 5 vrf {vrf}",
+        },
+    ),
 )
 OcNOS_Traceroute = BuiltinDirective(
     id="__hyperglass_ipinfusion_ocnos_traceroute__",
     name="Traceroute",
     platforms=PLATFORMS,
-    field=Text(description="IP address or hostname"),
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            command="traceroute {target}",
-            vrf_command="traceroute {target} vrf {vrf}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            command="traceroute ipv6 {target}",
-            vrf_command="traceroute ipv6 {target} vrf {vrf}",
-        ),
-    ],
+    field=text_field("host"),
+    rules=ip_rules(
+        ipv4={
+            "command": "traceroute {target}",
+            "vrf_command": "traceroute {target} vrf {vrf}",
+        },
+        ipv6={
+            "command": "traceroute ipv6 {target}",
+            "vrf_command": "traceroute ipv6 {target} vrf {vrf}",
+        },
+    ),
 )
