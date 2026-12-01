@@ -12,7 +12,6 @@ if t.TYPE_CHECKING:
 
 # Project
 from hyperglass.models.ui import UIParameters
-from hyperglass.configuration import init_ui_params
 from hyperglass.models.directive import Directives
 from hyperglass.models.config.params import Params
 from hyperglass.models.config.devices import Devices
@@ -28,11 +27,6 @@ STATE_ATTRS = (
     ("directives", Directives),
     (None, HyperglassState),
 )
-
-
-@pytest.fixture
-def params():
-    return {}
 
 
 @pytest.fixture
@@ -63,31 +57,12 @@ def directives():
 
 @pytest.fixture
 def state(
-    *,
-    params: t.Dict[str, t.Any],
+    seeded_state,
     directives: t.Sequence[t.Dict[str, t.Any]],
     devices: t.Sequence[t.Dict[str, t.Any]],
-) -> t.Generator["HyperglassState", None, None]:
+) -> "HyperglassState":
     """Test fixture to initialize Redis store."""
-    _state = use_state()
-    _params = Params(**params)
-    _directives = Directives.new(*directives)
-
-    with _state.cache.pipeline() as pipeline:
-        # Write params and directives to the cache first to avoid a race condition where ui_params
-        # or devices try to access params or directives before they're available.
-        pipeline.set("params", _params)
-        pipeline.set("directives", _directives)
-
-    _devices = Devices(*devices)
-    ui_params = init_ui_params(params=_params, devices=_devices)
-
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("devices", _devices)
-        pipeline.set("ui_params", ui_params)
-
-    yield _state
-    _state.clear()
+    return seeded_state(*devices, directives=directives)
 
 
 def test_use_state_caching(state):

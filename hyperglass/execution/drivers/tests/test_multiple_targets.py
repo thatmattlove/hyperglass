@@ -18,7 +18,7 @@ from hyperglass.models.config.params import Params
 
 # Local
 from .._construct import Construct
-from .test_construct import state, params  # noqa: F401
+from .test_construct import state  # noqa: F401
 
 # The pattern rule comes first: an IP rule refuses a target that isn't an IP address.
 RULES = [
