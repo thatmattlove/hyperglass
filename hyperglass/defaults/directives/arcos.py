@@ -5,8 +5,8 @@ from hyperglass.models.directive import (
     Text,
     RuleWithIPv4,
     RuleWithIPv6,
-    BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = ("ARCOS_BGPRoute", "ARCOS_BGPRouteTable")
 NAME = "Arrcus ArcOS"
@@ -18,11 +18,10 @@ PLATFORMS = ["arrcus_arcos"]
 _SHOW = "echo 'show network-instance default protocol BGP BGP | display json' | confd_cli -C"
 _SHOW_VRF = "echo 'show network-instance {vrf} protocol BGP BGP | display json' | confd_cli -C"
 
-ARCOS_BGPRoute = BuiltinDirective(
+ARCOS_BGPRoute, ARCOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_arrcus_arcos_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_arrcus_arcos_bgp_route_table__",
     field=Text(description="Exact prefix (addresses query /32 or /128)"),
     rules=[
         RuleWithIPv4(
@@ -36,8 +35,4 @@ ARCOS_BGPRoute = BuiltinDirective(
             vrf_command=_SHOW_VRF,
         ),
     ],
-)
-ARCOS_BGPRouteTable = ARCOS_BGPRoute.model_copy(
-    deep=True,
-    update={"id": "__hyperglass_arrcus_arcos_bgp_route_table__", "table_output": None},
 )

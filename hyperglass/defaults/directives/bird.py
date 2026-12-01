@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "BIRD_BGPASPath",
@@ -23,27 +24,32 @@ __all__ = (
 NAME = "BIRD"
 PLATFORMS = ["bird"]
 
-BIRD_BGPRoute = BuiltinDirective(
+# The text output lists every route that covers the target, down to a default route. The
+# table output asks for the longest match only, as the other platforms' table output does.
+BIRD_COVERING_ROUTES = 'birdc "show route all where {target} ~ net"'
+BIRD_LONGEST_MATCH = 'birdc "show route for {target} all"'
+
+BIRD_BGPRoute, BIRD_BGPRouteTable = builtin_pair(
     id="__hyperglass_bird_bgp_route__",
     name="BGP Route",
     rules=[
         RuleWithIPv4(
             condition="0.0.0.0/0",
             action="permit",
-            command='birdc "show route all where {target} ~ net"',
+            command=BIRD_COVERING_ROUTES,
         ),
         RuleWithIPv6(
             condition="::/0",
             action="permit",
-            command='birdc "show route all where {target} ~ net"',
+            command=BIRD_COVERING_ROUTES,
         ),
     ],
+    table_command={BIRD_COVERING_ROUTES: BIRD_LONGEST_MATCH},
     field=Text(description="IP Address, Prefix, or Hostname"),
-    table_output="__hyperglass_bird_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-BIRD_BGPASPath = BuiltinDirective(
+BIRD_BGPASPath, BIRD_BGPASPathTable = builtin_pair(
     id="__hyperglass_bird_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -56,11 +62,10 @@ BIRD_BGPASPath = BuiltinDirective(
         )
     ],
     field=Text(description="AS Path Regular Expression"),
-    table_output="__hyperglass_bird_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-BIRD_BGPCommunity = BuiltinDirective(
+BIRD_BGPCommunity, BIRD_BGPCommunityTable = builtin_pair(
     id="__hyperglass_bird_bgp_community__",
     name="BGP Community",
     rules=[
@@ -73,7 +78,6 @@ BIRD_BGPCommunity = BuiltinDirective(
         )
     ],
     field=Text(description="BGP Community String"),
-    table_output="__hyperglass_bird_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -112,58 +116,5 @@ BIRD_Traceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-BIRD_BGPRouteTable = BuiltinDirective(
-    id="__hyperglass_bird_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command='birdc "show route for {target} all"',
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command='birdc "show route for {target} all"',
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-BIRD_BGPASPathTable = BuiltinDirective(
-    id="__hyperglass_bird_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'birdc "show route all where bgp_path ~ {target}"',
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-BIRD_BGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_bird_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'birdc "show route all where {target} ~ bgp_community"',
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

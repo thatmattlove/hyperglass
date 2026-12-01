@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "OcNOS_BGPRoute",
@@ -20,20 +21,15 @@ __all__ = (
 NAME = "IP Infusion OcNOS"
 PLATFORMS = ["ipinfusion_ocnos"]
 
-OcNOS_BGPRoute = BuiltinDirective(
+OcNOS_BGPRoute, OcNOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_ipinfusion_ocnos_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_ipinfusion_ocnos_bgp_route_table__",
     field=Text(description="IP address or prefix"),
     rules=[
         RuleWithIPv4(condition="0.0.0.0/0", command="show bgp ipv4 unicast {target}"),
         RuleWithIPv6(condition="::/0", command="show bgp ipv6 unicast {target}"),
     ],
-)
-OcNOS_BGPRouteTable = OcNOS_BGPRoute.model_copy(
-    deep=True,
-    update={"id": "__hyperglass_ipinfusion_ocnos_bgp_route_table__", "table_output": None},
 )
 OcNOS_BGPASPath = BuiltinDirective(
     id="__hyperglass_ipinfusion_ocnos_bgp_aspath__",
