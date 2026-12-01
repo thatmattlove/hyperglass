@@ -10,6 +10,7 @@ from pydantic import PrivateAttr
 # Project
 from hyperglass.log import log
 from hyperglass.types import Series
+from hyperglass.constants import MIKROTIK_PLATFORMS
 
 # Local
 from .._output import OutputType, OutputPlugin
@@ -30,7 +31,7 @@ class MikrotikGarbageOutput(OutputPlugin):
     """Parse Mikrotik output to remove garbage before structured parsing."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
-    platforms: t.Sequence[str] = ("mikrotik_routeros", "mikrotik_switchos", "mikrotik")
+    platforms: t.Sequence[str] = (*MIKROTIK_PLATFORMS, "mikrotik")
     # Only apply to MikroTik platforms, not all devices
     common: bool = False
 

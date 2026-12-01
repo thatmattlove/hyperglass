@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Union, ClassVar, Optional, Sequence
 from pydantic import PrivateAttr
 
 # Project
+from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.models.parsing.mikrotik import MikrotikBGPTable
 
 # Local
@@ -28,7 +29,7 @@ class BGPSTRRoutePluginMikrotik(StructuredBGPPlugin):
     _hyperglass_builtin: bool = PrivateAttr(True)
     # All responses are parsed together as one RouterOS table.
     join_responses: ClassVar[bool] = True
-    platforms: Sequence[str] = ("mikrotik_routeros", "mikrotik_switchos", "mikrotik")
+    platforms: Sequence[str] = (*MIKROTIK_PLATFORMS, "mikrotik")
 
     directives: Sequence[str] = (
         "__hyperglass_mikrotik_bgp_route_table__",

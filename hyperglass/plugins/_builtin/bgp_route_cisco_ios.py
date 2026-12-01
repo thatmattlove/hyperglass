@@ -7,6 +7,7 @@ import typing as t
 from pydantic import PrivateAttr
 
 # Project
+from hyperglass.constants import CISCO_PLATFORMS
 from hyperglass.models.parsing.cisco_ios import cisco_ios_bgp_table, parse_cisco_ios_routes
 
 # Local
@@ -28,10 +29,10 @@ class BGPRoutePluginCiscoIOS(StructuredBGPPlugin):
     """Coerce a Cisco IOS, IOS-XR or NX-OS route table in text to a standard BGP Table."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
-    platforms: t.Sequence[str] = ("cisco_ios", "cisco_xr", "cisco_nxos")
+    platforms: t.Sequence[str] = CISCO_PLATFORMS
     directives: t.Sequence[str] = tuple(
         f"__hyperglass_{platform}_bgp_{kind}_table__"
-        for platform in ("cisco_ios", "cisco_xr", "cisco_nxos")
+        for platform in CISCO_PLATFORMS
         for kind in ("route", "aspath", "community")
     )
 
