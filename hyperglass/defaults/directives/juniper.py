@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "JuniperBGPRoute",
@@ -23,7 +24,7 @@ __all__ = (
 NAME = "Juniper Junos"
 PLATFORMS = ["juniper", "juniper_junos"]
 
-JuniperBGPRoute = BuiltinDirective(
+JuniperBGPRoute, JuniperBGPRouteTable = builtin_pair(
     id="__hyperglass_juniper_bgp_route__",
     name="BGP Route",
     rules=[
@@ -38,12 +39,12 @@ JuniperBGPRoute = BuiltinDirective(
             command="show route protocol bgp table inet6.0 {target} detail",
         ),
     ],
+    table_command=lambda command: command.removesuffix(" detail") + " best detail | display xml",
     field=Text(description="IP Address, Prefix, or Hostname"),
-    table_output="__hyperglass_juniper_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-JuniperBGPASPath = BuiltinDirective(
+JuniperBGPASPath, JuniperBGPASPathTable = builtin_pair(
     id="__hyperglass_juniper_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -56,12 +57,12 @@ JuniperBGPASPath = BuiltinDirective(
             ],
         )
     ],
+    table_command=lambda command: command + " detail | display xml",
     field=Text(description="AS Path Regular Expression"),
-    table_output="__hyperglass_juniper_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-JuniperBGPCommunity = BuiltinDirective(
+JuniperBGPCommunity, JuniperBGPCommunityTable = builtin_pair(
     id="__hyperglass_juniper_bgp_community__",
     name="BGP Community",
     rules=[
@@ -74,8 +75,8 @@ JuniperBGPCommunity = BuiltinDirective(
             ],
         )
     ],
+    table_command=lambda command: command + " | display xml",
     field=Text(description="BGP Community String"),
-    table_output="__hyperglass_juniper_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -115,60 +116,5 @@ JuniperTraceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-JuniperBGPRouteTable = BuiltinDirective(
-    id="__hyperglass_juniper_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show route protocol bgp table inet.0 {target} best detail | display xml",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show route protocol bgp table inet6.0 {target} best detail | display xml",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-JuniperBGPASPathTable = BuiltinDirective(
-    id="__hyperglass_juniper_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'show route protocol bgp table inet.0 aspath-regex "{target}" detail | display xml',
-                'show route protocol bgp table inet6.0 aspath-regex "{target}" detail | display xml',
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-JuniperBGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_juniper_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'show route protocol bgp table inet.0 community "{target}" detail | display xml',
-                'show route protocol bgp table inet6.0 community "{target}" detail | display xml',
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

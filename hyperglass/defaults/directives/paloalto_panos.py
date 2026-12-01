@@ -2,16 +2,16 @@
 
 # Project
 from hyperglass.models.directive import Text, RuleWithIPv4, RuleWithIPv6, BuiltinDirective
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = ("PANOS_BGPRoute", "PANOS_BGPRouteTable", "PANOS_Ping", "PANOS_Traceroute")
 NAME = "Palo Alto PAN-OS"
 PLATFORMS = ["paloalto_panos"]
 
-PANOS_BGPRoute = BuiltinDirective(
+PANOS_BGPRoute, PANOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_paloalto_panos_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_paloalto_panos_bgp_route_table__",
     field=Text(description="Exact prefix (addresses query /32 or /128)"),
     rules=[
         RuleWithIPv4(
@@ -25,9 +25,6 @@ PANOS_BGPRoute = BuiltinDirective(
             vrf_command="show routing protocol bgp loc-rib-detail prefix {target} virtual-router {vrf} afi ipv6 safi unicast",
         ),
     ],
-)
-PANOS_BGPRouteTable = PANOS_BGPRoute.model_copy(
-    deep=True, update={"id": "__hyperglass_paloalto_panos_bgp_route_table__", "table_output": None}
 )
 PANOS_Ping = BuiltinDirective(
     id="__hyperglass_paloalto_panos_ping__",

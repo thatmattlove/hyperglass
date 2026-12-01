@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "AristaBGPRoute",
@@ -23,7 +24,7 @@ __all__ = (
 NAME = "Arista EOS"
 PLATFORMS = ["arista_eos"]
 
-AristaBGPRoute = BuiltinDirective(
+AristaBGPRoute, AristaBGPRouteTable = builtin_pair(
     id="__hyperglass_arista_eos_bgp_route__",
     name="BGP Route",
     rules=[
@@ -40,12 +41,12 @@ AristaBGPRoute = BuiltinDirective(
             vrf_command="show ipv6 bgp {target} vrf {vrf}",
         ),
     ],
+    table_command=lambda command: command + " | json",
     field=Text(description="IP Address, Prefix, or Hostname"),
-    table_output="__hyperglass_arista_eos_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-AristaBGPASPath = BuiltinDirective(
+AristaBGPASPath, AristaBGPASPathTable = builtin_pair(
     id="__hyperglass_arista_eos_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -62,12 +63,12 @@ AristaBGPASPath = BuiltinDirective(
             ],
         )
     ],
+    table_command=lambda command: command + " | json",
     field=Text(description="AS Path Regular Expression"),
-    table_output="__hyperglass_arista_eos_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-AristaBGPCommunity = BuiltinDirective(
+AristaBGPCommunity, AristaBGPCommunityTable = builtin_pair(
     id="__hyperglass_arista_eos_bgp_community__",
     name="BGP Community",
     rules=[
@@ -84,8 +85,21 @@ AristaBGPCommunity = BuiltinDirective(
             ],
         )
     ],
+    # Only the address-family detail form carries communities, and `show ipv6 bgp community`
+    # matches no IPv6 routes.
+    table_command={
+        "show ip bgp community {target}": "show bgp ipv4 unicast community {target} detail | json",
+        "show bgp ipv6 unicast community {target}": (
+            "show bgp ipv6 unicast community {target} detail | json"
+        ),
+        "show ip bgp community {target} vrf {vrf}": (
+            "show bgp ipv4 unicast community {target} detail vrf {vrf} | json"
+        ),
+        "show bgp ipv6 unicast community {target} vrf {vrf}": (
+            "show bgp ipv6 unicast community {target} detail vrf {vrf} | json"
+        ),
+    },
     field=Text(description="BGP Community String"),
-    table_output="__hyperglass_arista_eos_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -129,72 +143,5 @@ AristaTraceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-AristaBGPRouteTable = BuiltinDirective(
-    id="__hyperglass_arista_eos_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show ip bgp {target} | json",
-            vrf_command="show ip bgp {target} vrf {vrf} | json",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show ipv6 bgp {target} | json",
-            vrf_command="show ipv6 bgp {target} vrf {vrf} | json",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-AristaBGPASPathTable = BuiltinDirective(
-    id="__hyperglass_arista_eos_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                "show ip bgp regexp {target} | json",
-                "show ipv6 bgp regexp {target} | json",
-            ],
-            vrf_commands=[
-                "show ip bgp regexp {target} vrf {vrf} | json",
-                "show ipv6 bgp regexp {target} vrf {vrf} | json",
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-AristaBGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_arista_eos_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                # Only the address-family detail form carries communities, and
-                # `show ipv6 bgp community` matches no IPv6 routes.
-                "show bgp ipv4 unicast community {target} detail | json",
-                "show bgp ipv6 unicast community {target} detail | json",
-            ],
-            vrf_commands=[
-                "show bgp ipv4 unicast community {target} detail vrf {vrf} | json",
-                "show bgp ipv6 unicast community {target} detail vrf {vrf} | json",
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

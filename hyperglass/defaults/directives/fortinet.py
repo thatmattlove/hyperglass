@@ -2,24 +2,21 @@
 
 # Project
 from hyperglass.models.directive import Text, RuleWithIPv4, RuleWithIPv6, BuiltinDirective
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = ("Fortinet_BGPRoute", "Fortinet_BGPRouteTable", "Fortinet_Ping", "Fortinet_Traceroute")
 NAME = "Fortinet FortiGate"
 PLATFORMS = ["fortinet"]
 
-Fortinet_BGPRoute = BuiltinDirective(
+Fortinet_BGPRoute, Fortinet_BGPRouteTable = builtin_pair(
     id="__hyperglass_fortinet_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_fortinet_bgp_route_table__",
     field=Text(description="IP address or prefix"),
     rules=[
         RuleWithIPv4(condition="0.0.0.0/0", command="get router info bgp network {target}"),
         RuleWithIPv6(condition="::/0", command="get router info6 bgp network {target}"),
     ],
-)
-Fortinet_BGPRouteTable = Fortinet_BGPRoute.model_copy(
-    deep=True, update={"id": "__hyperglass_fortinet_bgp_route_table__", "table_output": None}
 )
 Fortinet_Ping = BuiltinDirective(
     id="__hyperglass_fortinet_ping__",
