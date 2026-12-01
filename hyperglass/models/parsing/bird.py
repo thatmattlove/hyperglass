@@ -6,7 +6,7 @@ import typing as t
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path
+from hyperglass.util import parse_asn, parse_as_path, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 ROUTE_HEADER = re.compile(
@@ -41,6 +41,7 @@ def _new_route(prefix: str, match: t.Match) -> t.Dict[str, t.Any]:
 def _apply_attribute(route: t.Dict[str, t.Any], key: str, value: str) -> None:
     if key == "BGP.as_path":
         route["as_path"] = parse_as_path(value)
+        route["as_set_origin"] = as_path_ends_in_set(value)
     elif key == "BGP.next_hop":
         route["next_hop"] = value.split()[0] if value else ""
     elif key == "BGP.med":

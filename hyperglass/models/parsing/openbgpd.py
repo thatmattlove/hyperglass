@@ -8,7 +8,7 @@ from pydantic import ConfigDict, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, parse_communities
+from hyperglass.util import parse_asn, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -31,6 +31,8 @@ class OpenBGPDRoute(_OpenBGPDBase):
 
     prefix: str
     aspath: t.List[int]
+    # The AS path ends in an AS_SET.
+    as_set_origin: bool = False
     exit_nexthop: str
     peer_rid: str = ""
     valid: bool = False
@@ -50,6 +52,7 @@ class OpenBGPDRoute(_OpenBGPDBase):
         """Flatten the AS path, neighbor and aggregator attributes."""
         new = values.copy()
         new["aspath"] = parse_as_path(values.get("aspath", ""))
+        new["as_set_origin"] = as_path_ends_in_set(values.get("aspath", ""))
         new["peer_rid"] = values.get("neighbor", {}).get("bgp_id", "")
         for attribute in values.get("attributes", []):
             if attribute.get("type") == "Aggregator":
@@ -74,6 +77,7 @@ class OpenBGPDRib(_OpenBGPDBase):
                 "med": route.metric,
                 "local_preference": route.localpref,
                 "as_path": route.aspath,
+                "as_set_origin": route.as_set_origin,
                 "communities": parse_communities([*route.communities, *route.large_communities]),
                 "next_hop": route.exit_nexthop,
                 # Aggregator AS: used as the origin only when the AS path is empty.

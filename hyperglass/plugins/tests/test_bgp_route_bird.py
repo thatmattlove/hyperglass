@@ -132,3 +132,15 @@ def test_bird_unrecognized_text_is_not_discarded():
     output = ("BIRD 2.0.7 ready.\nAccess denied",)
     result = BGPRoutePluginBird().process(output=output, query=SimpleNamespace(device=device))
     assert result == output
+
+
+def test_bird_as_set_origin():
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    text = (FIXTURES / "route4.txt").read_text()
+    assert "BGP.as_path: 65000 37239 13335\n" in text
+    text = text.replace(
+        "BGP.as_path: 65000 37239 13335\n", "BGP.as_path: 65000 37239 {13335 64512}\n", 1
+    )
+    route = next(r for r in _process_text(text).routes if r.as_path == [65000, 37239, 13335, 64512])
+    assert route.as_set_origin is True
+    assert route.source_as == 0

@@ -9,7 +9,7 @@ from pydantic import Field, ConfigDict, field_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, parse_communities
+from hyperglass.util import parse_asn, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -157,6 +157,7 @@ class AristaBGPTable(_AristaBase):
                         "med": route.med,
                         "local_preference": route.local_preference,
                         "as_path": as_path,
+                        "as_set_origin": as_path_ends_in_set(route.as_path_entry.as_path),
                         "communities": communities,
                         "next_hop": route.next_hop,
                         # Origin for an empty (iBGP or local) AS path; BGPRoute uses

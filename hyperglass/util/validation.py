@@ -144,10 +144,14 @@ def _parse_as_list(value: t.Sequence[t.Union[int, str]], *, strict: bool) -> t.L
     return [asn for asn in as_path if asn is not None]
 
 
-def _parse_as_text(value: str, *, strict: bool) -> t.List[int]:
-    """Read a printed AS path, dropping hidden segments."""
+def _parse_as_text(value: str, *, strict: bool) -> t.Tuple[t.List[int], bool]:
+    """Read a printed AS path, dropping hidden segments.
+
+    Also return whether the last ASN kept is an AS_SET member.
+    """
     as_path = []
     closers = []
+    in_set = False
     for token in re.findall(r"[()\[\]{}]|[^\s(),\[\]{}]+", value):
         if token in AS_PATH_SEGMENTS:
             closers.append(AS_PATH_SEGMENTS[token])
@@ -159,11 +163,12 @@ def _parse_as_text(value: str, *, strict: bool) -> t.List[int]:
         elif (asn := parse_asn(token)) is not None:
             if not AS_PATH_HIDDEN.intersection(closers):
                 as_path.append(asn)
+                in_set = "}" in closers
         elif strict:
             raise ValueError(f"Invalid AS path token {token!r}: {value!r}")
     if strict and closers:
         raise ValueError(f"Unbalanced AS path segment: {value!r}")
-    return as_path
+    return as_path, in_set
 
 
 # FRR's JSON `community.list` spells well-known communities in camelCase while its
@@ -297,4 +302,16 @@ def parse_as_path(
     """
     if not isinstance(value, str):
         return _parse_as_list(value, strict=strict)
-    return _parse_as_text(value, strict=strict)
+    return _parse_as_text(value, strict=strict)[0]
+
+
+def as_path_ends_in_set(value: t.Union[str, t.Sequence[t.Union[int, str]]]) -> bool:
+    """Tell whether a printed AS path ends in an AS_SET, as in `64500 {1 2}`.
+
+    Such a route has no single origin AS: RFC 6811 section 2 gives it the origin
+    NONE. The path is read as `parse_as_path` reads it, so a confederation segment
+    is never the end of the path. A list has no segments and never ends in a set.
+    """
+    if not isinstance(value, str):
+        return False
+    return _parse_as_text(value, strict=False)[1]

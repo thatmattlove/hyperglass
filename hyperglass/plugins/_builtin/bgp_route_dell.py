@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import is_community, parse_as_path, parse_communities
+from hyperglass.util import is_community, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -53,6 +53,7 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
     return {
         "prefix": prefix,
         "as_path": as_path,
+        "as_set_origin": as_path_ends_in_set(path[1]),
         "active": bool(re.search(r"\bBest\b", peer[3])),
         "next_hop": str(ip_address(hop[1].strip())),
         "peer_rid": str(ip_address(peer[1])),
