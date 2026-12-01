@@ -608,15 +608,35 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
                 out_rules.append(rule)
         return out_rules
 
-    def validate_target(self, target: str) -> bool:
-        """Validate a target against all configured rules."""
+    def validate_target(self, target: t.Union[t.List[str], str]) -> bool:
+        """Validate a target against all configured rules.
+
+        A directive with `multiple` validates each target of a list on its own (#576). The
+        device runs one command with the targets joined, so they must match the same rule.
+        """
+        if isinstance(target, list) and self.multiple:
+            if len(target) == 0:
+                raise InputValidationError(error="No matched validation rules", target=target)
+            matched = [self.matching_rule(value) for value in target]
+            if any(rule is not matched[0] for rule in matched):
+                for rule in matched:
+                    rule._passed = False
+                raise InputValidationError(
+                    error="Targets must match the same rule", target=", ".join(target)
+                )
+            return True
+        self.matching_rule(target)
+        return True
+
+    def matching_rule(self, target: t.Union[t.List[str], str]) -> Rule:
+        """Return the first rule that accepts a target, or raise an error."""
         has_ip_rules = any(isinstance(rule, RuleWithIP) for rule in self.rules)
         for rule in self.rules:
             valid = rule.validate_target(target, multiple=self.multiple)
             if valid is True:
                 if has_ip_rules and not isinstance(rule, RuleWithIP):
                     self.check_address_class(rule, target)
-                return True
+                return rule
             continue
         raise InputValidationError(error="No matched validation rules", target=target)
 
@@ -699,6 +719,7 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
             "description": self.field.description if self.field is not None else "",
             "info": None,
             "retain": self.retain,
+            "multiple": self.multiple,
         }
 
         if self.info is not None:

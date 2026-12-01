@@ -17,7 +17,12 @@ from hyperglass.log import log
 from hyperglass.util import snake_to_camel, repr_from_attrs
 from hyperglass.state import use_state
 from hyperglass.plugins import InputPluginManager
-from hyperglass.exceptions.public import InputInvalid, QueryTypeNotFound, QueryLocationNotFound
+from hyperglass.exceptions.public import (
+    InputInvalid,
+    TooManyTargets,
+    QueryTypeNotFound,
+    QueryLocationNotFound,
+)
 from hyperglass.exceptions.private import StateError, InputValidationError
 from hyperglass.defaults.directives import init_builtin_directives
 
@@ -246,8 +251,15 @@ class Query(BaseModel):
 
     def validate_query_target(self) -> None:
         """Validate a query target after all fields/relationships have been initialized."""
+        target = self.query_target
+        # A public looking glass can be asked for hundreds of targets in one command.
+        # `max_targets` is the cap, including for a client that does not use the form.
+        if self.directive.multiple and isinstance(target, list):
+            limit = self._state.params.max_targets
+            if len(target) > limit:
+                raise TooManyTargets(limit=limit)
         # Run config/rule-based validations.
-        self.directive.validate_target(self.query_target)
+        self.directive.validate_target(target)
         # Run plugin-based validations.
         self._input_plugin_manager.validate(query=self)
         log.bind(query=self.summary()).debug("Validation passed")

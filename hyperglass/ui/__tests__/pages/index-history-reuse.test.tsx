@@ -417,16 +417,16 @@ describe('Run again', () => {
     expect(queries()).toEqual([]);
   });
 
-  it('reports and focuses the target of a query saved with several targets', async () => {
+  it('fills the first target of several for a query type that takes one, and focuses it', async () => {
     seed(entry('saved', { queryTarget: ['192.0.2.1', '2001:db8::1'] }));
     renderPage();
 
     await userEvent.click(await rowButton(0, text.historyRerun));
 
-    expect(await screen.findByText(noInput(text.queryTarget))).toBeInTheDocument();
     const input = await targetInput();
     await waitFor(() => expect(input).toHaveFocus());
-    expect(input).toHaveValue('');
+    expect(input).toHaveValue('192.0.2.1');
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1']);
     expect(useFormState.getState().form.queryType).toBe('__hyperglass_juniper_bgp_route__');
     expect(useFormState.getState().status).toBe('form');
     expect(queries()).toEqual([]);

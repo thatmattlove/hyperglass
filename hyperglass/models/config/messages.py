@@ -42,6 +42,11 @@ class Messages(HyperglassModel):
         title="Invalid Input",
         description="Displayed when a query target's value is invalid in relation to the corresponding query type. `{target}` may be used to display the invalid target.",
     )
+    too_many_targets: str = Field(
+        "A query can include at most {limit} targets.",
+        title="Too Many Targets",
+        description="Displayed when a query includes more targets than `max_targets` allows. `{limit}` is that number.",
+    )
     invalid_query: str = Field(
         "{target} is not a valid {query_type} target.",
         title="Invalid Query",
