@@ -5,6 +5,8 @@ import json as _json
 import socket
 import typing as t
 from json import JSONDecodeError
+from functools import partialmethod
+from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 # Third Party
@@ -189,23 +191,19 @@ class BaseExternal:
         """Open a low-level connection to the base URL to ensure its port is open."""
         return self._test()
 
-    def _build_request(self: "BaseExternal", **kwargs: t.Any) -> t.Dict[str, t.Any]:
+    def _build_request(
+        self: "BaseExternal",
+        method: HttpMethod,
+        endpoint: str,
+        headers: t.Optional[t.Dict[str, str]] = None,
+        params: t.Optional[t.Dict[str, JsonValue[Primitives]]] = None,
+        data: t.Optional[t.Any] = None,
+        timeout: t.Optional[int] = None,
+        item: t.Union[str, int, None] = None,
+        response_required: bool = False,
+    ) -> t.Dict[str, t.Any]:
         """Process requests parameters into structure usable by http library."""
-        # Standard Library
-        from operator import itemgetter
-
         supported_methods = ("GET", "POST", "PUT", "DELETE", "HEAD", "PATCH")
-
-        (
-            method,
-            endpoint,
-            item,
-            headers,
-            params,
-            data,
-            timeout,
-            response_required,
-        ) = itemgetter(*kwargs.keys())(kwargs)
 
         if method.upper() not in supported_methods:
             raise self._exception(
@@ -251,114 +249,52 @@ class BaseExternal:
             request["timeout"] = timeout
         return request
 
-    async def _arequest(  # noqa: C901
-        self: "BaseExternal",
-        method: HttpMethod,
-        endpoint: str,
-        item: t.Union[str, int, None] = None,
-        headers: t.Dict[str, str] = None,
-        params: t.Dict[str, JsonValue[Primitives]] = None,
-        data: t.Optional[t.Any] = None,
-        timeout: t.Optional[int] = None,
-        response_required: bool = False,
-    ) -> t.Any:
-        """Run HTTP POST operation."""
-        request = self._build_request(
-            method=method,
-            endpoint=endpoint,
-            item=item,
-            headers=headers,
-            params=params,
-            data=data,
-            timeout=timeout,
-            response_required=response_required,
-        )
-
+    @contextmanager
+    def _http_errors(self: "BaseExternal") -> t.Iterator[None]:
+        """Raise an `ExternalError` for an HTTP transport error."""
         try:
+            yield
+        except httpx.HTTPError as http_err:
+            raise self._exception(parse_exception(http_err), level="danger") from None
+
+    def _handle_response(self: "BaseExternal", response: httpx.Response) -> t.Any:
+        """Raise an `ExternalError` for a non-2xx response, or return the parsed response."""
+        if response.status_code not in range(200, 300):
+            status = httpx.codes(response.status_code)
+            error = self._parse_response(response)
+            raise self._exception(
+                f"{status.name.replace('_', ' ')}: {error}", level="danger"
+            ) from None
+        return self._parse_response(response)
+
+    async def _arequest(
+        self: "BaseExternal", method: HttpMethod, endpoint: str, *args: t.Any, **kwargs: t.Any
+    ) -> t.Any:
+        """Run an async HTTP request. Arguments are those of `_build_request`."""
+        request = self._build_request(method, endpoint, *args, **kwargs)
+        with self._http_errors():
             response = await self._asession.request(**request)
+        return self._handle_response(response)
 
-            if response.status_code not in range(200, 300):
-                status = httpx.codes(response.status_code)
-                error = self._parse_response(response)
-                raise self._exception(
-                    f"{status.name.replace('_', ' ')}: {error}", level="danger"
-                ) from None
-
-        except httpx.HTTPError as http_err:
-            raise self._exception(parse_exception(http_err), level="danger") from None
-
-        return self._parse_response(response)
-
-    async def _aget(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="GET", endpoint=endpoint, **kwargs)
-
-    async def _apost(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="POST", endpoint=endpoint, **kwargs)
-
-    async def _aput(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="PUT", endpoint=endpoint, **kwargs)
-
-    async def _adelete(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="DELETE", endpoint=endpoint, **kwargs)
-
-    async def _apatch(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="PATCH", endpoint=endpoint, **kwargs)
-
-    async def _ahead(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return await self._arequest(method="HEAD", endpoint=endpoint, **kwargs)
-
-    def _request(  # noqa: C901
-        self: "BaseExternal",
-        method: HttpMethod,
-        endpoint: str,
-        item: t.Union[str, int, None] = None,
-        headers: t.Dict[str, str] = None,
-        params: t.Dict[str, JsonValue[Primitives]] = None,
-        data: t.Optional[t.Any] = None,
-        timeout: t.Optional[int] = None,
-        response_required: bool = False,
+    def _request(
+        self: "BaseExternal", method: HttpMethod, endpoint: str, *args: t.Any, **kwargs: t.Any
     ) -> t.Any:
-        """Run HTTP POST operation."""
-        request = self._build_request(
-            method=method,
-            endpoint=endpoint,
-            item=item,
-            headers=headers,
-            params=params,
-            data=data,
-            timeout=timeout,
-            response_required=response_required,
-        )
-
-        try:
+        """Run an HTTP request. Arguments are those of `_build_request`."""
+        request = self._build_request(method, endpoint, *args, **kwargs)
+        with self._http_errors():
             response = self._session.request(**request)
+        return self._handle_response(response)
 
-            if response.status_code not in range(200, 300):
-                status = httpx.codes(response.status_code)
-                error = self._parse_response(response)
-                raise self._exception(
-                    f"{status.name.replace('_', ' ')}: {error}", level="danger"
-                ) from None
+    _aget = partialmethod(_arequest, "GET")
+    _apost = partialmethod(_arequest, "POST")
+    _aput = partialmethod(_arequest, "PUT")
+    _adelete = partialmethod(_arequest, "DELETE")
+    _apatch = partialmethod(_arequest, "PATCH")
+    _ahead = partialmethod(_arequest, "HEAD")
 
-        except httpx.HTTPError as http_err:
-            raise self._exception(parse_exception(http_err), level="danger") from None
-
-        return self._parse_response(response)
-
-    def _get(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="GET", endpoint=endpoint, **kwargs)
-
-    def _post(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="POST", endpoint=endpoint, **kwargs)
-
-    def _put(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="PUT", endpoint=endpoint, **kwargs)
-
-    def _delete(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="DELETE", endpoint=endpoint, **kwargs)
-
-    def _patch(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="PATCH", endpoint=endpoint, **kwargs)
-
-    def _head(self: "BaseExternal", endpoint: str, **kwargs: t.Any) -> t.Any:
-        return self._request(method="HEAD", endpoint=endpoint, **kwargs)
+    _get = partialmethod(_request, "GET")
+    _post = partialmethod(_request, "POST")
+    _put = partialmethod(_request, "PUT")
+    _delete = partialmethod(_request, "DELETE")
+    _patch = partialmethod(_request, "PATCH")
+    _head = partialmethod(_request, "HEAD")
