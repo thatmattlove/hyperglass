@@ -6,6 +6,7 @@ import re
 import json
 import math
 import shutil
+import signal
 import typing as t
 import asyncio
 import hashlib
@@ -24,6 +25,8 @@ if t.TYPE_CHECKING:
 PACKAGE_UI_DIR = Path(__file__).parent.parent / "ui"
 PACKAGE_PNPM_STORE = Path(__file__).parent.parent.parent / ".pnpm-store"
 UI_BUILD_DIR_NAME = ".ui"
+# Seconds to wait for a timed-out UI command to exit after it is killed.
+UI_COMMAND_KILL_WAIT = 5
 
 
 def _ui_subprocess_env() -> t.Dict[str, str]:
@@ -303,21 +306,30 @@ async def _run_ui_command(command: str, cwd: Path, timeout: t.Optional[int]) -> 
         stderr=asyncio.subprocess.PIPE,
         cwd=cwd,
         env=_ui_subprocess_env(),
+        # Own process group, so a timeout can stop the shell and every
+        # pnpm or Next.js worker it started.
+        start_new_session=True,
     )
 
     try:
         stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except asyncio.TimeoutError as err:
         with contextlib.suppress(ProcessLookupError):
-            proc.kill()
-        await proc.wait()
+            os.killpg(proc.pid, signal.SIGKILL)
+        # On Python 3.11 to 3.13, wait() also waits for every process that
+        # holds the output pipes. Do not let one that survived block here.
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(proc.wait(), timeout=UI_COMMAND_KILL_WAIT)
         raise RuntimeError(f"{timeout} second timeout exceeded while running `{command}`") from err
 
     messages = stdout.decode("utf-8").strip()
     errors = stderr.decode("utf-8").strip()
 
     if proc.returncode != 0:
-        raise RuntimeError(f"\nMessages:\n{messages}\nErrors:\n{errors}")
+        raise RuntimeError(
+            f"`{command}` exited with code {proc.returncode}"
+            f"\nMessages:\n{messages}\nErrors:\n{errors}"
+        )
 
     return messages
 

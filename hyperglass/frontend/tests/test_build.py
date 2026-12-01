@@ -1,6 +1,9 @@
 """Tests for the packaged UI build workspace."""
 
 # Standard Library
+import os
+import time
+import signal
 import asyncio
 from pathlib import Path
 
@@ -14,6 +17,7 @@ from hyperglass.frontend import (
     build_ui,
     node_initial,
     build_frontend,
+    _run_ui_command,
     generate_favicons,
     _ui_subprocess_env,
     get_ui_build_timeout,
@@ -386,23 +390,27 @@ def _hanging_subprocess(monkeypatch: pytest.MonkeyPatch, calls: list) -> None:
     """Replace the UI subprocess with one that never finishes on its own."""
 
     class Proc:
+        pid = 4242
         returncode = None
 
         async def communicate(self):
             await asyncio.sleep(60)
 
-        def kill(self):
-            calls.append("kill")
-            self.returncode = -9
-
         async def wait(self):
             return self.returncode
 
+    def killpg(pid, sig):
+        assert (pid, sig) == (Proc.pid, signal.SIGKILL)
+        calls.append("kill")
+        Proc.returncode = -9
+
     async def create_subprocess_shell(*args, **kwargs):
+        assert kwargs["start_new_session"] is True
         calls.append(kwargs["cmd"])
         return Proc()
 
     monkeypatch.setattr(asyncio, "create_subprocess_shell", create_subprocess_shell)
+    monkeypatch.setattr(os, "killpg", killpg)
 
 
 @pytest.mark.parametrize(
@@ -461,5 +469,20 @@ def test_ui_command_failure_raises_with_output(
 
     monkeypatch.setattr(asyncio, "create_subprocess_shell", create_subprocess_shell)
 
-    with pytest.raises(RuntimeError, match="(?s)partial.*boom"):
+    with pytest.raises(
+        RuntimeError, match="(?s)`node_modules/.bin/next build` exited with code 1.*partial.*boom"
+    ):
         asyncio.run(build_ui(app_path=tmp_path / "app", ui_path=tmp_path))
+
+
+def test_ui_command_timeout_kills_children_holding_the_pipes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A background child that keeps the output pipes open must not block the timeout."""
+    monkeypatch.setattr(Settings, "ui_build_timeout", None)
+    started = time.monotonic()
+
+    with pytest.raises(RuntimeError, match="1 second timeout exceeded"):
+        asyncio.run(_run_ui_command("sh -c 'sleep 30 & sleep 60'", tmp_path, 1))
+
+    assert time.monotonic() - started < 5
