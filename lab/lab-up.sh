@@ -14,7 +14,10 @@
 # injected fresh on every start.
 set -e
 cd "$(dirname "$0")"
-IMAGE=${HYPERGLASS_IMAGE:-$(docker inspect -f '{{.Config.Image}}' clab-hyperglass-hyperglass 2>/dev/null || echo hyperglass-lab/hyperglass:dev)}
+# Docker 29 prints an empty line for a missing container, so fall back on
+# empty output, not on the exit status.
+CURRENT=$(docker inspect -f '{{.Config.Image}}' clab-hyperglass-hyperglass 2>/dev/null || true)
+IMAGE=${HYPERGLASS_IMAGE:-${CURRENT:-hyperglass-lab/hyperglass:dev}}
 if [ "${1:-}" = "--image" ]; then
     [ -n "${2:-}" ] || { echo "--image needs an image reference" >&2; exit 1; }
     IMAGE="$2"
