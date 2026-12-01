@@ -25,23 +25,15 @@
     },
     {
       "customType": "regex",
-      "description": "Trivy scanner image version in the CI and published-image scan workflows, and the index digest that pins it where a TRIVY_DIGEST line follows.",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "description": "Trivy scanner image version in the local Trivy action, and the index digest that pins it where a TRIVY_DIGEST line follows.",
+      "managerFilePatterns": ["/^\\.github/actions/trivy/action\\.ya?ml$/"],
       "matchStrings": ["TRIVY_VERSION:\\s*\"?(?<currentValue>\\d+\\.\\d+\\.\\d+)\"?(?:\\s+TRIVY_DIGEST:\\s*\"?(?<currentDigest>sha256:[a-f0-9]{64})\"?)?"],
       "depNameTemplate": "aquasec/trivy",
       "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
-      "description": "pnpm version used by CI.",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
-      "matchStrings": ["PNPM_VERSION:\\s*\"?(?<currentValue>\\d+\\.\\d+\\.\\d+)\"?"],
-      "depNameTemplate": "pnpm",
-      "datasourceTemplate": "npm"
-    },
-    {
-      "customType": "regex",
-      "description": "npm and pnpm installed globally in the image's UI stage.",
+      "description": "npm and pnpm installed globally in the image's UI stage. CI reads the pnpm version from the Dockerfile.",
       "managerFilePatterns": ["/(^|/)Dockerfile$/"],
       "matchStrings": ["(?<depName>npm|pnpm)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "datasourceTemplate": "npm"
@@ -67,11 +59,6 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "GitHub Actions"
-    },
-    {
-      "description": "Keep pnpm in CI and in the image on the same version: they must match the lockfile format and the pnpm-workspace.yaml allowBuilds/overrides behaviour.",
-      "matchPackageNames": ["pnpm"],
-      "groupName": "pnpm"
     },
     {
       "description": "Major updates open only after a maintainer ticks them on the Dependency Dashboard, so they arrive one at a time with room to review.",

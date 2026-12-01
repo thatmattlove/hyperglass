@@ -61,7 +61,7 @@ class ConfigInvalid(PrivateHyperglassError):
     def __init__(self, errors: List[Dict[str, Any]]) -> None:
         """Parse Pydantic ValidationError."""
 
-        super().__init__(message=self._parse_pydantic_errors(*errors))
+        super().__init__(message=self._format_validation_errors(errors))
 
 
 class ConfigMissing(PrivateHyperglassError):

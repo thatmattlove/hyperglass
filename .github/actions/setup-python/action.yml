@@ -1,0 +1,61 @@
+name: Set up the Python environment
+description: >-
+  Installs the system libraries, Python, uv and Node.js, installs the locked
+  dependencies with the UI extra into .venv, puts .venv/bin on PATH and creates
+  the application directory.
+
+inputs:
+  python-version:
+    description: Python version.
+    required: true
+  node-version:
+    description: Node.js version.
+    required: true
+  pnpm:
+    description: Set to "true" to also set up pnpm.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # pycairo, a dependency of favicons, builds from source and needs the cairo
+    # headers.
+    - name: Install system dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libcairo2-dev pkg-config python3-dev
+
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        enable-cache: true
+        cache-dependency-glob: uv.lock
+
+    - name: Set up Node.js and pnpm
+      uses: ./.github/actions/setup-node
+      with:
+        node-version: ${{ inputs.node-version }}
+        pnpm: ${{ inputs.pnpm }}
+
+    # --locked fails if pyproject.toml changed without updating uv.lock.
+    - name: Install Python dependencies
+      shell: bash
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        uv sync --locked --extra ui --python "$PYTHON_VERSION"
+        echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+    # Settings validation requires an existing application directory.
+    - name: Prepare application directory
+      shell: bash
+      run: |
+        mkdir -p "$HOME/hyperglass"
+        echo "HYPERGLASS_APP_PATH=$HOME/hyperglass" >> "$GITHUB_ENV"

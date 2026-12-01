@@ -28,12 +28,10 @@ class PluginManager(t.Generic[PluginT]):
     _type: PluginType
     _state: "HyperglassState"
     _index: int = 0
-    _cache_key: str
 
     def __init__(self: "PluginManager") -> None:
         """Initialize plugin manager."""
         self._state = use_state()
-        self._cache_key = f"hyperglass.plugins.{self._type}"
 
     def __init_subclass__(cls: "PluginManager", **kwargs: PluginType) -> None:
         """Set this plugin manager's type on subclass initialization."""
