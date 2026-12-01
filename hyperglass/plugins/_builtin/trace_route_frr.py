@@ -10,14 +10,14 @@ from hyperglass.log import log
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
 # Local
-from .._traceroute import TraceroutePlugin, parse_traceroute
+from .._traceroute import TraceroutePlugin, run_parser, debug_parser, parse_traceroute
 
 
 def parse_frr_traceroute(
     output: t.Union[str, t.Sequence[str]], target: str, source: str
 ) -> TracerouteResult:
     """Parse an FRR traceroute text response."""
-    return parse_traceroute(output, target, source, FrrTracerouteTable.parse_text)
+    return parse_traceroute(output, target, source, _parse_text)
 
 
 class FrrTracerouteTable(TracerouteResult):
@@ -250,6 +250,9 @@ class FrrTracerouteTable(TracerouteResult):
         )
 
 
+_parse_text = debug_parser("FRR", FrrTracerouteTable.parse_text)
+
+
 class TraceroutePluginFrr(TraceroutePlugin):
     """Parse FRR traceroute output."""
 
@@ -265,4 +268,4 @@ class TraceroutePluginFrr(TraceroutePlugin):
         self, output: t.Union[str, t.Sequence[str]], target: str, source: str
     ) -> TracerouteResult:
         """Parse FRR traceroute output."""
-        return parse_frr_traceroute(output, target, source)
+        return run_parser(output, target, source, _parse_text)

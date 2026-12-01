@@ -157,7 +157,7 @@ structured:
     - **MikroTik RouterOS/SwitchOS**: Parses multi-table format with statistics
     - **EOS, Junos, Cisco, Nokia, BIRD, OpenBGPD, VyOS, TNSR, Extreme EXOS and VOSS**: Parses standard numbered CLI output, retaining unfamiliar formats as text. EOS, BIRD, OpenBGPD, and VyOS have captured lab fixtures. Remaining hardware formats require validation.
 
-    When a traceroute parser cannot read the device's output, or finds no hops in it, the query returns the device's text. The result's source is the device's `name`.
+    When a traceroute parser cannot read the device's output, or finds no hops in it, the query returns the device's text and counts it in `hyperglass_structured_fallbacks_total`. The result's source is the device's `name`.
 
     When IP enrichment is enabled, traceroute hops are enhanced with ASN numbers, organization names, prefixes, and IXP detection.
 </Callout>

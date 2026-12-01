@@ -9,7 +9,7 @@ from ipaddress import ip_address
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
 # Local
-from .._traceroute import TraceroutePlugin, parse_traceroute
+from .._traceroute import TraceroutePlugin, run_parser
 
 PLATFORMS = (
     "arista_eos",
@@ -89,4 +89,4 @@ class TraceroutePluginStandard(TraceroutePlugin):
         self, output: t.Union[str, t.Sequence[str]], target: str, source: str
     ) -> TracerouteResult:
         """Parse standard numbered traceroute output."""
-        return parse_traceroute(output, target, source, parse_standard_traceroute)
+        return run_parser(output, target, source, parse_standard_traceroute)

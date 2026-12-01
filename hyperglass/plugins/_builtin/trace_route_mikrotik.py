@@ -4,11 +4,13 @@
 import typing as t
 
 # Project
+from hyperglass.log import log
+from hyperglass.settings import Settings
 from hyperglass.models.data.traceroute import TracerouteResult
 from hyperglass.models.parsing.mikrotik import MikrotikTracerouteTable
 
 # Local
-from .._traceroute import TraceroutePlugin, parse_traceroute
+from .._traceroute import TraceroutePlugin, run_parser, join_output, parse_traceroute
 
 if t.TYPE_CHECKING:
     # Local
@@ -39,8 +41,21 @@ def _clean_traceroute_only(
 
 
 def _parse_table(text: str, target: str, source: str) -> TracerouteResult:
-    result = MikrotikTracerouteTable.parse_text(text, target, source).traceroute_result()
+    _log = log.bind(plugin=TraceroutePluginMikrotik.__name__)
+    if Settings.debug:
+        _log.debug(
+            "Parsing cleaned traceroute input", target=target, source=source, length=len(text)
+        )
+    validated = MikrotikTracerouteTable.parse_text(text, target, source)
+    result = validated.traceroute_result()
     result.raw_output = text
+    if Settings.debug:
+        _log.debug(
+            "Parsed traceroute result",
+            hops=len(validated.hops),
+            target=result.target,
+            source=result.source,
+        )
     return result
 
 
@@ -59,10 +74,12 @@ class TraceroutePluginMikrotik(TraceroutePlugin):
 
     def clean(self, output: "OutputType") -> "OutputType":
         """Remove paging artifacts and repeated tables, in both modes."""
+        if Settings.debug:
+            log.bind(plugin=self.name).debug("Router raw output:\n{}", join_output(output))
         return _clean_traceroute_only(output)
 
     def parse(
         self, output: t.Union[str, t.Sequence[str]], target: str, source: str
     ) -> TracerouteResult:
         """Parse cleaned MikroTik traceroute output."""
-        return parse_mikrotik_traceroute(output, target, source)
+        return run_parser(output, target, source, _parse_table)

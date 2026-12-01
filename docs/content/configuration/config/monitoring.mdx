@@ -66,7 +66,7 @@ The metrics endpoint answers while Redis is down, so it can report an outage.
 
 #### Structured Fallbacks
 
-When Hyperglass can't parse a structured BGP reply from a platform whose structured command prints text, it returns the device's text and counts the reply in `hyperglass_structured_fallbacks_total`. `platform` is the device's platform, such as `cisco_ios`. The query itself succeeds, so it is not counted in `hyperglass_query_errors_total`. A rising count usually means the device's output format has changed, for example after a software upgrade. See [Structured Output](/configuration/config/structured-output).
+When Hyperglass can't parse a structured BGP reply from a platform whose structured command prints text, or a traceroute reply, it returns the device's text and counts the reply in `hyperglass_structured_fallbacks_total`. `platform` is the device's platform, such as `cisco_ios`. The query itself succeeds, so it is not counted in `hyperglass_query_errors_total`. A rising count usually means the device's output format has changed, for example after a software upgrade. See [Structured Output](/configuration/config/structured-output).
 
 #### Cache Results
 

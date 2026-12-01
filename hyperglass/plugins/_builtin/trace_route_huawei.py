@@ -9,14 +9,14 @@ from hyperglass.log import log
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
 # Local
-from .._traceroute import TraceroutePlugin, parse_traceroute
+from .._traceroute import TraceroutePlugin, run_parser, debug_parser, parse_traceroute
 
 
 def parse_huawei_traceroute(
     output: t.Union[str, t.Sequence[str]], target: str, source: str
 ) -> TracerouteResult:
     """Parse a Huawei traceroute text response."""
-    return parse_traceroute(output, target, source, HuaweiTracerouteTable.parse_text)
+    return parse_traceroute(output, target, source, _parse_text)
 
 
 class HuaweiTracerouteTable(TracerouteResult):
@@ -185,6 +185,9 @@ class HuaweiTracerouteTable(TracerouteResult):
         )
 
 
+_parse_text = debug_parser("HUAWEI", HuaweiTracerouteTable.parse_text)
+
+
 class TraceroutePluginHuawei(TraceroutePlugin):
     """Parse Huawei traceroute output."""
 
@@ -196,4 +199,4 @@ class TraceroutePluginHuawei(TraceroutePlugin):
         self, output: t.Union[str, t.Sequence[str]], target: str, source: str
     ) -> TracerouteResult:
         """Parse Huawei traceroute output."""
-        return parse_huawei_traceroute(output, target, source)
+        return run_parser(output, target, source, _parse_text)
