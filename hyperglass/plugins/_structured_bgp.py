@@ -20,6 +20,19 @@ if t.TYPE_CHECKING:
     from ._output import OutputType
 
 
+def _record_fallback(platform: str) -> None:
+    """Count a parse failure that returned text, so it stays visible in the metrics."""
+    try:
+        # Imported here: prometheus_client must not be imported before the metrics
+        # directory is prepared, and importing `hyperglass.api` reads state.
+        # Project
+        from hyperglass.api.metrics import record_structured_fallback
+    except Exception as error:  # noqa: BLE001 - metrics are best-effort
+        log.bind(error=str(error)).debug("Failed to record metric")
+        return
+    record_structured_fallback(platform)
+
+
 class StructuredBGPPlugin(OutputPlugin):
     """Turn a device's BGP route output into one `BGPRouteTable`.
 
@@ -97,5 +110,9 @@ class StructuredBGPPlugin(OutputPlugin):
         except ParsingError:
             if not self.text_fallback:
                 raise
-            log.bind(plugin=self.name).warning("Returning device text after a parse failure")
+            platform = getattr(query.device, "platform", "")
+            log.bind(plugin=self.name, platform=platform).warning(
+                "Returning device text after a parse failure"
+            )
+            _record_fallback(platform)
             return output

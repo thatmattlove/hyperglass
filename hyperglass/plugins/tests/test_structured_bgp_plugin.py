@@ -205,3 +205,43 @@ def test_device_vrf_labels_the_table():
     query = _query(plugin)
     query.device.vrf = "customer-a"
     assert plugin.process(output=("192.0.2.0/24",), query=query).vrf == "customer-a"
+
+
+def test_base_class_is_exported():
+    """Plugin authors import the base class from the public package."""
+    # Project
+    from hyperglass.plugins import StructuredBGPPlugin as Exported
+    from hyperglass.plugins import __all__ as exported
+
+    assert Exported is StructuredBGPPlugin
+    assert "StructuredBGPPlugin" in exported
+
+
+def _fallbacks(platform: str) -> float:
+    # Third Party
+    from prometheus_client import REGISTRY
+
+    labels = {"platform": platform}
+    return REGISTRY.get_sample_value("hyperglass_structured_fallbacks_total", labels) or 0.0
+
+
+def test_text_fallback_is_counted():
+    """A reply returned as text after a parse failure counts by platform."""
+    plugin = BGPRoutePluginCiscoIOS()
+    query = _query(plugin)
+    query.device.platform = "cisco_xr"
+    before = _fallbacks("cisco_xr")
+    output = (COMMAND_ERROR,)
+    assert plugin.process(output=output, query=query) is output
+    assert _fallbacks("cisco_xr") == before + 1
+
+
+def test_parsed_reply_and_raised_error_are_not_counted():
+    """Only a text fallback counts: not a parsed reply, and not a JSON error."""
+    before = _fallbacks("test")
+    plugin = _Responses()
+    assert plugin.process(output=("192.0.2.0/24",), query=_query(plugin)).count == 1
+    machine = _MachineResponses()
+    with pytest.raises(ParsingError):
+        machine.process(output=("boom",), query=_query(machine))
+    assert _fallbacks("test") == before
