@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -54,6 +54,7 @@ def _path(block: str) -> dict:
         # The peer's router ID is not present; Originator ID has different semantics.
         "source_rid": "",
         "as_path": as_path,
+        "as_set_origin": as_path_ends_in_set(fields["AS-Path"]),
         "communities": communities,
         "med": int(fields["Metric"]),
         "local_preference": int(fields["Local Pref"]),

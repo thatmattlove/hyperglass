@@ -8,7 +8,7 @@ from ipaddress import ip_network
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
@@ -82,6 +82,11 @@ def _age(match: t.Match) -> int:
     return max(int((datetime.now(UTC) - updated).total_seconds()), 0)
 
 
+def _set_as_path(route: t.Dict[str, t.Any], value: str) -> None:
+    route["as_path"] = parse_as_path(value)
+    route["as_set_origin"] = as_path_ends_in_set(value)
+
+
 def _apply_attributes(route: t.Dict[str, t.Any], line: str) -> None:
     for field in (part.strip() for part in line.split(",")):
         key, _, value = field.partition(" ")
@@ -133,7 +138,7 @@ def parse_detail(output: str) -> t.List[t.Dict[str, t.Any]]:
         if re.match(r"^ {2}(Local|[\d({\[])", line):
             route = _new_route(prefix)
             routes.append(route)
-            route["as_path"] = parse_as_path(line.split(", ")[0])
+            _set_as_path(route, line.split(", ")[0])
             continue
         if NXOS_PATH.match(line):
             route = _new_route(prefix)
@@ -141,7 +146,7 @@ def parse_detail(output: str) -> t.List[t.Dict[str, t.Any]]:
             route["active"] = "is best path" in line
             continue
         if route is not None and (match := NXOS_AS_PATH.match(line)):
-            route["as_path"] = parse_as_path(match.group("path"))
+            _set_as_path(route, match.group("path"))
             continue
         if route is not None:
             _apply_path_line(route, line)
@@ -164,7 +169,7 @@ def _apply_table_columns(route: t.Dict[str, t.Any], line: str, col: t.Dict[str, 
     route["weight"] = int(weight) if weight else 0
     # The last path token is the origin code.
     path_tokens = line[col["path"] :].rsplit(maxsplit=1)
-    route["as_path"] = parse_as_path(path_tokens[0] if path_tokens else "")
+    _set_as_path(route, path_tokens[0] if path_tokens else "")
 
 
 def _start_path(

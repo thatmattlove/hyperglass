@@ -17,172 +17,114 @@ import {
   UnorderedList,
   useToken,
 } from '@chakra-ui/react';
-import { Else, If, Then } from 'react-if';
 import { CodeBlock as CustomCodeBlock } from '~/elements';
 import { useColorValue } from '~/hooks';
 
-import type {
-  BoxProps,
-  CheckboxProps as ChakraCheckboxProps,
-  HeadingProps as ChakraHeadingProps,
-  ListProps as ChakraListProps,
-  ChakraProps,
-  TableCellProps as ChakraTableCellProps,
-  CodeProps,
-  DividerProps,
-  LinkProps,
-  TableBodyProps,
-  TableHeadProps,
-  TableProps,
-  TableRowProps,
-  TextProps,
-} from '@chakra-ui/react';
+import type { HeadingProps as ChakraHeadingProps } from '@chakra-ui/react';
+import type { ExtraProps } from 'react-markdown';
 
-interface CheckboxProps extends ChakraCheckboxProps {
-  checked: boolean;
-}
+type Props<T extends keyof JSX.IntrinsicElements> = JSX.IntrinsicElements[T] & ExtraProps;
 
-interface ListItemProps {
-  checked: boolean;
-  children?: React.ReactNode;
-}
+type HastElement = NonNullable<ExtraProps['node']>;
+type HastContent = HastElement['children'][number];
 
-interface ListProps extends ChakraListProps {
-  ordered: boolean;
-  children?: React.ReactNode;
-}
+type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
-interface HeadingProps extends ChakraHeadingProps {
-  level: 1 | 2 | 3 | 4 | 5 | 6;
-}
-
-interface CodeBlockProps {
-  value: React.ReactNode;
-}
-
-interface TableCellProps extends BoxProps {
-  isHeader: boolean;
-}
-
-type MDProps = {
-  node: Dict;
+const levelMap: Record<Level, ChakraHeadingProps> = {
+  1: { as: 'h1', size: 'lg', fontWeight: 'bold' },
+  2: { as: 'h2', size: 'lg', fontWeight: 'normal' },
+  3: { as: 'h3', size: 'lg', fontWeight: 'bold' },
+  4: { as: 'h4', size: 'md', fontWeight: 'normal' },
+  5: { as: 'h5', size: 'md', fontWeight: 'bold' },
+  6: { as: 'h6', size: 'sm', fontWeight: 'bold' },
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: reasons!
-function hasNode<C>(p: any): p is C & MDProps {
-  return 'node' in p;
-}
-
-function clean<P extends ChakraProps>(props: P): P {
-  if (hasNode<P>(props)) {
-    const { node, ...rest } = props;
-    const r = rest as unknown as P;
-    return r;
+/** Collect the text of a hast node, so a fenced code block renders as plain text. */
+function textOf(node: HastElement | HastContent | undefined): string {
+  if (node === undefined) {
+    return '';
   }
-  return props;
+  if (node.type === 'text') {
+    return node.value;
+  }
+  if (node.type === 'element') {
+    return node.children.map(textOf).join('');
+  }
+  return '';
 }
 
-export const Checkbox = (props: CheckboxProps & MDProps): JSX.Element => {
-  const { checked, node, ...rest } = props;
-  return <ChakraCheckbox isChecked={checked} {...rest} />;
-};
-
-export const List = (props: ListProps): JSX.Element => {
-  const { ordered, ...rest } = props;
-  return (
-    <If condition={ordered}>
-      <Then>
-        <OrderedList {...rest} />
-      </Then>
-      <Else>
-        <UnorderedList {...rest} />
-      </Else>
-    </If>
-  );
-};
-
-export const ListItem = (props: ListItemProps & MDProps): JSX.Element => {
-  const { checked, node, ...rest } = props;
-  return checked ? (
-    <Checkbox checked={checked} node={node} {...rest} />
-  ) : (
-    <ChakraListItem {...rest} />
-  );
-};
-
-export const Heading = (props: HeadingProps): JSX.Element => {
-  const { level, ...rest } = props;
-
-  const levelMap = {
-    1: { as: 'h1', size: 'lg', fontWeight: 'bold' },
-    2: { as: 'h2', size: 'lg', fontWeight: 'normal' },
-    3: { as: 'h3', size: 'lg', fontWeight: 'bold' },
-    4: { as: 'h4', size: 'md', fontWeight: 'normal' },
-    5: { as: 'h5', size: 'md', fontWeight: 'bold' },
-    6: { as: 'h6', size: 'sm', fontWeight: 'bold' },
-  } as { [i: number]: ChakraHeadingProps };
-
-  return <ChakraHeading {...levelMap[level]} {...clean<Omit<HeadingProps, 'level'>>(rest)} />;
-};
-
-export const Link = (props: LinkProps): JSX.Element => {
-  const color = useColorValue('blue.500', 'blue.300');
-  return <ChakraLink isExternal color={color} {...clean<LinkProps>(props)} />;
-};
-
-export const CodeBlock = (props: CodeBlockProps): JSX.Element => (
-  <CustomCodeBlock>{props.value}</CustomCodeBlock>
+export const Checkbox = (props: Props<'input'>): JSX.Element => (
+  <ChakraCheckbox isChecked={props.checked ?? false} isReadOnly mr={2} verticalAlign="middle" />
 );
 
-export const Paragraph = (props: TextProps): JSX.Element => (
+export const Input = (props: Props<'input'>): JSX.Element | null =>
+  props.type === 'checkbox' ? <Checkbox {...props} /> : null;
+
+export const OrderedListElement = (props: Props<'ol'>): JSX.Element => (
+  <OrderedList>{props.children}</OrderedList>
+);
+
+export const UnorderedListElement = (props: Props<'ul'>): JSX.Element => (
+  <UnorderedList>{props.children}</UnorderedList>
+);
+
+export const ListItem = (props: Props<'li'>): JSX.Element => (
+  <ChakraListItem>{props.children}</ChakraListItem>
+);
+
+export const heading =
+  (level: Level) =>
+  (props: Props<'h1'>): JSX.Element => (
+    <ChakraHeading {...levelMap[level]}>{props.children}</ChakraHeading>
+  );
+
+export const Link = (props: Props<'a'>): JSX.Element => {
+  const color = useColorValue('blue.500', 'blue.300');
+  return (
+    <ChakraLink isExternal color={color} href={props.href} title={props.title}>
+      {props.children}
+    </ChakraLink>
+  );
+};
+
+export const CodeBlock = (props: Props<'pre'>): JSX.Element => (
+  <CustomCodeBlock>{textOf(props.node)}</CustomCodeBlock>
+);
+
+export const Paragraph = (props: Props<'p'>): JSX.Element => (
   <ChakraText
     my={4}
     css={{
       '&:first-of-type': { marginTop: useToken('space', 2) },
       '&:last-of-type': { marginBottom: 0 },
     }}
-    {...clean<TextProps>(props)}
-  />
+  >
+    {props.children}
+  </ChakraText>
 );
 
-export const InlineCode = (props: CodeProps): JSX.Element => (
-  <ChakraCode borderRadius="md" px={1} {...clean<CodeProps>(props)} />
+export const InlineCode = (props: Props<'code'>): JSX.Element => (
+  <ChakraCode borderRadius="md" px={1}>
+    {props.children}
+  </ChakraCode>
 );
 
-export const Divider = (props: DividerProps): JSX.Element => (
-  <ChakraDivider my={2} {...clean<DividerProps>(props)} />
+export const Divider = (): JSX.Element => <ChakraDivider my={2} />;
+
+export const Table = (props: Props<'table'>): JSX.Element => (
+  <ChakraTable my={4} variant="simple" size="md">
+    {props.children}
+  </ChakraTable>
 );
 
-export const Table = (props: TableProps): JSX.Element => (
-  <ChakraTable my={4} variant="simple" size="md" {...clean<TableProps>(props)} />
-);
+export const TableRow = (props: Props<'tr'>): JSX.Element => <Tr>{props.children}</Tr>;
 
-export const TableRow = (props: TableRowProps): JSX.Element => (
-  <Tr {...clean<TableRowProps>(props)} />
-);
+export const TableBody = (props: Props<'tbody'>): JSX.Element => <Tbody>{props.children}</Tbody>;
 
-export const TableBody = (props: TableBodyProps): JSX.Element => (
-  <Tbody {...clean<TableBodyProps>(props)} />
-);
+export const TableHead = (props: Props<'thead'>): JSX.Element => <Thead>{props.children}</Thead>;
 
-export const TableHead = (props: TableHeadProps): JSX.Element => (
-  <Thead {...clean<TableHeadProps>(props)} />
-);
+export const TableHeaderCell = (props: Props<'th'>): JSX.Element => <Th>{props.children}</Th>;
 
-export const TableCell = (props: TableCellProps): JSX.Element => {
-  const { isHeader, ...rest } = props;
-  return (
-    <If condition={isHeader}>
-      <Then>
-        <Th {...clean<ChakraTableCellProps>(rest)} />
-      </Then>
-      <Else>
-        <Td {...clean<ChakraTableCellProps>(rest)} />
-      </Else>
-    </If>
-  );
-};
+export const TableCell = (props: Props<'td'>): JSX.Element => <Td>{props.children}</Td>;
 
-export const Br = (props: BoxProps): JSX.Element => (
-  <Box as="br" m={16} {...clean<BoxProps>(props)} />
-);
+export const Br = (): JSX.Element => <Box as="br" m={16} />;

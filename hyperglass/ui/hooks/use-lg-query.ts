@@ -1,17 +1,15 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef } from 'react';
-import { useConfig } from '~/context';
-import { fetchWithTimeout } from '~/util';
-
-import { useFormState } from './use-form-state';
-
 import type {
   QueryFunction,
   QueryFunctionContext,
   QueryObserverResult,
   UseQueryOptions,
 } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef } from 'react';
+import { useConfig } from '~/context';
 import type { FormQuery } from '~/types';
+import { fetchWithTimeout } from '~/util';
+import { useFormState } from './use-form-state';
 
 type LGQueryKey = [string, FormQuery];
 
@@ -25,7 +23,7 @@ type LGQueryOptions = Omit<
   UseQueryOptions<QueryResponse, Response | QueryResponse | Error, QueryResponse, LGQueryKey>,
   | 'queryKey'
   | 'queryFn'
-  | 'cacheTime'
+  | 'gcTime'
   | 'refetchOnWindowFocus'
   | 'refetchInterval'
   | 'refetchOnMount'
@@ -42,7 +40,7 @@ export interface RequeryOutcome {
   refreshAt: number | null;
 }
 
-export type LGQueryResult = QueryObserverResult<QueryResponse> & {
+export type LGQueryResult = QueryObserverResult<QueryResponse, Response | QueryResponse | Error> & {
   /**
    * Run the query again. With `cache.refresh.enable`, this one request is sent with
    * `force`, so the server runs it on the device instead of answering from its cache

@@ -254,11 +254,12 @@ ROUTE4 = Path(__file__).parent / "fixtures" / "juniper-live" / "route4.xml"
 @pytest.mark.parametrize(
     ("as_path_text", "as_path", "origin"),
     [
-        ("65000 64999 {13335 64512} I", [65000, 64999, 13335, 64512], 64512),
+        # A trailing AS_SET has no single origin AS (RFC 6811 section 2, #701).
+        ("65000 64999 {13335 64512} I", [65000, 64999, 13335, 64512], 0),
         (
             "65000 {64999 64998} 13335 {64512 64513} I",
             [65000, 64999, 64998, 13335, 64512, 64513],
-            64513,
+            0,
         ),
         ("65000 {64999 64998} 13335 I", [65000, 64999, 64998, 13335], 13335),
     ],
@@ -273,8 +274,10 @@ def test_juniper_bgp_route_as_set(as_path_text, as_path, origin, sample_path):
     route = _parse(sample).routes[0]
 
     assert route.as_path == as_path
-    # The origin is the last ASN in the path, as on every other platform.
+    # The origin is the last ASN in the path, as on every other platform, and
+    # unknown (0) when the path ends in an AS_SET.
     assert route.source_as == origin
+    assert route.as_set_origin is (origin == 0)
 
 
 @pytest.mark.parametrize(
@@ -338,3 +341,29 @@ def test_juniper_braced_error_text_preserved():
 def test_juniper_braced_asn_line_kept(line):
     """A line holding only braced ASNs is not taken for a banner (#659)."""
     assert clean_xml_output(f"<a>\n{line}\n</a>").splitlines() == ["<a>", line, "</a>"]
+
+
+@pytest.mark.parametrize(
+    ("fixture", "prefix"),
+    [("route4-as-set.xml", "192.0.2.0/24"), ("route6-as-set.xml", "2001:db8:659::/48")],
+    ids=["ipv4", "ipv6"],
+)
+def test_juniper_live_as_set(fixture, prefix):
+    """A live cRPD 26.2R1.7 reply with an AS_SET keeps the set's members (#659).
+
+    Captured in the lab: the core announced each prefix with the AS path
+    `64500 {64501,64502}`, and cRPD prints it as `65000 64500 {64501 64502} ?`.
+    The replies come from `cli -c` on the cRPD node (AS 65012), not the router
+    behind the other fixtures here, and cRPD writes `26.2R0` in the root
+    namespace although `show version` reports 26.2R1.7.
+    """
+    sample = (Path(__file__).parent / "fixtures" / "juniper-live" / fixture).read_text()
+    assert "{64501 64502}" in sample
+
+    route = _parse(sample).routes[0]
+
+    assert route.prefix == prefix
+    assert route.as_path == [65000, 64500, 64501, 64502]
+    # The path ends in an AS_SET, so it has no single origin AS (#701).
+    assert route.as_set_origin is True
+    assert route.source_as == 0

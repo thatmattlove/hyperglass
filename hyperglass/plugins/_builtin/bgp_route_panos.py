@@ -9,7 +9,7 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -30,6 +30,7 @@ def _path(prefix: re.Match, block: str) -> dict:
         "next_hop": str(ip_address(fields["Nexthop"].strip())),
         "active": bool(prefix[2]),
         "as_path": as_path,
+        "as_set_origin": as_path_ends_in_set(fields["AS Path"]),
         # Originator ID is not the neighbor router ID; Received from is a peer name.
         "source_rid": "",
         "peer_rid": "",

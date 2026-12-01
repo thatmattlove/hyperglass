@@ -147,6 +147,35 @@ def version_matches(version: t.Optional[str], spec: str) -> bool:
     return True
 
 
+# Device attributes that built-in commands use only for a source address clause. A device
+# that does not set one runs the built-in without that clause, and the device selects the
+# source address (#518).
+OPTIONAL_SOURCE_ATTRS = ("source4", "source6")
+
+# An option word and its value placeholder, such as ` source {source4}`, ` -I {source4}`
+# or ` src-address={source4}`.
+_SOURCE_CLAUSE = re.compile(r"\s+[^\s{}]+(?:\s+|=)\{(source4|source6)\}")
+
+
+def unset_source_attrs(attrs: t.Mapping[str, str]) -> t.Set[str]:
+    """Return the optional source attributes that a device does not set or leaves empty."""
+    return {key for key in OPTIONAL_SOURCE_ATTRS if not str(attrs.get(key) or "").strip()}
+
+
+def omit_source(command: str, unset: t.Iterable[str]) -> t.Optional[str]:
+    """Remove the source clause of each unset source attribute from a built-in command.
+
+    Return `None` for a command that only sets the source and has no `{target}`, such as
+    FortiOS `execute ping-options source {source4}`, because the caller must not send it.
+    """
+    unset = set(unset)
+    if not any("{" + key + "}" in command for key in unset):
+        return command
+    if "{target}" not in command:
+        return None
+    return _SOURCE_CLAUSE.sub(lambda m: "" if m.group(1) in unset else m.group(0), command)
+
+
 class Rule(HyperglassModel):
     """Base rule."""
 
@@ -770,6 +799,13 @@ class Directives(MultiModel[Directive], model=Directive, unique_by="id"):
         """Get the table-output variant of a directive if it exists."""
         for _directive in self:
             if _directive.id == directive.table_output:
+                return _directive
+        return directive
+
+    def text_if_available(self, directive: "Directive") -> "Directive":
+        """Get the plain built-in whose table-output variant is `directive`, if any."""
+        for _directive in self:
+            if _directive._hyperglass_builtin is True and _directive.table_output == directive.id:
                 return _directive
         return directive
 

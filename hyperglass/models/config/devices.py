@@ -31,7 +31,7 @@ from ..main import MultiModel, HyperglassModel, HyperglassModelWithId
 from ..util import check_legacy_fields
 from .proxy import Proxy
 from ..fields import SupportedDriver
-from ..directive import Directive, Directives, version_tuple
+from ..directive import OPTIONAL_SOURCE_ATTRS, Directive, Directives, version_tuple
 from .credential import Credential
 from .http_client import HttpConfiguration
 
@@ -52,12 +52,15 @@ class DirectiveOptions(HyperglassModel, extra="ignore"):
     builtins: t.Union[bool, t.List[str]] = True
 
 
-def directive_attr_keys(directives: t.Iterable[Directive], *, vrf: bool) -> t.Set[str]:
+def directive_attr_keys(
+    directives: t.Iterable[Directive], *, vrf: bool, required: bool = False
+) -> t.Set[str]:
     """Return the device attributes the device's commands reference.
 
     A VRF device runs a rule's VRF commands where the rule has them, as `Construct` does,
     so only those commands count (#95). `target`, `mask`, `vrf` and directive variables are
-    filled in at query time, not from `attrs`.
+    filled in at query time, not from `attrs`. With `required`, leave out the source
+    attributes that built-in commands run without (#518).
     """
     return {
         key
@@ -69,7 +72,9 @@ def directive_attr_keys(directives: t.Iterable[Directive], *, vrf: bool) -> t.Se
             else rule.commands + rule.fallback_commands
         )
         for key in get_fmt_keys(command)
-        if key not in ("target", "mask", "vrf") and key not in directive.variables
+        if key not in ("target", "mask", "vrf")
+        and key not in directive.variables
+        and not (required and directive._hyperglass_builtin and key in OPTIONAL_SOURCE_ATTRS)
     }
 
 
@@ -254,7 +259,9 @@ class Device(HyperglassModelWithId, extra="allow"):
         return NETMIKO_DEVICE_TYPES.get(self.platform, self.platform)
 
     def _validate_directive_attrs(self) -> None:
-        keys = directive_attr_keys(self.directives, vrf=getattr(self, "vrf", None) is not None)
+        keys = directive_attr_keys(
+            self.directives, vrf=getattr(self, "vrf", None) is not None, required=True
+        )
 
         attrs = {k: v for k, v in self.attrs.items() if k in keys}
 

@@ -9,7 +9,7 @@ from pydantic import ConfigDict, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, parse_communities
+from hyperglass.util import parse_asn, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -51,6 +51,8 @@ class FRRPath(_FRRBase):
     """FRR Path Model."""
 
     aspath: t.List[int]
+    # The AS path ends in an AS_SET.
+    as_set_origin: bool = False
     aggregator_as: int = 0
     aggregator_id: str = ""
     loc_prf: int = 100  # 100 is the default value for local preference
@@ -72,18 +74,19 @@ class FRRPath(_FRRBase):
         if "aspath" in values:
             # Local prefixes have an empty segment list. Confederation segments are
             # internal to the confederation and are not part of the displayed path.
-            segments = values["aspath"].get("segments", [])
+            segments = [
+                segment
+                for segment in values["aspath"].get("segments", [])
+                if not segment.get("type", "").startswith("as-confed") and segment.get("list")
+            ]
             new["aspath"] = parse_as_path(
-                [
-                    asn
-                    for segment in segments
-                    if not segment.get("type", "").startswith("as-confed")
-                    for asn in segment.get("list", [])
-                ]
+                [asn for segment in segments for asn in segment.get("list", [])]
             )
+            new["asSetOrigin"] = bool(segments) and segments[-1].get("type") == "as-set"
         else:
             # Summary output carries the AS path as a string.
             new["aspath"] = parse_as_path(values.get("path", ""))
+            new["asSetOrigin"] = as_path_ends_in_set(values.get("path", ""))
         if "aggregatorAs" in values:
             new["aggregatorAs"] = parse_asn(values["aggregatorAs"]) or 0
         community = values.get("community", {"list": []})
@@ -126,6 +129,7 @@ class FRRBGPTable(_FRRBase):
                     "med": route.med,
                     "local_preference": route.loc_prf,
                     "as_path": route.aspath,
+                    "as_set_origin": route.as_set_origin,
                     "communities": route.community,
                     "next_hop": route.nexthops[0].ip,
                     # Aggregator AS: used as the origin only when the AS path is empty.
