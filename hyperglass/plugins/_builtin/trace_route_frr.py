@@ -5,66 +5,19 @@ import re
 import typing as t
 from ipaddress import ip_address as validate_ip
 
-# Third Party
-from pydantic import PrivateAttr
-
 # Project
 from hyperglass.log import log
-from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
 # Local
-from .._output import OutputPlugin
-
-if t.TYPE_CHECKING:
-    # Project
-    from hyperglass.models.data import OutputDataModel
-    from hyperglass.models.api.query import Query
-
-    # Local
-    from .._output import OutputType
-
-
-def _normalize_output(output: t.Union[str, t.Sequence[str]]) -> t.List[str]:
-    """Ensure the output is a list of strings."""
-    if isinstance(output, str):
-        return [output]
-    return list(output)
+from .._traceroute import TraceroutePlugin, parse_traceroute
 
 
 def parse_frr_traceroute(
     output: t.Union[str, t.Sequence[str]], target: str, source: str
-) -> "OutputDataModel":
+) -> TracerouteResult:
     """Parse an FRR traceroute text response."""
-    result = None
-    out_list = _normalize_output(output)
-
-    _log = log.bind(plugin=TraceroutePluginFrr.__name__)
-    combined_output = "\n".join(out_list)
-
-    # DEBUG: Log the raw output we're about to parse
-    _log.debug("=== FRR TRACEROUTE PLUGIN RAW INPUT ===")
-    _log.debug(f"Target: {target}, Source: {source}")
-    _log.debug(f"Output pieces: {len(out_list)}")
-    _log.debug(f"Combined output length: {len(combined_output)}")
-    _log.debug(f"First 500 chars: {repr(combined_output[:500])}")
-    _log.debug("=== END PLUGIN RAW INPUT ===")
-
-    try:
-        result = FrrTracerouteTable.parse_text(combined_output, target, source)
-    except Exception as exc:
-        _log.error(f"Failed to parse FRR traceroute: {exc}")
-        raise ParsingError(f"Failed to parse FRR traceroute output: {exc}") from exc
-
-    _log.debug("=== FINAL STRUCTURED TRACEROUTE RESULT ===")
-    _log.debug(f"Successfully parsed {len(result.hops)} traceroute hops")
-    _log.debug(f"Target: {target}, Source: {source}")
-    for hop in result.hops:
-        _log.debug(f"Hop {hop.hop_number}: {hop.ip_address or '*'} - RTT: {hop.rtt1 or 'timeout'}")
-    _log.debug(f"Raw output length: {len(combined_output)} characters")
-    _log.debug("=== END STRUCTURED RESULT ===")
-
-    return result
+    return parse_traceroute(output, target, source, FrrTracerouteTable.parse_text)
 
 
 class FrrTracerouteTable(TracerouteResult):
@@ -297,10 +250,9 @@ class FrrTracerouteTable(TracerouteResult):
         )
 
 
-class TraceroutePluginFrr(OutputPlugin):
+class TraceroutePluginFrr(TraceroutePlugin):
     """Parse FRR traceroute output."""
 
-    _hyperglass_builtin: bool = PrivateAttr(True)
     platforms: t.Sequence[str] = ("frr", "sonic", "cumulus_linux")
     directives: t.Sequence[str] = (
         "__hyperglass_frr_traceroute__",
@@ -309,28 +261,8 @@ class TraceroutePluginFrr(OutputPlugin):
     )
     common: bool = False
 
-    def process(self, output: "OutputType", query: "Query") -> "OutputType":
-        """Process FRR traceroute output."""
-        # Extract target and source with fallbacks
-        target = str(query.query_target) if query.query_target else "unknown"
-        source = "unknown"
-
-        if hasattr(query, "device") and query.device:
-            source = getattr(query.device, "display_name", None) or getattr(
-                query.device, "name", "unknown"
-            )
-
-        # Logging
-        _log = log.bind(plugin="TraceroutePluginFrr")
-        _log.info(f"Processing Traceroute for {target} from {source}")
-
-        # `Query.device` already decided whether structured output is on for this query.
-        if not getattr(getattr(query, "device", None), "structured_output", False):
-            return output
-
-        # Parse traceroute output
-        return parse_frr_traceroute(
-            output=output,
-            target=target,
-            source=source,
-        )
+    def parse(
+        self, output: t.Union[str, t.Sequence[str]], target: str, source: str
+    ) -> TracerouteResult:
+        """Parse FRR traceroute output."""
+        return parse_frr_traceroute(output, target, source)

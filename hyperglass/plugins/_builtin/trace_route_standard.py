@@ -5,12 +5,11 @@ import re
 import typing as t
 from ipaddress import ip_address
 
-# Third Party
-from pydantic import PrivateAttr
-
 # Project
-from hyperglass.plugins._output import OutputPlugin
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
+
+# Local
+from .._traceroute import TraceroutePlugin, parse_traceroute
 
 PLATFORMS = (
     "arista_eos",
@@ -80,19 +79,14 @@ def parse_standard_traceroute(text: str, target: str, source: str) -> Traceroute
     return TracerouteResult(target=target, source=source, hops=hops, raw_output=text)
 
 
-class TraceroutePluginStandard(OutputPlugin):
+class TraceroutePluginStandard(TraceroutePlugin):
     """Parse standard traceroute formats and retain unfamiliar output as text."""
 
-    _hyperglass_builtin: bool = PrivateAttr(True)
     platforms: t.Sequence[str] = PLATFORMS
     directives: t.Sequence[str] = tuple(f"__hyperglass_{p}_traceroute__" for p in PLATFORMS)
 
-    def process(self, *, output, query):
-        """Parse when structured output is on for this query."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_standard_traceroute(text, str(query.query_target), query.device.name)
-        except ValueError:
-            return output
+    def parse(
+        self, output: t.Union[str, t.Sequence[str]], target: str, source: str
+    ) -> TracerouteResult:
+        """Parse standard numbered traceroute output."""
+        return parse_traceroute(output, target, source, parse_standard_traceroute)
