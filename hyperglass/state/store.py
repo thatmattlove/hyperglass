@@ -9,6 +9,7 @@ import asyncio
 from hyperglass.exceptions.private import StateError
 
 # Local
+from . import keys
 from .manager import StateManager
 from .recovery import mark_stale, rebuild_state
 from .recovery import ensure_ready as check_ready
@@ -38,23 +39,23 @@ class HyperglassState(StateManager):
     def add_plugin(self, _type: str, plugin: "HyperglassPlugin") -> None:
         """Add a plugin to its list by type."""
         current = self.plugins(_type)
-        self.redis.set(("plugins", _type), list({*current, plugin}))
+        self.redis.set(keys.plugins(_type), list({*current, plugin}))
 
     def remove_plugin(self, _type: str, plugin: "HyperglassPlugin") -> None:
         """Remove a plugin from its list by type."""
         current = self.plugins(_type)
         plugins = {p for p in current if p != plugin}
-        self.redis.set(("plugins", _type), list(plugins))
+        self.redis.set(keys.plugins(_type), list(plugins))
 
     def reset_plugins(self, _type: str) -> None:
         """Remove all plugins of `_type`."""
-        self.redis.set(("plugins", _type), [])
+        self.redis.set(keys.plugins(_type), [])
 
     def add_directive(self, *directives: t.Union["Directive", t.Dict[str, t.Any]]) -> None:
         """Add a directive."""
         current = self.directives
         current.add(*directives, unique_by="id")
-        self.redis.set("directives", current)
+        self.redis.set(keys.DIRECTIVES, current)
 
     def clear(self) -> None:
         """Delete all hyperglass cache keys.
@@ -115,22 +116,22 @@ class HyperglassState(StateManager):
     @property
     def params(self) -> "Params":
         """Get hyperglass configuration parameters (`hyperglass.yaml`)."""
-        return self._required("params")
+        return self._required(keys.PARAMS)
 
     @property
     def devices(self) -> "Devices":
         """Get hyperglass devices (`devices.yaml`)."""
-        return self._required("devices")
+        return self._required(keys.DEVICES)
 
     @property
     def ui_params(self) -> "UIParameters":
         """UI parameters, built from params."""
-        return self._required("ui_params")
+        return self._required(keys.UI_PARAMS)
 
     @property
     def directives(self) -> "Directives":
         """All directives."""
-        return self._required("directives")
+        return self._required(keys.DIRECTIVES)
 
     @property
     def generation(self) -> t.Optional[str]:
@@ -139,7 +140,7 @@ class HyperglassState(StateManager):
         Written every time configuration is loaded into Redis, so a consumer can tell a
         rebuilt store from the one it started with. `None` means state has been lost.
         """
-        return self.redis.get("generation", raise_if_none=False)
+        return self.redis.get(keys.GENERATION, raise_if_none=False)
 
     def plugins(self, _type: str, *, required: bool = False) -> t.List[PluginT]:
         """Get plugins by type.
@@ -152,11 +153,11 @@ class HyperglassState(StateManager):
         gets a 503 and the next one rebuilds state.
         """
         if not required:
-            return self.redis.get(("plugins", _type), raise_if_none=False, value_if_none=[])
+            return self.redis.get(keys.plugins(_type), raise_if_none=False, value_if_none=[])
         # One round trip for both. `plugins.ready` is deleted when configuration or the
         # registry starts loading and set once every plugin is registered, so a registry
         # being rebuilt by another worker, empty or partial, is not ready either.
-        names = (self.redis.key(("plugins", _type)), self.redis.key(("plugins", "ready")))
+        names = (self.redis.key(keys.plugins(_type)), self.redis.key(keys.PLUGINS_READY))
         registry, ready = self.redis.instance.mget(names)
         if registry is None or ready is None:
             mark_stale()
