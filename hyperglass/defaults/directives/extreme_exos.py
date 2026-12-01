@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "ExtremeEXOS_BGPASPath",
@@ -79,27 +80,24 @@ def _community_rules():
     ]
 
 
-ExtremeEXOS_BGPRoute = BuiltinDirective(
+ExtremeEXOS_BGPRoute, ExtremeEXOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_extreme_exos_bgp_route__",
-    table_output="__hyperglass_extreme_exos_bgp_route_table__",
     name="BGP Route",
     rules=_route_rules(),
     field=Text(description="IP Prefix"),
     platforms=PLATFORMS,
 )
 
-ExtremeEXOS_BGPASPath = BuiltinDirective(
+ExtremeEXOS_BGPASPath, ExtremeEXOS_BGPASPathTable = builtin_pair(
     id="__hyperglass_extreme_exos_bgp_aspath__",
-    table_output="__hyperglass_extreme_exos_bgp_aspath_table__",
     name="BGP AS Path",
     rules=_aspath_rules(),
     field=Text(description="AS Path Regular Expression"),
     platforms=PLATFORMS,
 )
 
-ExtremeEXOS_BGPCommunity = BuiltinDirective(
+ExtremeEXOS_BGPCommunity, ExtremeEXOS_BGPCommunityTable = builtin_pair(
     id="__hyperglass_extreme_exos_bgp_community__",
-    table_output="__hyperglass_extreme_exos_bgp_community_table__",
     name="BGP Community",
     rules=_community_rules(),
     field=Text(description="BGP Community String"),
@@ -145,31 +143,5 @@ ExtremeEXOS_Traceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-ExtremeEXOS_BGPRouteTable = BuiltinDirective(
-    id="__hyperglass_extreme_exos_bgp_route_table__",
-    name="BGP Route",
-    rules=_route_rules(),
-    field=Text(description="IP Prefix"),
-    platforms=PLATFORMS,
-)
-
-ExtremeEXOS_BGPASPathTable = BuiltinDirective(
-    id="__hyperglass_extreme_exos_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=_aspath_rules(),
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-ExtremeEXOS_BGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_extreme_exos_bgp_community_table__",
-    name="BGP Community",
-    rules=_community_rules(),
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

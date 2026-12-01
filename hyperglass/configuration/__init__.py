@@ -5,7 +5,7 @@ import typing as t
 from uuid import uuid4
 
 # Project
-from hyperglass.state import use_state
+from hyperglass.state import keys, use_state
 from hyperglass.defaults.directives import init_builtin_directives
 
 # Local
@@ -34,7 +34,7 @@ def init_user_config(
 ) -> None:
     """Initialize all user configurations and add them to global state."""
     state = use_state()
-    state.redis.instance.delete(state.redis.key(("plugins", "ready")))
+    state.redis.instance.delete(state.redis.key(keys.PLUGINS_READY))
     init_files()
 
     _params = params or init_params()
@@ -45,13 +45,13 @@ def init_user_config(
     with state.cache.pipeline() as pipeline:
         # Write params and directives to the cache first to avoid a race condition where ui_params
         # or devices try to access params or directives before they're available.
-        pipeline.set("params", _params)
-        pipeline.set("directives", _directives)
+        pipeline.set(keys.PARAMS, _params)
+        pipeline.set(keys.DIRECTIVES, _directives)
 
     _devices = devices or init_devices()
     ui_params = init_ui_params(params=_params, devices=_devices)
     with state.cache.pipeline() as pipeline:
-        pipeline.set("devices", _devices)
-        pipeline.set("ui_params", ui_params)
+        pipeline.set(keys.DEVICES, _devices)
+        pipeline.set(keys.UI_PARAMS, ui_params)
         # Changes on each configuration load. Plugin readiness is recorded separately.
-        pipeline.set("generation", str(uuid4()))
+        pipeline.set(keys.GENERATION, str(uuid4()))

@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "AOSCX_BGPRoute",
@@ -19,11 +20,10 @@ __all__ = (
 NAME = "Aruba AOS-CX"
 PLATFORMS = ["aruba_aoscx"]
 
-AOSCX_BGPRoute = BuiltinDirective(
+AOSCX_BGPRoute, AOSCX_BGPRouteTable = builtin_pair(
     id="__hyperglass_aruba_aoscx_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_aruba_aoscx_bgp_route_table__",
     field=Text(description="Exact prefix (addresses query /32 or /128)"),
     rules=[
         RuleWithIPv4(
@@ -37,9 +37,6 @@ AOSCX_BGPRoute = BuiltinDirective(
             vrf_command="show bgp vrf {vrf} ipv6 unicast {target}",
         ),
     ],
-)
-AOSCX_BGPRouteTable = AOSCX_BGPRoute.model_copy(
-    deep=True, update={"id": "__hyperglass_aruba_aoscx_bgp_route_table__", "table_output": None}
 )
 AOSCX_BGPCommunity = BuiltinDirective(
     id="__hyperglass_aruba_aoscx_bgp_community__",

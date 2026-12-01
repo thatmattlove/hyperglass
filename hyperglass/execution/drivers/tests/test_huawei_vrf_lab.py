@@ -8,15 +8,8 @@ import yaml
 import pytest
 
 # Project
-from hyperglass.state import use_state
-from hyperglass.plugins import InputPluginManager
 from hyperglass.models.api import Query
-from hyperglass.state.hooks import _use_state
-from hyperglass.configuration import init_ui_params
 from hyperglass.plugins._builtin import BGPRoutePluginHuawei
-from hyperglass.defaults.directives import init_builtin_directives
-from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Devices
 
 # Local
 from .._construct import Construct
@@ -28,23 +21,14 @@ LOCATIONS = ("lab-huawei-vrpv8-vrf", "lab-huawei-ne40-vrf")
 
 
 @pytest.fixture(params=[(f, n) for f in ("hyperglass", "hyperglass-text") for n in LOCATIONS])
-def lab_state(request):
+def lab_state(request, seeded_state):
     """Load a Huawei VRF entry exactly as the lab device file defines it."""
     config, name = request.param
     entries = yaml.safe_load((LAB / config / "devices.yaml").read_text())["devices"]
     (entry,) = (e for e in entries if e["name"] == name)
-    _use_state.cache_clear()
-    state = use_state()
-    params = Params()
-    state.cache.set("params", params)
-    state.cache.set("directives", init_builtin_directives())
-    InputPluginManager().register(BGPRoutePluginHuawei)
-    devices = Devices(entry)
-    state.cache.set("devices", devices)
-    state.cache.set("ui_params", init_ui_params(params=params, devices=devices))
+    state = seeded_state(entry, plugins=[BGPRoutePluginHuawei])
     state.location = name
-    yield state
-    state.clear()
+    return state
 
 
 def commands(state, name, target):

@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "Mikrotik_BGPASPath",
@@ -32,7 +33,7 @@ ROUTEROS6_BOTH_FAMILIES = (
     'ipv6 route print detail without-paging where bgp and {attr}~"{{target}}"'
 )
 
-Mikrotik_BGPRoute = BuiltinDirective(
+Mikrotik_BGPRoute, MikrotikBGPRouteTable = builtin_pair(
     id="__hyperglass_mikrotik_bgp_route__",
     name="BGP Route",
     rules=[
@@ -55,11 +56,10 @@ Mikrotik_BGPRoute = BuiltinDirective(
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
-    table_output="__hyperglass_mikrotik_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-Mikrotik_BGPASPath = BuiltinDirective(
+Mikrotik_BGPASPath, MikrotikBGPASPathTable = builtin_pair(
     id="__hyperglass_mikrotik_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -78,11 +78,10 @@ Mikrotik_BGPASPath = BuiltinDirective(
     ],
     field=Text(description="AS Path Regular Expression"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
-    table_output="__hyperglass_mikrotik_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-Mikrotik_BGPCommunity = BuiltinDirective(
+Mikrotik_BGPCommunity, MikrotikBGPCommunityTable = builtin_pair(
     id="__hyperglass_mikrotik_bgp_community__",
     name="BGP Community",
     rules=[
@@ -101,7 +100,6 @@ Mikrotik_BGPCommunity = BuiltinDirective(
     ],
     field=Text(description="BGP Community String"),
     plugins=["mikrotik_garbage_output", "bgp_routestr_mikrotik"],
-    table_output="__hyperglass_mikrotik_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -144,74 +142,5 @@ Mikrotik_Traceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-MikrotikBGPRouteTable = BuiltinDirective(
-    id="__hyperglass_mikrotik_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
-            fallback_command="ip route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0",
-            fallback_os_version=ROUTEROS6,
-            vrf_command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=0.0.0.0/0 and routing-table={vrf}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
-            fallback_command="ipv6 route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0",
-            fallback_os_version=ROUTEROS6,
-            vrf_command="routing route print detail without-paging where {target} in dst-address bgp and dst-address !=::/0 and routing-table={vrf}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-MikrotikBGPASPathTable = BuiltinDirective(
-    id="__hyperglass_mikrotik_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'routing route print detail without-paging where bgp and bgp.as-path~"{target}"',
-            ],
-            fallback_command=ROUTEROS6_BOTH_FAMILIES.format(attr="bgp-as-path"),
-            fallback_os_version=ROUTEROS6,
-            vrf_commands=[
-                'routing route print detail without-paging where bgp and bgp.as-path~"{target}" and routing-table={vrf}',
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-MikrotikBGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_mikrotik_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'routing route print detail without-paging where bgp and bgp.communities~"{target}"',
-            ],
-            fallback_command=ROUTEROS6_BOTH_FAMILIES.format(attr="bgp-communities"),
-            fallback_os_version=ROUTEROS6,
-            vrf_commands=[
-                'routing route print detail without-paging where bgp and bgp.communities~"{target}" and routing-table={vrf}',
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

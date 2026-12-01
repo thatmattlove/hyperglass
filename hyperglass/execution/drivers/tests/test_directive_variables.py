@@ -16,7 +16,7 @@ from hyperglass.models.config.devices import Device
 
 # Local
 from .._construct import Construct
-from .test_construct import state, params  # noqa: F401
+from .test_construct import state  # noqa: F401
 
 VARIABLES = {
     "instance": {

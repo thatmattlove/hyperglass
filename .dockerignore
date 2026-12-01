@@ -2,22 +2,21 @@
 .git
 .github
 
+# UI build artifacts, matched by name at any depth. Keep this block equal
+# to UI_BUILD_ARTIFACTS in hyperglass/frontend/__init__.py; a test fails
+# when they differ.
+**/node_modules
+**/.next
+**/out
+**/.env*
+**/hyperglass.json
+**/*.tsbuildinfo
+
 hyperglass/hyperglass/static
-**/node_modules/
-**/node_modules/**
 **/.pnpm-store/
 **/.pnpm-store/**
-**/.next/
-**/.next/**
-**/out/
-**/out/**
-**/tsconfig.tsbuildinfo
 .DS_Store
-hyperglass/ui/.env*
-hyperglass.json
 custom.*[js, html]
-.next/
-out/
 fonts/
 __pycache__
 .python-version

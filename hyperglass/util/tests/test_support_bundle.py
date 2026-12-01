@@ -18,7 +18,11 @@ def test_support_bundle_only_includes_sanitized_query_failures(tmp_path):
     sample = {
         "timestamp": "2026-08-26T10:00:00+00:00",
         "device": {"id": "router-1", "name": "Production Router", "address": "192.0.2.1"},
-        "query": {"type": "ping", "target": "198.51.100.5", "location": "Johannesburg"},
+        "query": {
+            "type": "__hyperglass_frr_ping__",
+            "target": "198.51.100.5",
+            "location": "Johannesburg",
+        },
         "structured": False,
         "runtime_s": 1.25,
         "error": {"type": "DeviceTimeout", "message": "Timed out connecting to 192.0.2.1"},
@@ -198,10 +202,13 @@ def test_bundle_validates_all_exported_sample_fields(tmp_path):
 @pytest.mark.parametrize(
     "query_type,expected",
     [
-        ("ping", "ping"),
+        ("__hyperglass_frr_ping__", "ping"),
         ("__hyperglass_cisco_ios_bgp_route_table__", "bgp_route"),
         ("__hyperglass_frr_bgp_community__", "bgp_community"),
         ("private-router-query", "custom"),
+        # A custom directive id is not a built-in, even when it names a kind.
+        ("ping", "custom"),
+        ("private_bgp_route__", "custom"),
     ],
 )
 def test_bundle_exports_fixed_query_kinds(tmp_path, query_type, expected):

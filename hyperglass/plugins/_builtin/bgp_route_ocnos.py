@@ -13,7 +13,7 @@ from hyperglass.models.data import BGPRouteTable
 from hyperglass.models.parsing.cisco_ios import parse_detail
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 
 def parse_ocnos(text: str, vrf: str = "default") -> BGPRouteTable:
@@ -39,19 +39,15 @@ def parse_ocnos(text: str, vrf: str = "default") -> BGPRouteTable:
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 
-class BGPRoutePluginOcNOS(OutputPlugin):
+class BGPRoutePluginOcNOS(StructuredBGPPlugin):
     """Parse only the structured OcNOS single-prefix directive."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("ipinfusion_ocnos",)
     directives: t.Sequence[str] = ("__hyperglass_ipinfusion_ocnos_bgp_route_table__",)
 
-    def process(self, *, output, query):
-        """Retain unrecognized replies for inspection."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_ocnos(text, query.device.vrf or "default")
-        except ValueError:
-            return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> BGPRouteTable:
+        """Parse the OcNOS prefix detail."""
+        return parse_ocnos(response, vrf)

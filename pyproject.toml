@@ -99,26 +99,21 @@ override-dependencies = [
 [tool.hatch.metadata]
 allow-direct-references = true
 
-[tool.hatch.build.targets.wheel]
-packages = ["hyperglass"]
+# UI build artifacts, excluded from the wheel and the sdist. Each pattern
+# matches by name at any depth. Keep this list equal to UI_BUILD_ARTIFACTS
+# in hyperglass/frontend/__init__.py; a test fails when they differ.
+[tool.hatch.build]
 exclude = [
-    "**/node_modules/**",
-    "**/.next/**",
-    "**/out/**",
-    "hyperglass/ui/hyperglass.json",
-    "**/.env*",
-    "**/*.tsbuildinfo",
+    "node_modules",
+    ".next",
+    "out",
+    ".env*",
+    "hyperglass.json",
+    "*.tsbuildinfo",
 ]
 
-[tool.hatch.build.targets.sdist]
-exclude = [
-    "**/node_modules/**",
-    "**/.next/**",
-    "**/out/**",
-    "hyperglass/ui/hyperglass.json",
-    "**/.env*",
-    "**/*.tsbuildinfo",
-]
+[tool.hatch.build.targets.wheel]
+packages = ["hyperglass"]
 
 [tool.taskipy.tasks]
 check = {cmd = "task lint && task ui-lint", help = "Run all lint checks"}
