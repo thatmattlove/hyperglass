@@ -9,7 +9,10 @@ from ipaddress import IPv4Address, IPv6Address, IPv6Network, ip_address
 from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
 
 # Project
-from hyperglass.constants import DRIVER_MAP, SUPPORTED_DRIVERS
+from hyperglass.constants import DRIVER_MAP, SCRAPE_HELPERS, SUPPORTED_DRIVERS
+
+# Every platform a device may set: the hyperglass driver platforms and the Netmiko device types.
+ALL_DEVICE_TYPES = frozenset({*DRIVER_MAP.keys(), *CLASS_MAPPER.keys()})
 
 # Never public, whatever Python's tables say: the NAT64 well-known prefix (RFC 6052),
 # which Python counts as global, the NAT64 local-use prefix (RFC 8215), and the
@@ -24,14 +27,17 @@ _NOT_PUBLIC_IPV6 = (
 def validate_platform(_type: str) -> t.Tuple[bool, t.Union[None, str]]:
     """Validate device type is supported."""
 
-    all_device_types = {*DRIVER_MAP.keys(), *CLASS_MAPPER.keys()}
-
     result = (False, None)
 
-    if _type in all_device_types:
+    if _type in ALL_DEVICE_TYPES:
         result = (True, DRIVER_MAP.get(_type, "netmiko"))
 
     return result
+
+
+def normalize_platform(platform: t.Any) -> t.Any:
+    """Return the platform key that a `SCRAPE_HELPERS` alias stands for, else the platform."""
+    return SCRAPE_HELPERS.get(platform, platform)
 
 
 def get_driver(_type: str, driver: t.Optional[str]) -> str:

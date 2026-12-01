@@ -12,8 +12,10 @@ import typer
 from pydantic import Field
 
 # Project
-from hyperglass.constants import SCRAPE_HELPERS, SUPPORTED_STRUCTURED_OUTPUT
-from hyperglass.models.config.devices import ALL_DEVICE_TYPES, Device, directive_attr_keys
+from hyperglass.util import normalize_platform
+from hyperglass.constants import SUPPORTED_STRUCTURED_OUTPUT
+from hyperglass.util.validation import ALL_DEVICE_TYPES
+from hyperglass.models.config.devices import Device, directive_attr_keys
 
 # Typer validates prompt input with Pydantic since 0.29 and no longer accepts Click types.
 Port = t.Annotated[int, Field(ge=1, le=65535)]
@@ -39,7 +41,7 @@ def platform_prompt(default: str = "") -> str:
         if value == "?":
             typer.echo("\n".join(platforms), err=True)
         elif value in platforms:
-            return SCRAPE_HELPERS.get(value, value)
+            return normalize_platform(value)
         else:
             matches = difflib.get_close_matches(value, platforms, n=2, cutoff=0.6)
             typer.echo(

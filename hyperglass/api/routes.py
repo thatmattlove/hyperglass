@@ -20,6 +20,7 @@ from litestar.background_tasks import BackgroundTask
 # Project
 from hyperglass.log import log
 from hyperglass.state import HyperglassState, keys, use_state
+from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.exceptions import HyperglassError
 from hyperglass.models.api import Query
 from hyperglass.models.data import OutputDataModel
@@ -128,7 +129,7 @@ async def _execute_with_retry(data: "Query", deadline: asyncio.Timeout) -> t.Any
     except DeviceTimeout as error:
         directive = getattr(data, "directive", None)
         if not (
-            data.device.platform in ("mikrotik_routeros", "mikrotik_switchos")
+            data.device.platform in MIKROTIK_PLATFORMS
             and getattr(directive, "_hyperglass_builtin", False)
             and getattr(directive, "query_kind", None)
             in ("bgp_route", "bgp_aspath", "bgp_community")

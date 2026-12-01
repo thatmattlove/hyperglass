@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Optional, Sequence
 from pydantic import PrivateAttr
 
 # Project
+from hyperglass.constants import HUAWEI_PLATFORMS
 from hyperglass.models.parsing.huawei import HuaweiBGPTable
 
 # Local
@@ -29,7 +30,7 @@ class BGPSTRRoutePluginHuawei(StructuredBGPPlugin):
     """Coerce a Huawei route table in text format to a standard BGP Table structure."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
-    platforms: Sequence[str] = ("huawei", "huawei_vrpv8")
+    platforms: Sequence[str] = HUAWEI_PLATFORMS
     directives: Sequence[str] = (
         "__hyperglass_huawei_bgp_route_table__",
         "__hyperglass_huawei_bgp_aspath_table__",

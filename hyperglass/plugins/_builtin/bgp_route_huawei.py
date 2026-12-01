@@ -5,6 +5,9 @@ from ipaddress import ip_network
 # Third Party
 from pydantic import PrivateAttr
 
+# Project
+from hyperglass.constants import HUAWEI_PLATFORMS
+
 # Local
 from .._input import InputPlugin
 
@@ -17,10 +20,7 @@ InputPluginTransformReturn = t.Union[t.Sequence[str], str]
 
 class BGPRoutePluginHuawei(InputPlugin):
     _hyperglass_builtin: bool = PrivateAttr(True)
-    platforms: t.Sequence[str] = (
-        "huawei",
-        "huawei_vrpv8",
-    )
+    platforms: t.Sequence[str] = HUAWEI_PLATFORMS
     directives: t.Sequence[str] = (
         "__hyperglass_huawei_bgp_route__",
         "__hyperglass_huawei_bgp_route_table__",

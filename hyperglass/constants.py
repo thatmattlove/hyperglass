@@ -37,9 +37,15 @@ class RPKIState(IntEnum):
     UNVERIFIED = 3
 
 
-TARGET_FORMAT_SPACE = ("huawei", "huawei_vrpv8")
+# Platform families: the device platform keys of one vendor's operating systems. Plugins,
+# drivers and checks reference these instead of repeating the keys.
+JUNIPER_PLATFORMS = ("juniper", "juniper_junos")
+HUAWEI_PLATFORMS = ("huawei", "huawei_vrpv8")
+MIKROTIK_PLATFORMS = ("mikrotik_routeros", "mikrotik_switchos")
+CISCO_PLATFORMS = ("cisco_ios", "cisco_xr", "cisco_nxos")
 
-TARGET_JUNIPER_ASPATH = ("juniper", "juniper_junos")
+# Platforms that take a prefix query target as `<address> <prefix length>`.
+TARGET_FORMAT_SPACE = HUAWEI_PLATFORMS
 
 # Additional parsers become supported with their directives and tests.
 SUPPORTED_STRUCTURED_OUTPUT = (
