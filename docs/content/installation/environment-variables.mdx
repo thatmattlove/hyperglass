@@ -42,6 +42,7 @@ services:
 | `HYPERGLASS_PORT`           | number  | `8001`            | TCP port on which Hyperglass listens for requests.                                                                 |
 | `HYPERGLASS_WORKERS`        | number  | —                 | Number of web server workers. If not supplied, Hyperglass uses 1 worker in debug mode, else 2 workers per CPU available to the process, capped at 8. CPU affinity and the smallest visible cgroup quota apply, including quotas inherited from parent cgroups. |
 | `HYPERGLASS_CA_CERT`        | string  | —                 | Path to a CA certificate file. Hyperglass uses it to validate HTTPS certificates on outbound requests. If not supplied, system CAs are used.               |
+| `HYPERGLASS_UI_BUILD_TIMEOUT` | number | — | Seconds each UI build command, `pnpm install` and `next build`, may run before it is stopped and the build fails. A whole number greater than 0. If not supplied, `pnpm install` uses the timeout of the command that started the build and `next build` has no limit. |
 
 ### Docker Compose port binding
 
