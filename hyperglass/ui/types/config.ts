@@ -39,6 +39,9 @@ interface _Text {
   query_location: string;
   query_type: string;
   query_target: string;
+  target_number: string;
+  add_target: string;
+  remove_target: string;
   no_common_query_types: string;
   fqdn_tooltip: string;
   fqdn_message: string;
@@ -233,6 +236,8 @@ type _DirectiveBase = {
   variables?: _DirectiveVariable[];
   /** Whether results of this directive may be kept: in query history and share links. */
   retain: boolean;
+  /** Whether the directive takes several targets in one query. */
+  multiple: boolean;
 };
 
 type _DirectiveOption = {

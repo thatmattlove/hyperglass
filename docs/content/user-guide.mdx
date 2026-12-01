@@ -31,6 +31,8 @@ When you select multiple locations, Hyperglass shows query types available on ev
 
 Depending on the query type, enter an IP address, hostname, prefix, or ASN. Examples include `8.8.8.8`, `2001:4860:4860::8888`, `8.8.8.0/24`, `google.com`, and `AS15169`.
 
+Some query types take several targets in one query. For a text target, select **Add Target** to add an input, and the remove button next to an input to remove its target. For a list of targets, select several values. Every target must be valid; the device runs one command for all of them.
+
 The deployment may restrict target formats or networks. A rejected target means the administrator's query policy did not allow it, not that the device is unreachable.
 
 ### Submit the query
@@ -49,7 +51,7 @@ A link can fill in the form, for example from a ticket, a monitoring tool or doc
 | :--------------- | :-------------------------------------------------------------------------------------------------------------------- |
 | `location`       | A location's device ID. Repeat it to select several locations.                                                        |
 | `type`           | A query type's directive ID, or its name as the form shows it, such as `BGP Route`.                                   |
-| `target`         | The query target. For a query type with a list of targets, one of the listed values.                                  |
+| `target`         | The query target. For a query type with a list of targets, one of the listed values. Repeat it to fill several targets for a query type that takes several; for any other query type only the first is used. |
 | `var.<variable>` | The value of a directive variable, by the variable's ID, such as `var.vrf=default`. Use one of the variable's values. |
 
 ```text

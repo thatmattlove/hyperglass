@@ -1418,3 +1418,180 @@ describe('LookingGlassForm prefill', () => {
     expect(useFormState.getState().form.queryTarget).toEqual(['2001:db8::/32']);
   });
 });
+
+describe('LookingGlassForm several targets (#576)', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+    router.replace.mockClear();
+  });
+
+  /** Router One and Router Two, with `multiple` set on the named query types. */
+  function multipleConfig(names: Record<string, string[]>): Config {
+    const locations = ['router_one', 'router_two', 'router_three'].map(id => {
+      const dev = structuredClone(device(id));
+      dev.directives = dev.directives.map(d => ({
+        ...d,
+        multiple: (names[id] ?? []).includes(d.name),
+      }));
+      return dev;
+    });
+    return makeConfig({ devices: [{ group: 'North America', locations }] } as never);
+  }
+
+  const targetName = (n: number): string => `${web.text.queryTarget} ${n}`;
+  const addName = `Add ${web.text.queryTarget}`;
+  const removeName = (n: number): string => `Remove ${targetName(n)}`;
+
+  it('takes one target for a query type without multiple', async () => {
+    renderWithProviders(<LookingGlassForm />, { config: multipleConfig({}) });
+    await chooseLocation('Router One');
+    await chooseQueryType('BGP Route');
+
+    await targetInput();
+    expect(screen.queryByRole('button', { name: addName })).not.toBeInTheDocument();
+  });
+
+  it('submits several IPv4 and IPv6 targets, each in its own named input', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_one: ['BGP Route'] }),
+    });
+    await chooseLocation('Router One');
+    await chooseQueryType('BGP Route');
+
+    await user.type(screen.getByRole('textbox', { name: targetName(1) }), '192.0.2.0/24');
+    await user.click(screen.getByRole('button', { name: addName }));
+    const second = screen.getByRole('textbox', { name: targetName(2) });
+    await waitFor(() => expect(second).toHaveFocus());
+    await user.type(second, '2001:db8::/32');
+    expect(screen.getByRole('group', { name: web.text.queryTarget })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Submit Query' }));
+
+    await waitFor(() => expect(useFormState.getState().status).toBe('results'));
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.0/24', '2001:db8::/32']);
+    expect(useFormState.getState().target.display).toBe('192.0.2.0/24, 2001:db8::/32');
+  });
+
+  it('adds and removes targets with the keyboard alone', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_one: ['BGP Route'] }),
+    });
+    await chooseLocation('Router One');
+    await chooseQueryType('BGP Route');
+    const first = screen.getByRole('textbox', { name: targetName(1) });
+    // One target has nothing to remove.
+    expect(screen.queryByRole('button', { name: removeName(1) })).not.toBeInTheDocument();
+
+    await user.type(first, '192.0.2.1');
+    screen.getByRole('button', { name: addName }).focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('textbox', { name: targetName(2) })).toHaveFocus());
+    await user.keyboard('192.0.2.2');
+
+    screen.getByRole('button', { name: removeName(1) }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.2']);
+    const remaining = screen.getByRole('textbox', { name: targetName(1) });
+    expect(remaining).toHaveValue('192.0.2.2');
+    await waitFor(() => expect(remaining).toHaveFocus());
+    expect(screen.queryByRole('textbox', { name: targetName(2) })).not.toBeInTheDocument();
+  });
+
+  it('reports an empty target among valid ones and does not submit', async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_one: ['BGP Route'] }),
+    });
+    await chooseLocation('Router One');
+    await chooseQueryType('BGP Route');
+    await user.type(screen.getByRole('textbox', { name: targetName(1) }), '2001:db8::1');
+    await user.click(screen.getByRole('button', { name: addName }));
+
+    submit(container);
+
+    expect(await screen.findByText(noInput(web.text.queryTarget))).toBeInTheDocument();
+    expect(useFormState.getState().status).toBe('form');
+  });
+
+  it('selects several options of a select query type', async () => {
+    renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_three: ['Peer Communities'] }),
+    });
+    await chooseLocation('Router Three');
+    await chooseQueryType('Peer Communities');
+
+    const target = screen.getByRole('combobox', { name: web.text.queryTarget });
+    await userEvent.click(target);
+    await userEvent.click(within(await openMenu()).getByText('Peer routes'));
+    await userEvent.click(target);
+    await userEvent.click(within(await openMenu()).getByText('Customer routes'));
+
+    expect(useFormState.getState().form.queryTarget).toEqual(['65000:1', '65000:2']);
+    // Each chosen option's remove button is named from the configured text.
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(2);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Submit Query' }));
+    await waitFor(() => expect(useFormState.getState().status).toBe('results'));
+    expect(useFormState.getState().form.queryTarget).toEqual(['65000:1', '65000:2']);
+  });
+
+  it('takes several targets for mixed locations only when each location does', async () => {
+    renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_one: ['BGP Route'] }),
+    });
+    await chooseLocation('Router One');
+    await chooseLocation('Router Two');
+    await chooseQueryType('BGP Route');
+    await targetInput();
+    expect(screen.queryByRole('button', { name: addName })).not.toBeInTheDocument();
+
+    // Router Two removed: Router One takes several.
+    await chooseLocation('Router Two');
+    expect(await screen.findByRole('button', { name: addName })).toBeInTheDocument();
+  });
+
+  it('takes several targets for mixed locations that each take several', async () => {
+    renderWithProviders(<LookingGlassForm />, {
+      config: multipleConfig({ router_one: ['BGP Route'], router_two: ['BGP Route'] }),
+    });
+    await chooseLocation('Router One');
+    await chooseLocation('Router Two');
+    await chooseQueryType('BGP Route');
+
+    expect(await screen.findByRole('button', { name: addName })).toBeInTheDocument();
+  });
+
+  /** Open the form at an address, as a link does once the router is ready. */
+  function openAddress(address: string, config: Config) {
+    window.history.replaceState(null, '', address);
+    router.isReady = false;
+    const result = renderWithProviders(<LookingGlassForm />, { config });
+    router.isReady = true;
+    result.rerender(<LookingGlassForm />);
+    return result;
+  }
+
+  it('fills several targets from a link with repeated targets', async () => {
+    openAddress(
+      '/?location=router_one&type=BGP+Route&target=192.0.2.1&target=2001%3Adb8%3A%3A1',
+      multipleConfig({ router_one: ['BGP Route'] }),
+    );
+
+    expect(await screen.findByRole('textbox', { name: targetName(1) })).toHaveValue('192.0.2.1');
+    expect(screen.getByRole('textbox', { name: targetName(2) })).toHaveValue('2001:db8::1');
+    expect(useFormState.getState().status).toBe('form');
+  });
+
+  it('fills only the first target from such a link for a query type without multiple', async () => {
+    openAddress(
+      '/?location=router_one&type=BGP+Route&target=192.0.2.1&target=2001%3Adb8%3A%3A1',
+      multipleConfig({}),
+    );
+
+    expect(await targetInput()).toHaveValue('192.0.2.1');
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1']);
+  });
+});

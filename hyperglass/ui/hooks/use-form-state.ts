@@ -53,7 +53,8 @@ export interface FormPrefill {
   queryLocation: string[];
   /** A query type's directive ID or name. */
   queryType: string | null;
-  queryTarget: string | null;
+  /** Targets, several only for a query type that takes several (`multiple`). */
+  queryTarget: string[];
   /** Variable values by variable ID. */
   queryVariables: Record<string, string>;
 }
@@ -80,14 +81,15 @@ const VARIABLE_PARAM = 'var.';
  * `?location=<id>&location=<id>&type=<id or name>&target=<value>&var.<id>=<value>`.
  *
  * Variables are namespaced because a variable may be named `location` or `type`. Empty
- * values are skipped; for `type`, `target` and each variable the first value is used.
+ * values are skipped; for `type` and each variable the first value is used. Every
+ * `target` is read: `prefillForm` keeps several only for a query type that takes several.
  * Returns `null` when the query string has none of these parameters.
  */
 export function parsePrefill(search: string): FormPrefill | null {
   const params = new URLSearchParams(search);
   const queryLocation = Array.from(new Set(params.getAll('location').filter(l => l !== '')));
   const queryType = params.get('type') || null;
-  const queryTarget = params.get('target') || null;
+  const queryTarget = params.getAll('target').filter(t => t !== '');
   const queryVariables: Record<string, string> = {};
   for (const [key, value] of params) {
     const id = key.slice(VARIABLE_PARAM.length);
@@ -103,7 +105,7 @@ export function parsePrefill(search: string): FormPrefill | null {
   if (
     queryLocation.length === 0 &&
     queryType === null &&
-    queryTarget === null &&
+    queryTarget.length === 0 &&
     Object.keys(queryVariables).length === 0
   ) {
     return null;
@@ -136,7 +138,7 @@ export function withoutPrefill(search: string): string {
 
 /**
  * The values of a submitted query for a link (see `prefillSearch`): its locations, query
- * type, target and variables, as the form submitted them. A query type without a target
+ * type, targets and variables, as the form submitted them. A query type without a target
  * field has no target in the link: the form submits a placeholder for it, which
  * `prefillForm` would leave out anyway.
  */
@@ -144,7 +146,7 @@ export function queryPrefill(form: FormData, directive: Directive | null): FormP
   return {
     queryLocation: form.queryLocation,
     queryType: form.queryType === '' ? null : form.queryType,
-    queryTarget: directive?.fieldType === null ? null : (form.queryTarget[0] ?? null),
+    queryTarget: directive?.fieldType === null ? [] : form.queryTarget,
     queryVariables: form.queryVariables ?? {},
   };
 }
@@ -165,8 +167,10 @@ export function prefillSearch(prefill: FormPrefill): string {
   if (prefill.queryType) {
     params.append('type', prefill.queryType);
   }
-  if (prefill.queryTarget) {
-    params.append('target', prefill.queryTarget);
+  for (const target of prefill.queryTarget) {
+    if (target !== '') {
+      params.append('target', target);
+    }
   }
   for (const [id, value] of Object.entries(prefill.queryVariables)) {
     if (id !== '' && value !== '') {
@@ -350,8 +354,14 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
       (a: Directive, b: Directive) => a.name === b.name,
     );
 
-    // Deduplicate all intersecting directives by ID.
-    const directives = dedupObjectArray(intersectingDirectives, 'id');
+    // Deduplicate all intersecting directives by ID. A query type takes several targets
+    // only if each selected location's directive of that name does (#576).
+    const directives = dedupObjectArray(intersectingDirectives, 'id').map(directive => ({
+      ...directive,
+      multiple: allDirectives.every(own =>
+        own.filter(d => d.name === directive.name).every(d => d.multiple === true),
+      ),
+    }));
 
     set({ filtered: { groups: intersecting, types: directives } });
 
@@ -424,6 +434,18 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
         target: { display: '' },
       }));
     }
+
+    // The query type kept no longer takes several targets in each location: keep the
+    // first, as a query type that takes one would.
+    const current = get().getDirective();
+    const { queryTarget } = get().form;
+    if (current !== null && !current.multiple && queryTarget.length > 1) {
+      const [first] = queryTarget;
+      set(state => ({
+        form: { ...state.form, queryTarget: [first] },
+        target: { display: first },
+      }));
+    }
   },
 
   prefillForm(prefill: FormPrefill, extra: LocationChangeExtra): void {
@@ -489,19 +511,23 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
       return;
     }
     // A directive without a field type has no target; the form fills in its own. A
-    // select target must be one of the options. A text target is checked on submit, as
-    // a typed one is, except for control characters and line separators: the backend
-    // rejects them in any target, and the input wouldn't show them.
-    const target = prefill.queryTarget;
-    if (
-      target !== null &&
-      !CONTROL_CHARACTERS.test(target) &&
-      directive.fieldType !== null &&
-      (!isSelectDirective(directive) || directive.options.some(o => o.value === target))
-    ) {
+    // query type that takes several targets takes each one once, any other only the
+    // first. A select target must be one of the options. A text target is checked on
+    // submit, as a typed one is, except for control characters and line separators: the
+    // backend rejects them in any target, and the input wouldn't show them. A target
+    // left out leaves out none of the others.
+    const wantedTargets = directive.multiple
+      ? Array.from(new Set(prefill.queryTarget))
+      : prefill.queryTarget.slice(0, 1);
+    const targets = wantedTargets.filter(
+      target =>
+        !CONTROL_CHARACTERS.test(target) &&
+        (!isSelectDirective(directive) || directive.options.some(o => o.value === target)),
+    );
+    if (directive.fieldType !== null && targets.length > 0) {
       set(state => ({
-        form: { ...state.form, queryTarget: [target] },
-        target: { display: target },
+        form: { ...state.form, queryTarget: targets },
+        target: { display: targets.join(', ') },
       }));
     }
 

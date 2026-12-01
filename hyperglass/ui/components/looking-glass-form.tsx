@@ -136,8 +136,9 @@ export const LookingGlassForm = (): JSX.Element => {
   const formRef = useRef<HTMLFormElement>(null);
 
   const isFqdnQuery = useCallback(
+    // Only a single target is resolved: the resolved address replaces the target.
     (target: string | string[], fieldType: Directive['fieldType'] | null): boolean =>
-      (typeof target === 'string' || Array.isArray(target)) &&
+      (typeof target === 'string' || (Array.isArray(target) && target.length === 1)) &&
       fieldType === 'text' &&
       isFQDN(target),
     [],
@@ -320,7 +321,7 @@ export const LookingGlassForm = (): JSX.Element => {
     // The errors of what the form had before.
     clearErrors();
     const prefill = historyPrefill(query, getDevice);
-    prefillForm(mode === 'newTarget' ? { ...prefill, queryTarget: null } : prefill, {
+    prefillForm(mode === 'newTarget' ? { ...prefill, queryTarget: [] } : prefill, {
       setError,
       clearErrors,
       getDevice,

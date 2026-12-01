@@ -590,6 +590,11 @@ web:
     query_location: "Location"
     query_type: "Query Type"
     query_target: "Target"
+    # Several targets, for a directive with `multiple`. {field} is query_target,
+    # {number} the target's position and {target} its input's name or option label.
+    target_number: "{field} {number}"
+    add_target: "Add {field}"
+    remove_target: "Remove {target}"
     # Error when the selected locations share no query type. {locations} is their
     # names; {query_location_plural} and {query_type_plural} are the labels above
     # with an English plural.

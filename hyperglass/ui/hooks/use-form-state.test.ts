@@ -639,7 +639,7 @@ describe('useFormState', () => {
       useFormState
         .getState()
         .prefillForm(
-          { queryLocation: [], queryType: null, queryTarget: null, queryVariables: {}, ...values },
+          { queryLocation: [], queryType: null, queryTarget: [], queryVariables: {}, ...values },
           { setError, clearErrors, getDevice: devicesById, text: testConfig.web.text },
         );
       return { setError, clearErrors };
@@ -696,7 +696,7 @@ describe('useFormState', () => {
       prefill({
         queryLocation: ['no_such_device'],
         queryType: 'Ping',
-        queryTarget: '192.0.2.1',
+        queryTarget: ['192.0.2.1'],
       });
 
       const after = useFormState.getState();
@@ -763,7 +763,7 @@ describe('useFormState', () => {
       prefill({
         queryLocation: ['router_one'],
         queryType: 'peer_communities',
-        queryTarget: '65000:1',
+        queryTarget: ['65000:1'],
       });
 
       const { form, selections, target } = useFormState.getState();
@@ -774,7 +774,7 @@ describe('useFormState', () => {
     });
 
     it('leaves out a target without a query type', () => {
-      prefill({ queryLocation: ['router_one'], queryTarget: '192.0.2.1' });
+      prefill({ queryLocation: ['router_one'], queryTarget: ['192.0.2.1'] });
 
       expect(useFormState.getState().form.queryTarget).toEqual([]);
       expect(useFormState.getState().target.display).toBe('');
@@ -787,7 +787,7 @@ describe('useFormState', () => {
       ['an IPv6 address with a zone', 'fe80::1%eth0'],
       ['a hostname', 'example.com'],
     ])('sets the target and its display to %s', (_, value) => {
-      prefill({ queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: value });
+      prefill({ queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: [value] });
 
       expect(useFormState.getState().form.queryTarget).toEqual([value]);
       expect(useFormState.getState().target.display).toBe(value);
@@ -797,7 +797,7 @@ describe('useFormState', () => {
       // `locationChange` chooses the only query type and clears the target, so the
       // target from the link is set after it.
       const byId = routerOneWith(device('router_one').directives.slice(3, 4));
-      prefill({ queryLocation: ['router_one'], queryTarget: '2001:db8::1' }, byId);
+      prefill({ queryLocation: ['router_one'], queryTarget: ['2001:db8::1'] }, byId);
 
       const { form, selections } = useFormState.getState();
       expect(form.queryType).toBe('__hyperglass_juniper_ping__');
@@ -809,7 +809,7 @@ describe('useFormState', () => {
       prefill({
         queryLocation: ['router_three'],
         queryType: 'Peer Communities',
-        queryTarget: '65000:2',
+        queryTarget: ['65000:2'],
       });
 
       expect(useFormState.getState().form.queryTarget).toEqual(['65000:2']);
@@ -820,7 +820,7 @@ describe('useFormState', () => {
       prefill({
         queryLocation: ['router_three'],
         queryType: 'Peer Communities',
-        queryTarget: '65000:3',
+        queryTarget: ['65000:3'],
       });
 
       expect(useFormState.getState().form.queryType).toBe('peer_communities');
@@ -831,7 +831,7 @@ describe('useFormState', () => {
     it('leaves out the target of a query type without a field', () => {
       const ping = device('router_one').directives[3];
       const byId = routerOneWith([{ ...ping, fieldType: null } as unknown as Directive]);
-      prefill({ queryLocation: ['router_one'], queryTarget: '192.0.2.1' }, byId);
+      prefill({ queryLocation: ['router_one'], queryTarget: ['192.0.2.1'] }, byId);
 
       // The form fills in `['null']` for such a query type.
       expect(useFormState.getState().form.queryType).toBe('__hyperglass_juniper_ping__');
@@ -845,7 +845,7 @@ describe('useFormState', () => {
         {
           queryLocation: ['router_one'],
           queryType: 'BGP Route',
-          queryTarget: '2001:db8::/32',
+          queryTarget: ['2001:db8::/32'],
           queryVariables: { vrf: 'customer', location: 'not_an_option', other: 'default' },
         },
         byId,
@@ -917,7 +917,7 @@ describe('useFormState', () => {
 
       it('clears the target and variables for a target that is left out', () => {
         prefill(
-          { queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: '192.0.2.9\n' },
+          { queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: ['192.0.2.9\n'] },
           byId,
         );
 
@@ -943,7 +943,7 @@ describe('useFormState', () => {
           {
             queryLocation: ['router_one'],
             queryType: 'BGP Route',
-            queryTarget: '2001:db8::/32',
+            queryTarget: ['2001:db8::/32'],
             queryVariables: { location: 'customer' },
           },
           byId,
@@ -957,7 +957,7 @@ describe('useFormState', () => {
 
       it('clears the query for a query type the location does not offer', () => {
         prefill(
-          { queryLocation: ['router_one'], queryType: 'Traceroute', queryTarget: '192.0.2.9' },
+          { queryLocation: ['router_one'], queryType: 'Traceroute', queryTarget: ['192.0.2.9'] },
           byId,
         );
 
@@ -970,7 +970,7 @@ describe('useFormState', () => {
       });
 
       it('clears the query for a link without a query type', () => {
-        prefill({ queryLocation: ['router_one'], queryTarget: '192.0.2.9' }, byId);
+        prefill({ queryLocation: ['router_one'], queryTarget: ['192.0.2.9'] }, byId);
 
         const { form, selections, target } = useFormState.getState();
         expect(form.queryType).toBe('');
@@ -997,7 +997,7 @@ describe('useFormState', () => {
         {
           queryLocation: ['router_one'],
           queryType: 'Traceroute',
-          queryTarget: 'example.com',
+          queryTarget: ['example.com'],
           queryVariables: { vrf: 'default' },
         },
         byId,
@@ -1017,7 +1017,7 @@ describe('useFormState', () => {
       ['a zero-width space', '2001:db8::\u200b1'],
       ['a line separator', '192.0.2.1\u2028'],
     ])('leaves out a target with %s', (_, value) => {
-      prefill({ queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: value });
+      prefill({ queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: [value] });
 
       expect(useFormState.getState().form.queryType).toBe('__hyperglass_juniper_bgp_route__');
       expect(useFormState.getState().form.queryTarget).toEqual([]);
@@ -1045,7 +1045,11 @@ describe('useFormState', () => {
     });
 
     it('fills the form without submitting it', () => {
-      prefill({ queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: '192.0.2.1' });
+      prefill({
+        queryLocation: ['router_one'],
+        queryType: 'BGP Route',
+        queryTarget: ['192.0.2.1'],
+      });
 
       expect(useFormState.getState().status).toBe('form');
       expect(useFormState.getState().loading).toBe(false);
@@ -1166,7 +1170,7 @@ describe('parsePrefill', () => {
     ).toEqual({
       queryLocation: ['router_one', 'router_two'],
       queryType: 'BGP Route',
-      queryTarget: '192.0.2.0/24',
+      queryTarget: ['192.0.2.0/24'],
       queryVariables: { vrf: 'default' },
     });
   });
@@ -1181,7 +1185,7 @@ describe('parsePrefill', () => {
     ['an IPv6 address with an encoded zone', 'target=fe80::1%25eth0', 'fe80::1%eth0'],
     ['a bracketed IPv6 address', 'target=%5B2001:db8::1%5D', '[2001:db8::1]'],
   ])('reads %s as the target', (_, search, target) => {
-    expect(parsePrefill(`?location=router_one&${search}`)?.queryTarget).toBe(target);
+    expect(parsePrefill(`?location=router_one&${search}`)?.queryTarget).toEqual([target]);
   });
 
   it('keeps variables apart from the parameters with the same name', () => {
@@ -1190,20 +1194,20 @@ describe('parsePrefill', () => {
     ).toEqual({
       queryLocation: ['router_one'],
       queryType: 'ping',
-      queryTarget: null,
+      queryTarget: [],
       queryVariables: { location: 'default', type: 'customer' },
     });
   });
 
-  it('reads each location once and the first of other repeated parameters', () => {
+  it('reads each location once, every target and the first of other repeated parameters', () => {
     expect(
       parsePrefill(
-        '?location=router_one&location=router_one&type=a&type=b&target=c&target=d&var.vrf=e&var.vrf=f',
+        '?location=router_one&location=router_one&type=a&type=b&target=c&target=&target=d&var.vrf=e&var.vrf=f',
       ),
     ).toEqual({
       queryLocation: ['router_one'],
       queryType: 'a',
-      queryTarget: 'c',
+      queryTarget: ['c', 'd'],
       queryVariables: { vrf: 'e' },
     });
   });
@@ -1268,7 +1272,7 @@ describe('queryPrefill', () => {
     ).toEqual({
       queryLocation: ['router_one', 'router_two'],
       queryType: '__hyperglass_juniper_bgp_route__',
-      queryTarget: '2001:db8::/32',
+      queryTarget: ['2001:db8::/32'],
       queryVariables: { vrf: 'default' },
     });
   });
@@ -1286,7 +1290,7 @@ describe('queryPrefill', () => {
     ).toEqual({
       queryLocation: ['router_three'],
       queryType: 'peer_communities',
-      queryTarget: '65000:1',
+      queryTarget: ['65000:1'],
       queryVariables: {},
     });
   });
@@ -1298,7 +1302,7 @@ describe('queryPrefill', () => {
         { queryLocation: ['router_one'], queryType: bgpRoute.id, queryTarget: ['null'] },
         fieldless,
       ).queryTarget,
-    ).toBeNull();
+    ).toEqual([]);
   });
 });
 
@@ -1306,7 +1310,7 @@ describe('prefillSearch', () => {
   const empty: FormPrefill = {
     queryLocation: [],
     queryType: null,
-    queryTarget: null,
+    queryTarget: [],
     queryVariables: {},
   };
 
@@ -1316,7 +1320,7 @@ describe('prefillSearch', () => {
         ...empty,
         queryLocation: ['router_one'],
         queryType: '__hyperglass_juniper_ping__',
-        queryTarget: '192.0.2.1',
+        queryTarget: ['192.0.2.1'],
       }),
     ).toBe('?location=router_one&type=__hyperglass_juniper_ping__&target=192.0.2.1');
   });
@@ -1326,7 +1330,7 @@ describe('prefillSearch', () => {
       ...empty,
       queryLocation: ['router_two', 'router_one', 'router_three'],
       queryType: '__hyperglass_arista_eos_bgp_route__',
-      queryTarget: '192.0.2.0/24',
+      queryTarget: ['192.0.2.0/24'],
     });
     expect(new URLSearchParams(search).getAll('location')).toEqual([
       'router_two',
@@ -1340,7 +1344,7 @@ describe('prefillSearch', () => {
       ...empty,
       queryLocation: ['router_one'],
       queryType: 'bgp_vrf',
-      queryTarget: '192.0.2.0/24',
+      queryTarget: ['192.0.2.0/24'],
       queryVariables: { vrf: 'customer', location: 'default' },
     });
     const params = new URLSearchParams(search);
@@ -1365,12 +1369,16 @@ describe('prefillSearch', () => {
     ['a target with a plus sign and a space', 'a+b c'],
     ['a target with an ampersand and an equals sign', 'x&target=y'],
   ])('encodes %s so that parsePrefill reads it back', (_, target) => {
-    const prefill = { ...empty, queryLocation: ['router_one'], queryTarget: target };
+    const prefill = { ...empty, queryLocation: ['router_one'], queryTarget: [target] };
     expect(parsePrefill(prefillSearch(prefill))).toEqual(prefill);
   });
 
   it('encodes a zone as %25 and a plus sign as %2B', () => {
-    const search = prefillSearch({ ...empty, queryLocation: ['r'], queryTarget: 'fe80::1%eth0+' });
+    const search = prefillSearch({
+      ...empty,
+      queryLocation: ['r'],
+      queryTarget: ['fe80::1%eth0+'],
+    });
     expect(search).toContain('%25eth0%2B');
   });
 
@@ -1378,7 +1386,7 @@ describe('prefillSearch', () => {
     const prefill = {
       queryLocation: ['router_one', 'router_two'],
       queryType: '__hyperglass_juniper_bgp_route__',
-      queryTarget: '2001:db8::/32',
+      queryTarget: ['2001:db8::/32'],
       queryVariables: { vrf: 'default', type: 'x' },
     };
     expect(parsePrefill(prefillSearch(prefill))).toEqual(prefill);
@@ -1389,7 +1397,7 @@ describe('prefillLink', () => {
   const prefill: FormPrefill = {
     queryLocation: ['router_one'],
     queryType: '__hyperglass_juniper_ping__',
-    queryTarget: '2001:db8::1',
+    queryTarget: ['2001:db8::1'],
     queryVariables: {},
   };
   const search = '?location=router_one&type=__hyperglass_juniper_ping__&target=2001%3Adb8%3A%3A1';
@@ -1518,5 +1526,144 @@ describe('a copied link, opened', () => {
     expect(new URL(link).searchParams.get('var.vrf')).toBe('customer');
     expect(useFormState.getState().form).toEqual(submitted);
     expect(useFormState.getState().form.queryVariables).toEqual({ vrf: 'customer' });
+  });
+});
+
+describe('several targets (#576)', () => {
+  beforeEach(async () => {
+    queryClient.clear();
+    await useFormState.getState().reset();
+  });
+
+  /** The fixture devices, with `multiple` set on the named query types of each. */
+  function withMultiple(names: Record<string, string[]>): (id: string) => Device | null {
+    return id => {
+      const found = getDevice(id);
+      if (found === null) {
+        return null;
+      }
+      return {
+        ...found,
+        directives: found.directives.map(d => ({
+          ...d,
+          multiple: (names[id] ?? []).includes(d.name),
+        })),
+      };
+    };
+  }
+
+  function prefill(values: Partial<FormPrefill>, devicesById: (id: string) => Device | null) {
+    useFormState.getState().prefillForm(
+      { queryLocation: [], queryType: null, queryTarget: [], queryVariables: {}, ...values },
+      {
+        setError: vi.fn(),
+        clearErrors: vi.fn(),
+        getDevice: devicesById,
+        text: testConfig.web.text,
+      },
+    );
+  }
+
+  const bgpRoute = (): Directive | undefined =>
+    useFormState.getState().filtered.types.find(t => t.name === 'BGP Route');
+
+  it('offers several targets only when each selected location takes them', () => {
+    const byId = withMultiple({ router_one: ['BGP Route'] });
+
+    changeLocations(['router_one'], byId);
+    expect(bgpRoute()?.multiple).toBe(true);
+
+    changeLocations(['router_one', 'router_two'], byId);
+    expect(bgpRoute()?.multiple).toBe(false);
+
+    changeLocations(
+      ['router_one', 'router_two'],
+      withMultiple({
+        router_one: ['BGP Route'],
+        router_two: ['BGP Route'],
+      }),
+    );
+    expect(bgpRoute()?.multiple).toBe(true);
+  });
+
+  it('keeps the first target when a new location takes one', () => {
+    const byId = withMultiple({ router_one: ['BGP Route'] });
+    prefill(
+      {
+        queryLocation: ['router_one'],
+        queryType: 'BGP Route',
+        queryTarget: ['192.0.2.1', '2001:db8::1'],
+      },
+      byId,
+    );
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1', '2001:db8::1']);
+
+    changeLocations(['router_one', 'router_two'], byId);
+
+    const { form, target } = useFormState.getState();
+    expect(form.queryType).toBe('__hyperglass_juniper_bgp_route__');
+    expect(form.queryTarget).toEqual(['192.0.2.1']);
+    expect(target.display).toBe('192.0.2.1');
+  });
+
+  it('fills every target of a link, each once, for a query type that takes several', () => {
+    prefill(
+      {
+        queryLocation: ['router_one'],
+        queryType: 'BGP Route',
+        queryTarget: ['192.0.2.0/24', '2001:db8::/32', '192.0.2.0/24'],
+      },
+      withMultiple({ router_one: ['BGP Route'] }),
+    );
+
+    const { form, target } = useFormState.getState();
+    expect(form.queryTarget).toEqual(['192.0.2.0/24', '2001:db8::/32']);
+    expect(target.display).toBe('192.0.2.0/24, 2001:db8::/32');
+  });
+
+  it('fills only the first target of a link for a query type that takes one', () => {
+    prefill(
+      { queryLocation: ['router_one'], queryType: 'BGP Route', queryTarget: ['192.0.2.1', 'x'] },
+      withMultiple({}),
+    );
+
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1']);
+  });
+
+  it('leaves out an invalid target and keeps the valid ones', () => {
+    prefill(
+      {
+        queryLocation: ['router_three'],
+        queryType: 'peer_communities',
+        queryTarget: ['65000:1', '65000:9', '65000:2'],
+      },
+      withMultiple({ router_three: ['Peer Communities'] }),
+    );
+    expect(useFormState.getState().form.queryTarget).toEqual(['65000:1', '65000:2']);
+
+    prefill(
+      {
+        queryLocation: ['router_one'],
+        queryType: 'BGP Route',
+        queryTarget: ['192.0.2.1\n', '2001:db8::1'],
+      },
+      withMultiple({ router_one: ['BGP Route'] }),
+    );
+    expect(useFormState.getState().form.queryTarget).toEqual(['2001:db8::1']);
+  });
+
+  it('puts every target in a link and reads them back', () => {
+    const form = {
+      queryLocation: ['router_one'],
+      queryType: '__hyperglass_juniper_bgp_route__',
+      queryTarget: ['192.0.2.1', '2001:db8::1'],
+    };
+    const directive = { ...device('router_one').directives[0], multiple: true };
+    const search = prefillSearch(queryPrefill(form, directive));
+
+    expect(search).toBe(
+      '?location=router_one&type=__hyperglass_juniper_bgp_route__&target=192.0.2.1&target=2001%3Adb8%3A%3A1',
+    );
+    expect(parsePrefill(search)?.queryTarget).toEqual(['192.0.2.1', '2001:db8::1']);
   });
 });

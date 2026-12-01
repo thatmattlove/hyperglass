@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Submit several targets in one query for a directive with `multiple: true`. A text field shows one input per target, with buttons to add and remove targets; a select field takes several options. Each target is validated on its own, every target must match the same rule, and the device runs one command with the targets joined by `multiple_separator`. With several locations selected, a query type takes several targets only if its directive has `multiple: true` on each of them. A link fills several targets when it repeats `target`; for other query types only the first is used. `Directive.frontend()` exports `multiple`. New `web.text` keys: `target_number` (`{field} {number}`), `add_target` (`Add {field}`) and `remove_target` (`Remove {target}`) ([#576](https://github.com/hyperglass-community/hyperglass/issues/576)).
+
 ### Changed
 
 - Register `GET /api/query/{query_id}/enrichment` only when a query can defer its enrichment: with `structured.ip_enrichment.enrich_traceroute: true`, or with `enrich_bgproute: true` and `mode: async`, unless `structured.enable_for_traceroute` or `enable_for_bgp_route` turns structured output off for that query kind. **Behaviour change:** otherwise the endpoint returns 404 instead of `{"status": "not_found"}`, as the endpoints of other features that are off do. The UI calls it only for such queries ([#631](https://github.com/hyperglass-community/hyperglass/issues/631)).
