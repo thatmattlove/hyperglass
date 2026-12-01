@@ -31,7 +31,8 @@ describe('dayjsLocaleCandidates', () => {
 describe('loadDayjsLocale', () => {
   it('loads the most specific locale dayjs has (#605)', async () => {
     expect(await loadDayjsLocale('pt-BR')).toBe('pt-br');
-    expect(await loadDayjsLocale('es-MX')).toBe('es');
+    expect(await loadDayjsLocale('es-MX')).toBe('es-mx');
+    expect(await loadDayjsLocale('es-AR')).toBe('es');
     expect(dayjs().locale('pt-br').locale()).toBe('pt-br');
   });
 
