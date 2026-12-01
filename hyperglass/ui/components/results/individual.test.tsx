@@ -54,6 +54,9 @@ const route: Route = {
   peer_rid: '198.51.100.1',
   rpki_state: 1,
   filtered: false,
+  next_hop_asn: null,
+  next_hop_org: null,
+  next_hop_country: null,
 };
 
 const bgpOutput: StructuredResponse = {
@@ -61,6 +64,7 @@ const bgpOutput: StructuredResponse = {
   count: 1,
   routes: [route],
   winning_weight: 'low',
+  asn_organizations: {},
 };
 
 const hop = (hop_number: number, ip: string): TracerouteHop => ({
@@ -85,14 +89,14 @@ const hop = (hop_number: number, ip: string): TracerouteHop => ({
   allocated: null,
 });
 
-const tracerouteOutput: TracerouteStructuredOutput = {
-  vrf: 'default',
+const tracerouteOutput: TracerouteResult = {
   target: '2001:db8::1',
   source: '2001:db8:ffff::1',
   hops: [hop(1, '2001:db8:1::1'), hop(2, '2001:db8:2::1')],
   max_hops: 30,
   packet_size: 60,
   raw_output: null,
+  asn_organizations: {},
 };
 
 /** A `fetch` stub that answers every request with `body` as JSON. */

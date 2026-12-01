@@ -12,6 +12,7 @@
       "!**/favicon-formats.ts",
       "!**/custom.*\\[js, html\\]",
       "!**/hyperglass.json",
+      "!**/types/schema.json",
       "!**/pnpm-workspace.yaml",
       "!**/__tests__/fixtures"
     ]

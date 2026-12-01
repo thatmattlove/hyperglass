@@ -16,101 +16,31 @@ export declare global {
 
   type ResponseLevel = 'success' | 'warning' | 'error' | 'danger';
 
-  type Route = {
-    prefix: string;
-    active: boolean;
-    age: number;
-    weight: number;
-    med: number;
-    local_preference: number;
-    as_path: number[];
-    /** The AS path ends in an AS_SET, so the route has no single origin AS (`source_as` is 0). */
-    as_set_origin: boolean;
-    communities: string[];
-    next_hop: string;
-    source_as: number;
-    source_rid: string;
-    peer_rid: string;
-    rpki_state: RPKIState;
-    filtered: boolean;
-    next_hop_asn?: string | null;
-    next_hop_org?: string | null;
-    next_hop_country?: string | null;
-  };
+  // Structured query output, generated from the backend models.
+  type Route = import('./generated').BGPRoute;
 
-  type TracerouteHop = {
-    hop_number: number;
-    ip_address: string | null;
-    display_ip: string | null;
-    hostname: string | null;
-    rtt1: number | null;
-    rtt2: number | null;
-    rtt3: number | null;
-    loss_pct: number | null;
-    sent_count: number | null;
-    last_rtt: number | null;
-    avg_rtt: number | null;
-    best_rtt: number | null;
-    worst_rtt: number | null;
-    asn: string | null;
-    org: string | null;
-    prefix: string | null;
-    country: string | null;
-    rir: string | null;
-    allocated: string | null;
-  };
+  type TracerouteHop = import('./generated').TracerouteHop;
 
-  type TracerouteResult = {
-    target: string;
-    source: string;
-    hops: TracerouteHop[];
-    max_hops: number;
-    packet_size: number;
-    raw_output: string | null;
-  };
+  type TracerouteResult = import('./generated').TracerouteResult;
+
+  type StructuredResponse = import('./generated').BGPRouteTable;
 
   type RouteField = { [K in keyof Route]: Route[K] };
 
   type TracerouteHopField = { [K in keyof TracerouteHop]: TracerouteHop[K] };
 
-  type StructuredResponse = {
-    vrf: string;
-    count: number;
-    routes: Route[];
-    winning_weight: 'high' | 'low';
-    asn_organizations?: Record<string, { name?: string; country?: string }>;
-  };
+  type AllStructuredResponses = StructuredResponse | TracerouteResult;
 
-  type TracerouteStructuredOutput = {
-    vrf: string;
-    target: string;
-    source: string;
-    hops: TracerouteHop[];
-    max_hops: number;
-    packet_size: number;
-    raw_output: string | null;
-    asn_organizations?: Record<string, { name?: string; country?: string }>;
-  };
-
-  type BGPStructuredOutput = StructuredResponse;
-
-  type AllStructuredResponses = BGPStructuredOutput | TracerouteStructuredOutput;
-
-  type QueryResponse = {
-    id: string;
-    random: string;
-    cached: boolean;
-    runtime: number;
+  /**
+   * A query response, or an error response in the same shape. Only successful
+   * responses have `refresh_in`, which is `null` when forced refresh is disabled.
+   */
+  type QueryResponse = Omit<
+    import('./generated').QueryResponse,
+    'level' | 'output' | 'refresh_in'
+  > & {
     level: ResponseLevel;
-    timestamp: string;
-    keywords: string[];
     output: string | AllStructuredResponses;
-    format: 'text/plain' | 'application/json';
-    enrichment: 'complete' | 'pending' | 'failed';
-    /**
-     * Seconds until a request sent with `force` would run on the device; `null` when
-     * forced refresh is disabled. Only successful responses have it.
-     */
     refresh_in?: number | null;
   };
 

@@ -11,7 +11,7 @@ test('buildElements - shares one node per ASN across paths', () => {
   const data = {
     routes: [route([65000, 174, 13335]), route([65000, 3356, 13335]), route([65000, 174, 13335])],
     asn_organizations: {},
-  } as unknown as BGPStructuredOutput;
+  } as unknown as StructuredResponse;
   const elements = [...buildElements({ asn: '65000', name: 'Lab' }, data, text)];
   const nodes = elements.filter(element => 'position' in element).map(element => element.id);
   const edges = elements.filter(element => 'source' in element).map(element => element.id);
@@ -33,7 +33,7 @@ test('buildElements - skips traceroute hops whose ASN is missing or a parser pla
       hop('13335'),
     ],
     asn_organizations: {},
-  } as unknown as TracerouteStructuredOutput;
+  } as unknown as TracerouteResult;
   const elements = [...buildElements({ asn: '65000', name: 'Lab' }, data, text)];
   const nodes = elements.filter(element => 'position' in element);
 
@@ -45,7 +45,7 @@ test('buildElements - labels a node by its ASN when its organisation is a placeh
   const data = {
     routes: [route([65000, 174])],
     asn_organizations: { '174': { name: 'None' } },
-  } as unknown as BGPStructuredOutput;
+  } as unknown as StructuredResponse;
   const elements = [...buildElements({ asn: '65000', name: 'Lab' }, data, text)];
   const node = elements.find(element => element.id === '174');
 
@@ -57,11 +57,11 @@ test('buildElements - names unknown, private and exchange-point nodes with web.t
   const bgp = {
     routes: [route([65000, 174, 0])],
     asn_organizations: {},
-  } as unknown as BGPStructuredOutput;
+  } as unknown as StructuredResponse;
   const traceroute = {
     hops: [{ asn: 'IXP', org: null }],
     asn_organizations: {},
-  } as unknown as TracerouteStructuredOutput;
+  } as unknown as TracerouteResult;
   const name = (data: AllStructuredResponses, id: string) => {
     const node = [...buildElements({ asn: '65000', name: 'Lab' }, data, labels)].find(
       element => element.id === id,

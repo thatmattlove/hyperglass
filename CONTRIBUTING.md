@@ -77,4 +77,10 @@ The UI tests read `hyperglass/ui/__tests__/fixtures/config.json`, generated from
 python .tests/ui-fixture/generate.py
 ```
 
+The UI's types for `hyperglass.json` and for query responses are generated from the backend models: `hyperglass/ui/types/schema.json` holds their JSON schema, and `hyperglass/ui/types/generated.ts` the types generated from it. Do not edit either file by hand. After a change to the UI parameters, a query response or the structured output models, regenerate both from the repository root, with the UI dependencies installed, and commit the result. The backend tests fail when the schema is out of date, and the UI tests fail when the types do not match the schema.
+
+```shell
+python .tests/ui-types/generate.py
+```
+
 The internal Python package and CLI remain named `hyperglass`. Do not rename imports, environment variables, configuration paths, service names, or CLI commands as part of a documentation or public-brand change unless the change explicitly includes a migration plan.

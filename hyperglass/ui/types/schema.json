@@ -1,0 +1,2101 @@
+{
+  "$defs": {
+    "BGPRoute": {
+      "additionalProperties": false,
+      "description": "Post-parsed BGP route.",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "age": {
+          "type": "integer"
+        },
+        "as_path": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "as_set_origin": {
+          "type": "boolean"
+        },
+        "communities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "filtered": {
+          "type": "boolean"
+        },
+        "local_preference": {
+          "type": "integer"
+        },
+        "med": {
+          "type": "integer"
+        },
+        "next_hop": {
+          "type": "string"
+        },
+        "next_hop_asn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_hop_country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_hop_org": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "peer_rid": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "rpki_state": {
+          "type": "integer"
+        },
+        "source_as": {
+          "type": "integer"
+        },
+        "source_rid": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prefix",
+        "active",
+        "age",
+        "weight",
+        "med",
+        "local_preference",
+        "as_path",
+        "as_set_origin",
+        "communities",
+        "next_hop",
+        "source_as",
+        "source_rid",
+        "peer_rid",
+        "rpki_state",
+        "filtered",
+        "next_hop_asn",
+        "next_hop_org",
+        "next_hop_country"
+      ],
+      "title": "BGPRoute",
+      "type": "object"
+    },
+    "BGPRouteTable": {
+      "additionalProperties": false,
+      "description": "Post-parsed BGP route table.",
+      "properties": {
+        "asn_organizations": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "routes": {
+          "items": {
+            "$ref": "#/$defs/BGPRoute"
+          },
+          "type": "array"
+        },
+        "vrf": {
+          "type": "string"
+        },
+        "winning_weight": {
+          "enum": [
+            "low",
+            "high"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "vrf",
+        "count",
+        "routes",
+        "winning_weight",
+        "asn_organizations"
+      ],
+      "title": "BGPRouteTable",
+      "type": "object"
+    },
+    "Credit": {
+      "additionalProperties": false,
+      "description": "Validation model for developer credit.",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enable"
+      ],
+      "title": "Credit",
+      "type": "object"
+    },
+    "DnsOverHttps": {
+      "additionalProperties": false,
+      "description": "Validation model for DNS over HTTPS resolution.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "DnsOverHttps",
+      "type": "object"
+    },
+    "Greeting": {
+      "additionalProperties": false,
+      "description": "Validation model for greeting modal.",
+      "properties": {
+        "button": {
+          "type": "string"
+        },
+        "enable": {
+          "type": "boolean"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "format": "file-path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enable",
+        "file",
+        "title",
+        "button",
+        "required"
+      ],
+      "title": "Greeting",
+      "type": "object"
+    },
+    "HighlightPattern": {
+      "additionalProperties": false,
+      "description": "Validation model for highlight pattern configuration.",
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pattern": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "label",
+        "color"
+      ],
+      "title": "HighlightPattern",
+      "type": "object"
+    },
+    "History": {
+      "additionalProperties": false,
+      "description": "Validation model for the query history each browser keeps.",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        },
+        "limit": {
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "enable",
+        "limit"
+      ],
+      "title": "History",
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "description": "Validation model for generic link.",
+      "properties": {
+        "order": {
+          "type": "integer"
+        },
+        "showIcon": {
+          "type": "boolean"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2083,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "url",
+        "showIcon",
+        "side",
+        "order"
+      ],
+      "title": "Link",
+      "type": "object"
+    },
+    "LogoPublic": {
+      "additionalProperties": false,
+      "description": "Public logo configuration.",
+      "properties": {
+        "dark": {
+          "format": "file-path",
+          "type": "string"
+        },
+        "darkFormat": {
+          "type": "string"
+        },
+        "favicon": {
+          "format": "file-path",
+          "type": "string"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "pattern": "^([1-9][0-9]?|100)\\%?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "light": {
+          "format": "file-path",
+          "type": "string"
+        },
+        "lightFormat": {
+          "type": "string"
+        },
+        "width": {
+          "pattern": "^([1-9][0-9]?|100)\\%?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "light",
+        "dark",
+        "favicon",
+        "width",
+        "height",
+        "lightFormat",
+        "darkFormat"
+      ],
+      "title": "LogoPublic",
+      "type": "object"
+    },
+    "Menu": {
+      "additionalProperties": false,
+      "description": "Validation model for generic menu.",
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "content",
+        "side",
+        "order"
+      ],
+      "title": "Menu",
+      "type": "object"
+    },
+    "Messages": {
+      "additionalProperties": false,
+      "description": "Validation model for params.messages.",
+      "level": 2,
+      "properties": {
+        "authenticationError": {
+          "description": "Displayed when hyperglass is unable to authenticate to a configured device. Usually, this indicates a configuration error.",
+          "type": "string"
+        },
+        "connectionError": {
+          "type": "string"
+        },
+        "deviceCommandError": {
+          "description": "Displayed when the device rejects a command or its syntax.",
+          "type": "string"
+        },
+        "featureNotEnabled": {
+          "description": "Deprecated: accepted but not displayed, and removed in 4.0. Displayed when a query type is submitted that is not supported or disabled. The hyperglass UI performs validation of supported query types prior to submitting any requests, so this is primarily relevant to the hyperglass API. `{feature}` may be used to display the disabled feature.",
+          "type": "string"
+        },
+        "general": {
+          "description": "Displayed when generalized errors occur. Seeing this error message may indicate a bug in hyperglass, as most other errors produced are highly contextual. If you see this in the wild, try enabling [debug mode](/fixme) and review the logs to pinpoint the source of the error.",
+          "type": "string"
+        },
+        "invalidField": {
+          "description": "Deprecated: accepted but not displayed, and removed in 4.0. Displayed when a query field contains an invalid or unsupported value. `{input}` and `{field}` may be used to display the invalid input value and corresponding field name.",
+          "type": "string"
+        },
+        "invalidInput": {
+          "description": "Displayed when a query target's value is invalid in relation to the corresponding query type. `{target}` may be used to display the invalid target.",
+          "type": "string"
+        },
+        "invalidQuery": {
+          "description": "Deprecated: accepted but not displayed, and removed in 4.0. Displayed when a query target's value is invalid in relation to the corresponding query type. `{target}` and `{query_type}` may be used to display the invalid target and corresponding query type.",
+          "type": "string"
+        },
+        "noInput": {
+          "description": "Displayed when no a required field is not specified. `{field}` may be used to display the `display_name` of the field that was omitted.",
+          "type": "string"
+        },
+        "noOutput": {
+          "description": "Displayed when hyperglass can connect to a device and execute a query, but the response is empty.",
+          "type": "string"
+        },
+        "noResponse": {
+          "description": "Deprecated: accepted but not displayed, and removed in 4.0. Displayed when hyperglass can connect to a device, but no output able to be read. Seeing this error may indicate a bug in hyperglas or one of its dependencies. If you see this in the wild, try enabling [debug mode](/fixme) and review the logs to pinpoint the source of the error.",
+          "type": "string"
+        },
+        "notFound": {
+          "description": "Displayed when an object property does not exist in the configuration. `{type}` corresponds to a user-friendly name of the object type (for example, 'Device'), `{name}` corresponds to the object name that was not found.",
+          "type": "string"
+        },
+        "rateLimited": {
+          "description": "Displayed when a client, or all clients together, sent more queries than [query_limit](/configuration/config/query-limit) allows.",
+          "type": "string"
+        },
+        "requestTimeout": {
+          "description": "Displayed when the [request_timeout](/fixme) time expires.",
+          "type": "string"
+        },
+        "shareInvalidExpiry": {
+          "description": "Returned with HTTP 400 when a [share](/configuration/config/share) request's `expiresIn` is not one of `share.timeout_choices`.",
+          "type": "string"
+        },
+        "shareNotAllowed": {
+          "description": "Returned with HTTP 403 when a [share](/configuration/config/share) is requested for a result of a directive with `retain: false`.",
+          "type": "string"
+        },
+        "shareNotFound": {
+          "description": "Returned with HTTP 404 when a [share](/configuration/config/share) does not exist, has expired or was deleted, or when a delete request has the wrong token.",
+          "type": "string"
+        },
+        "sharePending": {
+          "description": "Returned with HTTP 409 when a [share](/configuration/config/share) is requested for a result whose enrichment is still running.",
+          "type": "string"
+        },
+        "shareResultExpired": {
+          "description": "Returned with HTTP 404 when a [share](/configuration/config/share) is requested for a query result that is no longer in the cache.",
+          "type": "string"
+        },
+        "shareTooLarge": {
+          "description": "Returned with HTTP 413 when a [share](/configuration/config/share) would be larger than `share.max_size`.",
+          "type": "string"
+        },
+        "shareUnavailable": {
+          "description": "Returned with HTTP 503 when `share.max_entries` [shares](/configuration/config/share) exist, or when Redis is full (`maxmemory` with `noeviction`).",
+          "type": "string"
+        },
+        "shareUnsupported": {
+          "description": "Returned with HTTP 422 when a [share](/configuration/config/share) was stored in a snapshot version this version of Hyperglass doesn't read.",
+          "type": "string"
+        },
+        "targetNotAllowed": {
+          "description": "Displayed when a query target is implicitly denied by a configured rule. `{target}` will be used to display the denied query target.",
+          "type": "string"
+        },
+        "tooManyTargets": {
+          "description": "Displayed when a query includes more targets than `max_targets` allows. `{limit}` is that number.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "noInput",
+        "targetNotAllowed",
+        "featureNotEnabled",
+        "invalidInput",
+        "tooManyTargets",
+        "invalidQuery",
+        "invalidField",
+        "general",
+        "notFound",
+        "requestTimeout",
+        "connectionError",
+        "authenticationError",
+        "deviceCommandError",
+        "noResponse",
+        "noOutput",
+        "rateLimited",
+        "shareResultExpired",
+        "sharePending",
+        "shareNotAllowed",
+        "shareTooLarge",
+        "shareUnavailable",
+        "shareNotFound",
+        "shareInvalidExpiry",
+        "shareUnsupported"
+      ],
+      "title": "Messages",
+      "type": "object"
+    },
+    "OpenGraph": {
+      "additionalProperties": false,
+      "description": "Validation model for params.opengraph.",
+      "properties": {
+        "image": {
+          "format": "file-path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "title": "OpenGraph",
+      "type": "object"
+    },
+    "QueryResponse": {
+      "description": "Looking glass response",
+      "properties": {
+        "cached": {
+          "description": "`true` if the response is from a previously cached query.",
+          "type": "boolean"
+        },
+        "enrichment": {
+          "enum": [
+            "complete",
+            "pending",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "format": {
+          "description": "Response [MIME Type](http://www.iana.org/assignments/media-types/media-types.xhtml). Supported values: `text/plain` and `application/json`.",
+          "enum": [
+            "text/plain",
+            "application/json"
+          ],
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "keywords": {
+          "description": "Relevant keyword values contained in the `output` field, which can be used for formatting.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "level": {
+          "const": "success",
+          "description": "Severity",
+          "type": "string"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Looking Glass Response"
+        },
+        "random": {
+          "description": "Random string to prevent client or intermediate caching.",
+          "type": "string"
+        },
+        "refresh_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds until a query sent with `force` may run this query on the device again. `0` means now; `null` when forced refresh is disabled. Only on successful responses."
+        },
+        "runtime": {
+          "description": "Time it took to run the query in seconds.",
+          "type": "integer"
+        },
+        "timestamp": {
+          "description": "UTC Time at which the backend application received the query.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output",
+        "id",
+        "enrichment",
+        "level",
+        "random",
+        "cached",
+        "runtime",
+        "keywords",
+        "timestamp",
+        "format",
+        "refresh_in"
+      ],
+      "title": "Query Response",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "description": "Validation model for params.branding.text.",
+      "properties": {
+        "addTarget": {
+          "type": "string"
+        },
+        "asPathAsn": {
+          "type": "string"
+        },
+        "asPathInternal": {
+          "type": "string"
+        },
+        "asPathIxp": {
+          "type": "string"
+        },
+        "asPathPrivate": {
+          "type": "string"
+        },
+        "asPathTitle": {
+          "type": "string"
+        },
+        "asSetOrigin": {
+          "type": "string"
+        },
+        "asSetOriginTooltip": {
+          "type": "string"
+        },
+        "cacheIcon": {
+          "type": "string"
+        },
+        "cachePrefix": {
+          "type": "string"
+        },
+        "completeTime": {
+          "type": "string"
+        },
+        "copiedActive": {
+          "type": "string"
+        },
+        "copiedCandidate": {
+          "type": "string"
+        },
+        "copiedError": {
+          "type": "string"
+        },
+        "copiedFiltered": {
+          "type": "string"
+        },
+        "copiedRoutes": {
+          "type": "string"
+        },
+        "copiedTimestamp": {
+          "type": "string"
+        },
+        "copiedTraceroute": {
+          "type": "string"
+        },
+        "copyLink": {
+          "type": "string"
+        },
+        "copyOutput": {
+          "type": "string"
+        },
+        "firstPage": {
+          "type": "string"
+        },
+        "fitNodes": {
+          "type": "string"
+        },
+        "fqdnError": {
+          "type": "string"
+        },
+        "fqdnErrorButton": {
+          "type": "string"
+        },
+        "fqdnMessage": {
+          "type": "string"
+        },
+        "fqdnTooltip": {
+          "type": "string"
+        },
+        "historyBack": {
+          "type": "string"
+        },
+        "historyClearAll": {
+          "type": "string"
+        },
+        "historyClearCancel": {
+          "type": "string"
+        },
+        "historyClearConfirm": {
+          "type": "string"
+        },
+        "historyDelete": {
+          "type": "string"
+        },
+        "historyLocationUnavailable": {
+          "type": "string"
+        },
+        "historyNewTarget": {
+          "type": "string"
+        },
+        "historyOpen": {
+          "type": "string"
+        },
+        "historyRerun": {
+          "type": "string"
+        },
+        "historySavedAt": {
+          "type": "string"
+        },
+        "historyShareKept": {
+          "type": "string"
+        },
+        "historyShared": {
+          "type": "string"
+        },
+        "historyTitle": {
+          "type": "string"
+        },
+        "historyVariableUnavailable": {
+          "type": "string"
+        },
+        "ipButton": {
+          "type": "string"
+        },
+        "ipError": {
+          "type": "string"
+        },
+        "ipLookupConfirm": {
+          "type": "string"
+        },
+        "ipLookupNotice": {
+          "type": "string"
+        },
+        "ipSelect": {
+          "type": "string"
+        },
+        "lastPage": {
+          "type": "string"
+        },
+        "linkCopied": {
+          "type": "string"
+        },
+        "nextPage": {
+          "type": "string"
+        },
+        "noCommonQueryTypes": {
+          "type": "string"
+        },
+        "noCommunities": {
+          "type": "string"
+        },
+        "noIp": {
+          "type": "string"
+        },
+        "noValue": {
+          "type": "string"
+        },
+        "pageCount": {
+          "type": "string"
+        },
+        "pageSize": {
+          "type": "string"
+        },
+        "pageSizeOption": {
+          "type": "string"
+        },
+        "previousPage": {
+          "type": "string"
+        },
+        "queryLink": {
+          "type": "string"
+        },
+        "queryLocation": {
+          "type": "string"
+        },
+        "queryTarget": {
+          "type": "string"
+        },
+        "queryType": {
+          "type": "string"
+        },
+        "refreshCooldown": {
+          "type": "string"
+        },
+        "reloadQuery": {
+          "type": "string"
+        },
+        "removeTarget": {
+          "type": "string"
+        },
+        "resetForm": {
+          "type": "string"
+        },
+        "routeAge": {
+          "type": "string"
+        },
+        "routeAsPath": {
+          "type": "string"
+        },
+        "routeCommunities": {
+          "type": "string"
+        },
+        "routeLocalPreference": {
+          "type": "string"
+        },
+        "routeMed": {
+          "type": "string"
+        },
+        "routeNextHop": {
+          "type": "string"
+        },
+        "routeOriginator": {
+          "type": "string"
+        },
+        "routePeer": {
+          "type": "string"
+        },
+        "routePrefix": {
+          "type": "string"
+        },
+        "routeRpkiState": {
+          "type": "string"
+        },
+        "routeWeight": {
+          "type": "string"
+        },
+        "rpkiInvalid": {
+          "type": "string"
+        },
+        "rpkiUnknown": {
+          "type": "string"
+        },
+        "rpkiUnverified": {
+          "type": "string"
+        },
+        "rpkiValid": {
+          "type": "string"
+        },
+        "shareCreate": {
+          "type": "string"
+        },
+        "shareDay": {
+          "type": "string"
+        },
+        "shareDays": {
+          "type": "string"
+        },
+        "shareDelete": {
+          "type": "string"
+        },
+        "shareDeleteRotated": {
+          "type": "string"
+        },
+        "shareDeleteScope": {
+          "type": "string"
+        },
+        "shareDeleteScopePage": {
+          "type": "string"
+        },
+        "shareDeleted": {
+          "type": "string"
+        },
+        "shareEarlierLink": {
+          "type": "string"
+        },
+        "shareError": {
+          "type": "string"
+        },
+        "shareExpires": {
+          "type": "string"
+        },
+        "shareHour": {
+          "type": "string"
+        },
+        "shareHours": {
+          "type": "string"
+        },
+        "shareKeepFor": {
+          "type": "string"
+        },
+        "shareLink": {
+          "type": "string"
+        },
+        "shareLinkExpired": {
+          "type": "string"
+        },
+        "shareLoading": {
+          "type": "string"
+        },
+        "shareMinute": {
+          "type": "string"
+        },
+        "shareMinutes": {
+          "type": "string"
+        },
+        "shareNewQuery": {
+          "type": "string"
+        },
+        "shareNotice": {
+          "type": "string"
+        },
+        "shareResult": {
+          "type": "string"
+        },
+        "shareResultTime": {
+          "type": "string"
+        },
+        "shareRunQuery": {
+          "type": "string"
+        },
+        "shareTitle": {
+          "type": "string"
+        },
+        "sharesClearAll": {
+          "type": "string"
+        },
+        "sharesClearCancel": {
+          "type": "string"
+        },
+        "sharesClearConfirm": {
+          "type": "string"
+        },
+        "sharesForget": {
+          "type": "string"
+        },
+        "sharesTitle": {
+          "type": "string"
+        },
+        "submitQuery": {
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 32,
+          "type": "string"
+        },
+        "targetNumber": {
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 32,
+          "type": "string"
+        },
+        "titleMode": {
+          "enum": [
+            "logo_only",
+            "text_only",
+            "logo_subtitle",
+            "all"
+          ],
+          "type": "string"
+        },
+        "tracerouteAsn": {
+          "type": "string"
+        },
+        "tracerouteAvg": {
+          "type": "string"
+        },
+        "tracerouteBest": {
+          "type": "string"
+        },
+        "tracerouteHop": {
+          "type": "string"
+        },
+        "tracerouteHostname": {
+          "type": "string"
+        },
+        "tracerouteIpAddress": {
+          "type": "string"
+        },
+        "tracerouteLast": {
+          "type": "string"
+        },
+        "tracerouteLoss": {
+          "type": "string"
+        },
+        "tracerouteNoRtt": {
+          "type": "string"
+        },
+        "tracerouteNoValue": {
+          "type": "string"
+        },
+        "tracerouteSent": {
+          "type": "string"
+        },
+        "tracerouteWorst": {
+          "type": "string"
+        },
+        "viewAsPath": {
+          "type": "string"
+        },
+        "weightHighPreferred": {
+          "type": "string"
+        },
+        "weightLowPreferred": {
+          "type": "string"
+        },
+        "zoomIn": {
+          "type": "string"
+        },
+        "zoomOut": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "titleMode",
+        "title",
+        "subtitle",
+        "queryLocation",
+        "queryType",
+        "queryTarget",
+        "targetNumber",
+        "addTarget",
+        "removeTarget",
+        "noCommonQueryTypes",
+        "fqdnTooltip",
+        "fqdnMessage",
+        "fqdnError",
+        "fqdnErrorButton",
+        "cachePrefix",
+        "cacheIcon",
+        "completeTime",
+        "rpkiInvalid",
+        "rpkiValid",
+        "rpkiUnknown",
+        "rpkiUnverified",
+        "noCommunities",
+        "noValue",
+        "weightLowPreferred",
+        "weightHighPreferred",
+        "routePrefix",
+        "routeRpkiState",
+        "routeAsPath",
+        "routeNextHop",
+        "routeWeight",
+        "routeLocalPreference",
+        "routeMed",
+        "routeCommunities",
+        "routeOriginator",
+        "routePeer",
+        "routeAge",
+        "tracerouteHop",
+        "tracerouteIpAddress",
+        "tracerouteHostname",
+        "tracerouteAsn",
+        "tracerouteLoss",
+        "tracerouteSent",
+        "tracerouteLast",
+        "tracerouteAvg",
+        "tracerouteBest",
+        "tracerouteWorst",
+        "tracerouteNoValue",
+        "tracerouteNoRtt",
+        "copiedRoutes",
+        "copiedTraceroute",
+        "copiedTimestamp",
+        "copiedActive",
+        "copiedFiltered",
+        "copiedCandidate",
+        "copiedError",
+        "ipError",
+        "noIp",
+        "ipSelect",
+        "ipButton",
+        "ipLookupNotice",
+        "ipLookupConfirm",
+        "copyOutput",
+        "reloadQuery",
+        "submitQuery",
+        "resetForm",
+        "refreshCooldown",
+        "viewAsPath",
+        "asPathInternal",
+        "asPathAsn",
+        "asPathIxp",
+        "asPathPrivate",
+        "asSetOrigin",
+        "asSetOriginTooltip",
+        "copyLink",
+        "linkCopied",
+        "queryLink",
+        "asPathTitle",
+        "zoomIn",
+        "zoomOut",
+        "fitNodes",
+        "firstPage",
+        "previousPage",
+        "nextPage",
+        "lastPage",
+        "pageSize",
+        "pageSizeOption",
+        "pageCount",
+        "historyTitle",
+        "historyOpen",
+        "historyDelete",
+        "historyClearAll",
+        "historyClearConfirm",
+        "historyClearCancel",
+        "historyBack",
+        "historySavedAt",
+        "historyRerun",
+        "historyNewTarget",
+        "historyLocationUnavailable",
+        "historyVariableUnavailable",
+        "shareTitle",
+        "shareLoading",
+        "shareError",
+        "shareResultTime",
+        "shareExpires",
+        "shareRunQuery",
+        "shareNewQuery",
+        "shareResult",
+        "shareKeepFor",
+        "shareCreate",
+        "shareLink",
+        "shareNotice",
+        "shareDelete",
+        "shareDeleted",
+        "shareEarlierLink",
+        "shareDeleteScope",
+        "shareDeleteRotated",
+        "shareLinkExpired",
+        "shareMinute",
+        "shareMinutes",
+        "shareHour",
+        "shareHours",
+        "shareDay",
+        "shareDays",
+        "historyShared",
+        "historyShareKept",
+        "sharesTitle",
+        "sharesForget",
+        "sharesClearAll",
+        "sharesClearConfirm",
+        "sharesClearCancel",
+        "shareDeleteScopePage"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "Theme": {
+      "additionalProperties": false,
+      "description": "Validation model for theme variables.",
+      "properties": {
+        "colors": {
+          "$ref": "#/$defs/ThemeColors"
+        },
+        "defaultColorMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "light",
+                "dark"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fonts": {
+          "$ref": "#/$defs/ThemeFonts"
+        }
+      },
+      "required": [
+        "colors",
+        "defaultColorMode",
+        "fonts"
+      ],
+      "title": "Theme",
+      "type": "object"
+    },
+    "ThemeColors": {
+      "additionalProperties": false,
+      "description": "Validation model for theme colors.",
+      "properties": {
+        "black": {
+          "format": "color",
+          "type": "string"
+        },
+        "blue": {
+          "format": "color",
+          "type": "string"
+        },
+        "cyan": {
+          "format": "color",
+          "type": "string"
+        },
+        "danger": {
+          "format": "color",
+          "type": "string"
+        },
+        "dark": {
+          "format": "color",
+          "type": "string"
+        },
+        "error": {
+          "format": "color",
+          "type": "string"
+        },
+        "filtered": {
+          "format": "color",
+          "type": "string"
+        },
+        "gray": {
+          "format": "color",
+          "type": "string"
+        },
+        "green": {
+          "format": "color",
+          "type": "string"
+        },
+        "light": {
+          "format": "color",
+          "type": "string"
+        },
+        "orange": {
+          "format": "color",
+          "type": "string"
+        },
+        "pink": {
+          "format": "color",
+          "type": "string"
+        },
+        "primary": {
+          "format": "color",
+          "type": "string"
+        },
+        "purple": {
+          "format": "color",
+          "type": "string"
+        },
+        "red": {
+          "format": "color",
+          "type": "string"
+        },
+        "secondary": {
+          "format": "color",
+          "type": "string"
+        },
+        "success": {
+          "format": "color",
+          "type": "string"
+        },
+        "teal": {
+          "format": "color",
+          "type": "string"
+        },
+        "warning": {
+          "format": "color",
+          "type": "string"
+        },
+        "white": {
+          "format": "color",
+          "type": "string"
+        },
+        "yellow": {
+          "format": "color",
+          "type": "string"
+        }
+      },
+      "required": [
+        "black",
+        "white",
+        "dark",
+        "light",
+        "gray",
+        "filtered",
+        "red",
+        "orange",
+        "yellow",
+        "green",
+        "blue",
+        "teal",
+        "cyan",
+        "pink",
+        "purple",
+        "primary",
+        "secondary",
+        "success",
+        "warning",
+        "error",
+        "danger"
+      ],
+      "title": "ThemeColors",
+      "type": "object"
+    },
+    "ThemeFonts": {
+      "additionalProperties": false,
+      "description": "Validation model for theme fonts.",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "download": {
+          "type": "boolean"
+        },
+        "mono": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "body",
+        "mono",
+        "download"
+      ],
+      "title": "ThemeFonts",
+      "type": "object"
+    },
+    "TracerouteHop": {
+      "additionalProperties": false,
+      "description": "Individual hop in a traceroute.",
+      "properties": {
+        "allocated": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_rtt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Calculate average RTT from available measurements.",
+          "readOnly": true
+        },
+        "best_rtt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "display_ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hop_number": {
+          "type": "integer"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ip_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_rtt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "loss_pct": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "org": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prefix": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rir": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rtt1": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rtt2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rtt3": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sent_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "worst_rtt": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "hop_number",
+        "ip_address",
+        "display_ip",
+        "hostname",
+        "rtt1",
+        "rtt2",
+        "rtt3",
+        "loss_pct",
+        "sent_count",
+        "last_rtt",
+        "best_rtt",
+        "worst_rtt",
+        "asn",
+        "org",
+        "prefix",
+        "country",
+        "rir",
+        "allocated",
+        "avg_rtt"
+      ],
+      "title": "TracerouteHop",
+      "type": "object"
+    },
+    "TracerouteResult": {
+      "additionalProperties": false,
+      "description": "Complete traceroute result.",
+      "properties": {
+        "asn_organizations": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "hops": {
+          "items": {
+            "$ref": "#/$defs/TracerouteHop"
+          },
+          "type": "array"
+        },
+        "max_hops": {
+          "type": "integer"
+        },
+        "packet_size": {
+          "type": "integer"
+        },
+        "raw_output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "source",
+        "hops",
+        "max_hops",
+        "packet_size",
+        "raw_output",
+        "asn_organizations"
+      ],
+      "title": "TracerouteResult",
+      "type": "object"
+    },
+    "UICache": {
+      "additionalProperties": false,
+      "description": "UI: Cache.\n\nOnly what the UI reads. The full `Cache` model would fill in server-only fields,\nsuch as `refresh.min_interval`, with their defaults rather than the configured values.",
+      "properties": {
+        "refresh": {
+          "$ref": "#/$defs/UICacheRefresh"
+        },
+        "showText": {
+          "type": "boolean"
+        },
+        "timeout": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout",
+        "showText",
+        "refresh"
+      ],
+      "title": "UICache",
+      "type": "object"
+    },
+    "UICacheRefresh": {
+      "additionalProperties": false,
+      "description": "UI: Cache refresh.\n\nOnly `enable`: the UI learns the interval from `refresh_in` on each response.",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enable"
+      ],
+      "title": "UICacheRefresh",
+      "type": "object"
+    },
+    "UIContent": {
+      "additionalProperties": false,
+      "description": "UI: Content.",
+      "properties": {
+        "credit": {
+          "type": "string"
+        },
+        "greeting": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "credit",
+        "greeting"
+      ],
+      "title": "UIContent",
+      "type": "object"
+    },
+    "UIDevices": {
+      "additionalProperties": false,
+      "description": "UI: Devices.",
+      "properties": {
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locations": {
+          "items": {
+            "$ref": "#/$defs/UILocation"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "group",
+        "locations"
+      ],
+      "title": "UIDevices",
+      "type": "object"
+    },
+    "UIDirective": {
+      "additionalProperties": false,
+      "description": "UI: Directive.",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "fieldType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "groups": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "info": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "multiple": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retain": {
+          "type": "boolean"
+        },
+        "variables": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "fieldType",
+        "groups",
+        "description",
+        "info",
+        "options",
+        "variables",
+        "retain",
+        "multiple"
+      ],
+      "title": "UIDirective",
+      "type": "object"
+    },
+    "UILocation": {
+      "additionalProperties": false,
+      "description": "UI: Location (Device).",
+      "properties": {
+        "avatar": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "directives": {
+          "items": {
+            "$ref": "#/$defs/UIDirective"
+          },
+          "type": "array"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "group",
+        "avatar",
+        "description",
+        "directives"
+      ],
+      "title": "UILocation",
+      "type": "object"
+    },
+    "UIParameters": {
+      "additionalProperties": false,
+      "description": "UI Configuration Parameters.",
+      "properties": {
+        "cache": {
+          "$ref": "#/$defs/UICache"
+        },
+        "content": {
+          "$ref": "#/$defs/UIContent"
+        },
+        "developerMode": {
+          "type": "boolean"
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/UIDevices"
+          },
+          "type": "array"
+        },
+        "maxTargets": {
+          "description": "Most targets one query can include for a directive with `multiple`. The form stops offering another target at this limit, and the backend refuses a longer list.",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "messages": {
+          "$ref": "#/$defs/Messages"
+        },
+        "orgName": {
+          "description": "Your organization's name. This field is used in the UI & API documentation to set fields such as `<meta/>` HTML tags for SEO and the terms & conditions footer component.",
+          "type": "string"
+        },
+        "parsedDataFields": {
+          "items": {
+            "items": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "anyOf": [
+                  {
+                    "const": "left",
+                    "type": "string"
+                  },
+                  {
+                    "const": "center",
+                    "type": "string"
+                  },
+                  {
+                    "const": "right",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "primaryAsn": {
+          "description": "Your network's primary ASN. This field is used to set some useful defaults such as the subtitle and PeeringDB URL.",
+          "type": "string"
+        },
+        "requestTimeout": {
+          "description": "Global timeout in seconds for all requests. The frontend application (UI) uses this field's exact value when submitting queries. The backend application uses this field's value, minus one second, for its own timeout handling. This is to ensure a contextual timeout error is presented to the end user in the event of a backend application timeout.",
+          "type": "integer"
+        },
+        "share": {
+          "$ref": "#/$defs/UIShare"
+        },
+        "siteDescription": {
+          "description": "A short description of your Hyperglass site. This field is used in th UI & API documentation to set the `<meta name=\"description\"/>` tag. `{org_name}` may be used to insert the value of the `org_name` field.",
+          "type": "string"
+        },
+        "siteTitle": {
+          "description": "The name of your Hyperglass site. This field is used in the UI & API documentation to set fields such as the `<title/>` HTML tag, and the terms & conditions footer component.",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "web": {
+          "$ref": "#/$defs/WebPublic"
+        }
+      },
+      "required": [
+        "requestTimeout",
+        "primaryAsn",
+        "orgName",
+        "siteTitle",
+        "siteDescription",
+        "maxTargets",
+        "cache",
+        "share",
+        "web",
+        "messages",
+        "version",
+        "devices",
+        "parsedDataFields",
+        "content",
+        "developerMode"
+      ],
+      "title": "UIParameters",
+      "type": "object"
+    },
+    "UIShare": {
+      "additionalProperties": false,
+      "description": "UI: Share. Whether it is enabled and links are remembered, the times a visitor can keep a share for, and the default.",
+      "properties": {
+        "enable": {
+          "type": "boolean"
+        },
+        "rememberLinks": {
+          "type": "boolean"
+        },
+        "timeout": {
+          "type": "integer"
+        },
+        "timeoutChoices": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "enable",
+        "rememberLinks",
+        "timeout",
+        "timeoutChoices"
+      ],
+      "title": "UIShare",
+      "type": "object"
+    },
+    "WebPublic": {
+      "additionalProperties": false,
+      "description": "Public web configuration.",
+      "properties": {
+        "aspathEnrichment": {
+          "type": "boolean"
+        },
+        "credit": {
+          "$ref": "#/$defs/Credit"
+        },
+        "customHtml": {
+          "anyOf": [
+            {
+              "format": "file-path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "customJavascript": {
+          "anyOf": [
+            {
+              "format": "file-path",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dnsProvider": {
+          "$ref": "#/$defs/DnsOverHttps"
+        },
+        "greeting": {
+          "$ref": "#/$defs/Greeting"
+        },
+        "highlight": {
+          "items": {
+            "$ref": "#/$defs/HighlightPattern"
+          },
+          "type": "array"
+        },
+        "history": {
+          "$ref": "#/$defs/History"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "type": "array"
+        },
+        "locale": {
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$",
+          "type": "string"
+        },
+        "locationDisplayMode": {
+          "enum": [
+            "auto",
+            "dropdown",
+            "gallery"
+          ],
+          "type": "string"
+        },
+        "logo": {
+          "$ref": "#/$defs/LogoPublic"
+        },
+        "menus": {
+          "items": {
+            "$ref": "#/$defs/Menu"
+          },
+          "type": "array"
+        },
+        "myIp": {
+          "enum": [
+            "external",
+            "server",
+            "off"
+          ],
+          "type": "string"
+        },
+        "opengraph": {
+          "$ref": "#/$defs/OpenGraph"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme"
+        }
+      },
+      "required": [
+        "credit",
+        "dnsProvider",
+        "links",
+        "menus",
+        "greeting",
+        "logo",
+        "opengraph",
+        "text",
+        "theme",
+        "history",
+        "locationDisplayMode",
+        "myIp",
+        "aspathEnrichment",
+        "customJavascript",
+        "customHtml",
+        "highlight",
+        "locale"
+      ],
+      "title": "WebPublic",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/UIParameters"
+    },
+    {
+      "$ref": "#/$defs/QueryResponse"
+    },
+    {
+      "$ref": "#/$defs/BGPRouteTable"
+    },
+    {
+      "$ref": "#/$defs/TracerouteResult"
+    }
+  ],
+  "description": "Every model the UI receives from the backend.",
+  "title": "UISchema"
+}

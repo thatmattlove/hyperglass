@@ -11,6 +11,7 @@ import {
 import 'reactflow/dist/style.css';
 import { useConfig } from '~/context';
 import { useBreakpointValue, useColorValue, useStrf } from '~/hooks';
+import { isBGPOutput, isTracerouteOutput } from '~/types';
 import { Chart } from './chart';
 import { PathButton } from './path-button';
 
@@ -55,10 +56,10 @@ export const Path = (props: PathProps): JSX.Element => {
 
             // Collect unique ASNs from the output depending on type
             let asns: string[] = [];
-            if ('routes' in out) {
+            if (isBGPOutput(out)) {
               const all = out.routes.flatMap(route => route.as_path);
               asns = Array.from(new Set(all.map(asn => String(asn))));
-            } else if ('hops' in out) {
+            } else if (isTracerouteOutput(out)) {
               const all = out.hops.map(hop => hop.asn).filter((asn): asn is string => Boolean(asn));
               asns = Array.from(new Set(all.map(asn => String(asn))));
             }
