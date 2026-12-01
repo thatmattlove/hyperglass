@@ -95,7 +95,13 @@ describe('isSnapshot', () => {
         {
           ...result,
           format: 'application/json',
-          output: { vrf: 'default', count: 0, routes: [], winning_weight: 'high' },
+          output: {
+            vrf: 'default',
+            count: 0,
+            routes: [],
+            winning_weight: 'high',
+            asn_organizations: {},
+          },
         },
       ],
     });

@@ -14,7 +14,7 @@ function importFonts(userFonts: Theme.Fonts): ChakraTheme['fonts'] {
   };
 }
 
-function importColors(userColors: ThemeConfig['colors']): Theme.Colors {
+function importColors(userColors: Record<string, string>): Theme.Colors {
   const initial: Pick<Theme.Colors, 'blackSolid' | 'whiteSolid' | 'transparent' | 'current'> = {
     blackSolid: {
       50: '#444444',

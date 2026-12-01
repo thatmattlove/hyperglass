@@ -1,6 +1,7 @@
 import dagre from 'dagre';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
+import { isBGPOutput, isTracerouteOutput } from '~/types';
 import { formatHopASN, formatText, isBlankValue } from '~/util';
 
 import type { Edge, Node } from 'reactflow';
@@ -28,20 +29,6 @@ export function useElements(base: BasePath, data: AllStructuredResponses): FlowE
 }
 
 /**
- * Check if data contains BGP routes
- */
-function isBGPData(data: AllStructuredResponses): data is BGPStructuredOutput {
-  return 'routes' in data && Array.isArray(data.routes);
-}
-
-/**
- * Check if data contains traceroute hops
- */
-function isTracerouteData(data: AllStructuredResponses): data is TracerouteStructuredOutput {
-  return 'hops' in data && Array.isArray(data.hops);
-}
-
-/**
  * Calculate the positions for each AS Path.
  * @see https://github.com/MrBlenny/react-flow-chart/issues/61
  */
@@ -58,7 +45,7 @@ export function* buildElements(
   // `web.text.as_path_ixp` label.
   const pathGroupOrgs: Record<number, Array<string | undefined>> = {};
 
-  if (isBGPData(data)) {
+  if (isBGPOutput(data)) {
     // Handle BGP routes with AS paths
     const { routes } = data;
     asPaths = routes
@@ -79,7 +66,7 @@ export function* buildElements(
     } else {
       console.warn('BGP ASN organizations not found or empty');
     }
-  } else if (isTracerouteData(data)) {
+  } else if (isTracerouteOutput(data)) {
     // Handle traceroute hops - build AS path from hop ASNs
     const hopAsns: string[] = [];
     const hopOrgs: Array<string | undefined> = [];

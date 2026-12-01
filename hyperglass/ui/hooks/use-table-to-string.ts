@@ -121,11 +121,6 @@ export function useTableToString(
       if (typeof data !== 'undefined' && isStructuredOutput(data)) {
         // Handle BGP data
         if (isBGPStructuredOutput(data)) {
-          // Check if this is BGP data with routes
-          if (!('routes' in data.output) || !Array.isArray(data.output.routes)) {
-            return messages.noOutput; // Not BGP data, return early
-          }
-
           const tableStringParts = [
             formatText(web.text.copiedRoutes, { target: target.join(', ') }),
             formatText(web.text.copiedTimestamp, { timestamp: data.timestamp }),
@@ -186,10 +181,6 @@ export function useTableToString(
 
         // Handle Traceroute data
         else if (isTracerouteStructuredOutput(data)) {
-          if (!('hops' in data.output) || !Array.isArray(data.output.hops)) {
-            return messages.noOutput; // Not traceroute data, return early
-          }
-
           // Use the same formatting and placeholders as the on-screen table cells.
           const blank = web.text.tracerouteNoValue;
           const formatRTT = (rtt: number | null | undefined): string =>

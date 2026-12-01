@@ -43,12 +43,21 @@ const route: Route = {
   peer_rid: '',
   rpki_state: 3,
   filtered: false,
+  next_hop_asn: null,
+  next_hop_org: null,
+  next_hop_country: null,
 };
 
 const asSetRoute: Route = { ...route, prefix: '203.0.113.0/24', as_set_origin: true, source_as: 0 };
 
 function output(routes: Route[]): StructuredResponse {
-  return { vrf: 'default', count: routes.length, routes, winning_weight: 'high' };
+  return {
+    vrf: 'default',
+    count: routes.length,
+    routes,
+    winning_weight: 'high',
+    asn_organizations: {},
+  };
 }
 
 function copy(routes: Route[]): string {

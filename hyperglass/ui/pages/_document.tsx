@@ -6,14 +6,14 @@ import { googleFontUrl } from '~/util';
 import favicons from '../favicon-formats';
 
 import type { DocumentContext, DocumentInitialProps } from 'next/document';
-import type { Config, ThemeConfig } from '~/types';
+import type { Config, Theme, ThemeConfig } from '~/types';
 
 // Declare imported JSON type to avoid type errors when file is not present (testing).
 const config = (await import('../hyperglass.json')) as unknown as Config;
 
-interface DocumentExtra
-  extends DocumentInitialProps,
-    Pick<ThemeConfig, 'defaultColorMode' | 'fonts'> {
+interface DocumentExtra extends DocumentInitialProps, Pick<ThemeConfig, 'defaultColorMode'> {
+  /** Stylesheet URL of each font. */
+  fonts: Theme.Fonts;
   customJs: string;
   customHtml: string;
 }
