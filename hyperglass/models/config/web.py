@@ -227,6 +227,10 @@ class Text(HyperglassModel):
     # AS path chart: the name of an exchange point whose name isn't known, and of AS 0.
     as_path_ixp: str = "IXP"
     as_path_private: str = "Private/Unknown"
+    # Origin AS of a route whose AS path ends in an AS_SET, which has no single origin AS,
+    # and its tooltip.
+    as_set_origin: str = "AS_SET"
+    as_set_origin_tooltip: str = "The AS path ends in an AS_SET: the route has no single origin AS"
     # Results view: the button that copies a link to the query, its confirmation, and the
     # label of the field that shows the link when the clipboard isn't available.
     copy_link: str = "Copy Link"

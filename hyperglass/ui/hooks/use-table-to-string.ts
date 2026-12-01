@@ -152,6 +152,10 @@ export function useTableToString(
                 if (accessor === 'as_path') {
                   value = formatAsPath(value as number[], enrichments);
                 }
+                // A route whose AS path ends in an AS_SET has no single origin AS.
+                else if (accessor === 'source_as' && route.as_set_origin === true) {
+                  value = web.text.asSetOrigin;
+                }
                 // Special handling for next_hop with enrichment
                 else if (accessor === 'next_hop') {
                   // The next hop's tooltip label, as the route table shows it.

@@ -24,6 +24,8 @@ export declare global {
     med: number;
     local_preference: number;
     as_path: number[];
+    /** The AS path ends in an AS_SET, so the route has no single origin AS (`source_as` is 0). */
+    as_set_origin: boolean;
     communities: string[];
     next_hop: string;
     source_as: number;
