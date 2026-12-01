@@ -3,6 +3,7 @@
 # Standard Library
 import json
 import asyncio
+import inspect
 
 # Third Party
 import httpx
@@ -123,3 +124,51 @@ def test_unsupported_method_raises_external_error(transport, is_async):
 def test_webhook_provider_parse_setting(provider, parse):
     hook = Webhook(Http(provider=provider, host="https://hooks.example.net/hook"))
     assert hook.parse is parse
+
+
+P = inspect.Parameter
+
+
+@pytest.mark.parametrize("verb", (*VERBS, *(f"a{v}" for v in VERBS)))
+def test_verb_signature_and_docstring(verb):
+    method = getattr(HTTPClient, verb)
+    params = [(p.name, p.kind, p.default) for p in inspect.signature(method).parameters.values()]
+    assert params == [
+        ("self", P.POSITIONAL_OR_KEYWORD, P.empty),
+        ("endpoint", P.POSITIONAL_OR_KEYWORD, P.empty),
+        ("headers", P.POSITIONAL_OR_KEYWORD, None),
+        ("params", P.POSITIONAL_OR_KEYWORD, None),
+        ("data", P.POSITIONAL_OR_KEYWORD, None),
+        ("timeout", P.POSITIONAL_OR_KEYWORD, None),
+    ]
+    assert method.__doc__
+    assert inspect.iscoroutinefunction(method) is verb.startswith("a")
+
+
+def test_request_arguments_after_endpoint_are_keyword_only():
+    for request in (HTTPClient._request, HTTPClient._arequest):
+        kinds = {p.name: p.kind for p in inspect.signature(request).parameters.values()}
+        assert kinds["method"] == kinds["endpoint"] == P.POSITIONAL_OR_KEYWORD
+        assert all(
+            kind == P.KEYWORD_ONLY
+            for name, kind in kinds.items()
+            if name not in ("self", "method", "endpoint")
+        )
+
+
+class _Override(HTTPClient):
+    def _request(self, method, endpoint, **kwargs):
+        return ("sync", method, endpoint, kwargs)
+
+    async def _arequest(self, method, endpoint, **kwargs):
+        return ("async", method, endpoint, kwargs)
+
+
+@pytest.mark.parametrize("is_async", (False, True))
+def test_subclass_request_override_is_used(transport, is_async):
+    client = _Override(base_url="https://api.example.net")
+    result = _call(client, "get", is_async, "/x", params={"a": "1"})
+
+    assert result[:3] == ("async" if is_async else "sync", "GET", "/x")
+    assert result[3]["params"] == {"a": "1"}
+    assert transport["requests"] == []
