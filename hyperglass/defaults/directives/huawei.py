@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "Huawei_BGPASPath",
@@ -23,7 +24,7 @@ __all__ = (
 NAME = "Huawei VRP"
 PLATFORMS = ["huawei", "huawei_vrpv8"]
 
-Huawei_BGPRoute = BuiltinDirective(
+Huawei_BGPRoute, HuaweiBGPRouteTable = builtin_pair(
     id="__hyperglass_huawei_bgp_route__",
     name="BGP Route",
     rules=[
@@ -42,11 +43,10 @@ Huawei_BGPRoute = BuiltinDirective(
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
     plugins=["bgp_route_huawei", "bgp_routestr_huawei"],
-    table_output="__hyperglass_huawei_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-Huawei_BGPASPath = BuiltinDirective(
+Huawei_BGPASPath, HuaweiBGPASPathTable = builtin_pair(
     id="__hyperglass_huawei_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -64,11 +64,10 @@ Huawei_BGPASPath = BuiltinDirective(
         )
     ],
     field=Text(description="AS Path Regular Expression"),
-    table_output="__hyperglass_huawei_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-Huawei_BGPCommunity = BuiltinDirective(
+Huawei_BGPCommunity, HuaweiBGPCommunityTable = builtin_pair(
     id="__hyperglass_huawei_bgp_community__",
     name="BGP Community",
     rules=[
@@ -86,7 +85,6 @@ Huawei_BGPCommunity = BuiltinDirective(
         )
     ],
     field=Text(description="BGP Community String"),
-    table_output="__hyperglass_huawei_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -133,70 +131,5 @@ Huawei_Traceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-HuaweiBGPRouteTable = BuiltinDirective(
-    id="__hyperglass_huawei_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="display bgp routing-table {target} | no-more",
-            vrf_command="display bgp vpnv4 vpn-instance {vrf} routing-table {target} | no-more",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="display bgp ipv6 routing-table {target} | no-more",
-            vrf_command="display bgp vpnv6 vpn-instance {vrf} routing-table {target} | no-more",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-HuaweiBGPASPathTable = BuiltinDirective(
-    id="__hyperglass_huawei_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                "display bgp routing-table regular-expression {target}",
-                "display bgp ipv6 routing-table regular-expression {target}",
-            ],
-            vrf_commands=[
-                "display bgp vpnv4 vpn-instance {vrf} routing-table regular-expression {target}",
-                "display bgp vpnv6 vpn-instance {vrf} routing-table regular-expression {target}",
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-HuaweiBGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_huawei_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                "display bgp routing-table community {target}",
-                "display bgp ipv6 routing-table community {target}",
-            ],
-            vrf_commands=[
-                "display bgp vpnv4 vpn-instance {vrf} routing-table community {target}",
-                "display bgp vpnv6 vpn-instance {vrf} routing-table community {target}",
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

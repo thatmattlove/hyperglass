@@ -5,7 +5,7 @@ import typing as t
 import asyncio
 
 # Project
-from hyperglass.state import HyperglassState, use_state
+from hyperglass.state import HyperglassState, keys, use_state
 from hyperglass.exceptions.private import StateError
 
 
@@ -16,7 +16,7 @@ def _is_retryable(attr: t.Optional[str]) -> bool:
     which surfaces as a StateError. Referencing an attribute that does not exist
     on HyperglassState is a permanent programming error and must not be retried.
     """
-    return attr is None or attr in ("cache", "redis") or attr in HyperglassState.properties()
+    return attr is None or attr in keys.REDIS_ATTRS or attr in HyperglassState.properties()
 
 
 async def _get_state_with_retry(

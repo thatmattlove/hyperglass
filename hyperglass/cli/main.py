@@ -218,53 +218,49 @@ def _healthcheck(
         raise typer.Exit(1) from err
 
 
+def _inspect(obj: t.Any, title: str) -> t.Any:
+    """Render `obj` as a Rich `Inspect` panel showing its attribute values."""
+    # Third Party
+    from rich._inspect import Inspect  # Private: rich.inspect() prints and returns None.
+
+    return Inspect(
+        obj,
+        title=title,
+        docs=False,
+        methods=False,
+        dunder=False,
+        sort=True,
+        all=False,
+        value=True,
+        help=False,
+    )
+
+
+def _show_state_items(key: str, search: t.Optional[str]) -> None:
+    """Print the first state item in `key` whose ID or name matches `search`, or all of them."""
+    # Third Party
+    from rich.columns import Columns
+
+    # Project
+    from hyperglass.state import use_state
+
+    items = use_state(key)
+    if search is not None:
+        pattern = re.compile(search, re.IGNORECASE)
+        for item in items:
+            if pattern.match(item.id) or pattern.match(item.name):
+                echo._console.print(_inspect(item, item.name))
+                raise typer.Exit(0)
+
+    echo._console.print(Columns([_inspect(item, item.name) for item in items]))
+
+
 @cli.command(name="devices")
 def _devices(
     search: t.Optional[str] = typer.Argument(None, help="Device ID or Name Search Pattern"),
 ):
     """Show all configured devices"""
-    # Third Party
-    from rich.columns import Columns
-    from rich._inspect import Inspect  # Private: rich.inspect() prints and returns None.
-
-    # Project
-    from hyperglass.state import use_state
-
-    devices = use_state("devices")
-    if search is not None:
-        pattern = re.compile(search, re.IGNORECASE)
-        for device in devices:
-            if pattern.match(device.id) or pattern.match(device.name):
-                echo._console.print(
-                    Inspect(
-                        device,
-                        title=device.name,
-                        docs=False,
-                        methods=False,
-                        dunder=False,
-                        sort=True,
-                        all=False,
-                        value=True,
-                        help=False,
-                    )
-                )
-                raise typer.Exit(0)
-
-    panels = [
-        Inspect(
-            device,
-            title=device.name,
-            docs=False,
-            methods=False,
-            dunder=False,
-            sort=True,
-            all=False,
-            value=True,
-            help=False,
-        )
-        for device in devices
-    ]
-    echo._console.print(Columns(panels))
+    _show_state_items("devices", search)
 
 
 @cli.command(name="directives")
@@ -272,48 +268,7 @@ def _directives(
     search: t.Optional[str] = typer.Argument(None, help="Directive ID or Name Search Pattern"),
 ):
     """Show all configured directives"""
-    # Third Party
-    from rich.columns import Columns
-    from rich._inspect import Inspect  # Private: rich.inspect() prints and returns None.
-
-    # Project
-    from hyperglass.state import use_state
-
-    directives = use_state("directives")
-    if search is not None:
-        pattern = re.compile(search, re.IGNORECASE)
-        for directive in directives:
-            if pattern.match(directive.id) or pattern.match(directive.name):
-                echo._console.print(
-                    Inspect(
-                        directive,
-                        title=directive.name,
-                        docs=False,
-                        methods=False,
-                        dunder=False,
-                        sort=True,
-                        all=False,
-                        value=True,
-                        help=False,
-                    )
-                )
-                raise typer.Exit(0)
-
-    panels = [
-        Inspect(
-            directive,
-            title=directive.name,
-            docs=False,
-            methods=False,
-            dunder=False,
-            sort=True,
-            all=False,
-            value=True,
-            help=False,
-        )
-        for directive in directives
-    ]
-    echo._console.print(Columns(panels))
+    _show_state_items("directives", search)
 
 
 @cli.command(name="plugins")
@@ -362,9 +317,6 @@ def _params(
     # Standard Library
     from operator import attrgetter
 
-    # Third Party
-    from rich._inspect import Inspect  # Private: rich.inspect() prints and returns None.
-
     # Project
     from hyperglass.state import use_state
 
@@ -373,36 +325,13 @@ def _params(
         try:
             value = attrgetter(path)(params)
 
-            echo._console.print(
-                Inspect(
-                    value,
-                    title=f"params.{path}",
-                    docs=False,
-                    methods=False,
-                    dunder=False,
-                    sort=True,
-                    all=False,
-                    value=True,
-                    help=False,
-                )
-            )
+            echo._console.print(_inspect(value, f"params.{path}"))
             raise typer.Exit(0)
         except AttributeError:
             echo.error(f"{'params.' + path!r} does not exist")
             raise typer.Exit(1)
 
-    panel = Inspect(
-        params,
-        title="hyperglass Configuration Parameters",
-        docs=False,
-        methods=False,
-        dunder=False,
-        sort=True,
-        all=False,
-        value=True,
-        help=False,
-    )
-    echo._console.print(panel)
+    echo._console.print(_inspect(params, "hyperglass Configuration Parameters"))
 
 
 @cli.command(name="setup")

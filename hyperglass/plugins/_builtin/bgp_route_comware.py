@@ -13,7 +13,7 @@ from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_se
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 
 def _fields(text: str) -> dict[str, str]:
@@ -77,19 +77,15 @@ def parse_comware(text: str, vrf: str = "default") -> BGPRouteTable:
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 
-class BGPRoutePluginComware(OutputPlugin):
+class BGPRoutePluginComware(StructuredBGPPlugin):
     """Select Comware detail parsing only for the structured route directive."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("hp_comware",)
     directives: t.Sequence[str] = ("__hyperglass_hp_comware_bgp_route_table__",)
 
-    def process(self, *, output, query):
-        """Keep text mode and unsupported or incomplete responses intact."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_comware(text, query.device.vrf or "default")
-        except (ValueError, KeyError):
-            return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> BGPRouteTable:
+        """Parse the Comware prefix detail."""
+        return parse_comware(response, vrf)

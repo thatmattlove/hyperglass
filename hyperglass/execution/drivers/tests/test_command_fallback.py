@@ -8,13 +8,8 @@ import pytest
 from pydantic import ValidationError
 
 # Project
-from hyperglass.state import use_state
 from hyperglass.models.api import Query
-from hyperglass.state.hooks import _use_state
-from hyperglass.configuration import init_ui_params
 from hyperglass.models.directive import RuleWithIPv6, version_matches
-from hyperglass.defaults.directives import init_builtin_directives
-from hyperglass.models.config.params import Params
 from hyperglass.models.config.devices import Devices
 
 # Local
@@ -39,22 +34,13 @@ def _device(name, os_version):
 
 
 @pytest.fixture
-def state():
-    _use_state.cache_clear()
-    _state = use_state()
-    params = Params()
-    _state.cache.set("params", params)
-    _state.cache.set("directives", init_builtin_directives())
-    devices = Devices(
+def state(seeded_state):
+    return seeded_state(
         _device("ios15", "15.9(3)M6"),
         _device("iosxe", "17.18.02"),
         _device("unknown", None),
         _device("number", 15.9),
     )
-    _state.cache.set("devices", devices)
-    _state.cache.set("ui_params", init_ui_params(params=params, devices=devices))
-    yield _state
-    _state.clear()
 
 
 def _construct(state, location):

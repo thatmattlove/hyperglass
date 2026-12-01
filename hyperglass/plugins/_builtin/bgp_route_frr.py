@@ -5,23 +5,18 @@ import json
 import typing as t
 
 # Third Party
-from pydantic import PrivateAttr, ValidationError
+from pydantic import PrivateAttr
 
 # Project
-from hyperglass.log import log
 from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.parsing.frr import FRRBGPTable, frr_bgp_table
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 if t.TYPE_CHECKING:
     # Project
-    from hyperglass.models.data import OutputDataModel
-    from hyperglass.models.api.query import Query
-
-    # Local
-    from .._output import OutputType
+    from hyperglass.models.data import BGPRouteTable, OutputDataModel
 
 
 def _prefix_paths(prefix: str, paths: t.Union[t.Dict, t.List]) -> t.List:
@@ -54,62 +49,14 @@ def parse_frr(output: t.Sequence[str], vrf: t.Optional[str] = None) -> "OutputDa
     community queries). A single-prefix lookup does not report it, so the device's
     configured VRF is used, then `default`.
     """
-    result = None
-
-    _log = log.bind(plugin=BGPRoutePluginFrr.__name__)
-
-    for response in output:
-        try:
-            parsed = _load_response(response)
-
-            _log.debug("Pre-parsed data", data=parsed)
-
-            # A target that is not in the RIB returns an empty object.
-            if not parsed:
-                continue
-
-            # AS path and community queries return routes keyed by prefix: a list of
-            # summary paths, or with `json detail`, an object holding detail paths.
-            if "routes" in parsed:
-                tables = [
-                    FRRBGPTable(prefix=prefix, paths=_prefix_paths(prefix, paths))
-                    for prefix, paths in parsed["routes"].items()
-                ]
-            else:
-                tables = [FRRBGPTable(**parsed)]
-
-            if not tables:
-                continue
-
-            bgp_table = frr_bgp_table(tables, vrf=parsed.get("vrfName") or vrf or "default")
-            if result is None:
-                result = bgp_table
-            else:
-                result += bgp_table
-
-        except json.JSONDecodeError as err:
-            _log.bind(error=str(err)).critical("Failed to decode JSON")
-            raise ParsingError("Error parsing response data") from err
-
-        except KeyError as err:
-            _log.bind(key=str(err)).critical("Missing required key in response")
-            raise ParsingError("Error parsing response data") from err
-
-        except IndexError as err:
-            _log.critical(err)
-            raise ParsingError("Error parsing response data") from err
-
-        except ValidationError as err:
-            _log.critical(err)
-            raise ParsingError("Error parsing response data") from err
-
-    return result
+    return BGPRoutePluginFrr.parse_output(output, vrf=vrf or "default")
 
 
-class BGPRoutePluginFrr(OutputPlugin):
+class BGPRoutePluginFrr(StructuredBGPPlugin):
     """Coerce a FRR route table in JSON format to a standard BGP Table structure."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    text_fallback: t.ClassVar[bool] = False
     platforms: t.Sequence[str] = ("frr", "vyos", "sonic", "cumulus_linux")
     directives: t.Sequence[str] = (
         "__hyperglass_frr_bgp_route_table__",
@@ -126,16 +73,26 @@ class BGPRoutePluginFrr(OutputPlugin):
         "__hyperglass_cumulus_linux_bgp_community_table__",
     )
 
-    def process(self, *, output: "OutputType", query: "Query") -> "OutputType":
-        """Parse FRR response if data is a string (and is therefore unparsed)."""
-        should_process = all(
-            (
-                isinstance(output, (list, tuple)),
-                query.device.platform in self.platforms,
-                query.device.structured_output is True,
-                query.device.has_directives(*self.directives),
-            )
-        )
-        if should_process:
-            return parse_frr(output, vrf=getattr(query.device, "vrf", None))
-        return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> t.Optional["BGPRouteTable"]:
+        """Parse one FRR `show bgp ... json` response."""
+        parsed = _load_response(response)
+
+        # A target that is not in the RIB returns an empty object.
+        if not parsed:
+            return None
+
+        # AS path and community queries return routes keyed by prefix: a list of
+        # summary paths, or with `json detail`, an object holding detail paths.
+        if "routes" in parsed:
+            tables = [
+                FRRBGPTable(prefix=prefix, paths=_prefix_paths(prefix, paths))
+                for prefix, paths in parsed["routes"].items()
+            ]
+        else:
+            tables = [FRRBGPTable(**parsed)]
+
+        if not tables:
+            return None
+
+        return frr_bgp_table(tables, vrf=parsed.get("vrfName") or vrf)

@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "OS10_BGPRoute",
@@ -19,11 +20,10 @@ __all__ = (
 NAME = "Dell SmartFabric OS10"
 PLATFORMS = ["dell_os10"]
 
-OS10_BGPRoute = BuiltinDirective(
+OS10_BGPRoute, OS10_BGPRouteTable = builtin_pair(
     id="__hyperglass_dell_os10_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    table_output="__hyperglass_dell_os10_bgp_route_table__",
     field=Text(description="Exact prefix (addresses query /32 or /128)"),
     rules=[
         RuleWithIPv4(
@@ -37,9 +37,6 @@ OS10_BGPRoute = BuiltinDirective(
             vrf_command="show ip bgp vrf {vrf} ipv6 unicast {target}",
         ),
     ],
-)
-OS10_BGPRouteTable = OS10_BGPRoute.model_copy(
-    deep=True, update={"id": "__hyperglass_dell_os10_bgp_route_table__", "table_output": None}
 )
 OS10_BGPCommunity = BuiltinDirective(
     id="__hyperglass_dell_os10_bgp_community__",

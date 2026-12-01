@@ -8,6 +8,7 @@ from hyperglass.models.directive import (
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = (
     "OpenBGPD_BGPASPath",
@@ -23,7 +24,13 @@ __all__ = (
 NAME = "OpenBGPD"
 PLATFORMS = ["openbgpd"]
 
-OpenBGPD_BGPRoute = BuiltinDirective(
+
+def _json_detail(command: str) -> str:
+    """Return the table command: `bgpctl -j show rib detail` returns JSON with communities."""
+    return command.replace("bgpctl show rib ", "bgpctl -j show rib detail ", 1)
+
+
+OpenBGPD_BGPRoute, OpenBGPD_BGPRouteTable = builtin_pair(
     id="__hyperglass_openbgpd_bgp_route__",
     name="BGP Route",
     rules=[
@@ -38,12 +45,12 @@ OpenBGPD_BGPRoute = BuiltinDirective(
             command="bgpctl show rib inet6 {target}",
         ),
     ],
+    table_command=_json_detail,
     field=Text(description="IP Address, Prefix, or Hostname"),
-    table_output="__hyperglass_openbgpd_bgp_route_table__",
     platforms=PLATFORMS,
 )
 
-OpenBGPD_BGPASPath = BuiltinDirective(
+OpenBGPD_BGPASPath, OpenBGPD_BGPASPathTable = builtin_pair(
     id="__hyperglass_openbgpd_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -72,12 +79,12 @@ OpenBGPD_BGPASPath = BuiltinDirective(
             ],
         ),
     ],
+    table_command=_json_detail,
     field=Text(description="ASN, _ASN_, _ASN$, or ^ASN_"),
-    table_output="__hyperglass_openbgpd_bgp_aspath_table__",
     platforms=PLATFORMS,
 )
 
-OpenBGPD_BGPCommunity = BuiltinDirective(
+OpenBGPD_BGPCommunity, OpenBGPD_BGPCommunityTable = builtin_pair(
     id="__hyperglass_openbgpd_bgp_community__",
     name="BGP Community",
     rules=[
@@ -90,8 +97,8 @@ OpenBGPD_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
+    table_command=_json_detail,
     field=Text(description="BGP Community String"),
-    table_output="__hyperglass_openbgpd_bgp_community_table__",
     platforms=PLATFORMS,
 )
 
@@ -130,77 +137,5 @@ OpenBGPD_Traceroute = BuiltinDirective(
         ),
     ],
     field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-# `bgpctl -j show rib detail` returns JSON with communities for every path.
-
-OpenBGPD_BGPRouteTable = BuiltinDirective(
-    id="__hyperglass_openbgpd_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="bgpctl -j show rib detail inet {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="bgpctl -j show rib detail inet6 {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-OpenBGPD_BGPASPathTable = BuiltinDirective(
-    id="__hyperglass_openbgpd_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition=r"^_?[0-9]+\$$",
-            action="permit",
-            commands=[
-                "bgpctl -j show rib detail inet source-as {target}",
-                "bgpctl -j show rib detail inet6 source-as {target}",
-            ],
-        ),
-        RuleWithPattern(
-            condition=r"^\^[0-9]+_$",
-            action="permit",
-            commands=[
-                "bgpctl -j show rib detail inet peer-as {target}",
-                "bgpctl -j show rib detail inet6 peer-as {target}",
-            ],
-        ),
-        RuleWithPattern(
-            condition=r"^(?:[0-9]+|_[0-9]+_)$",
-            action="permit",
-            commands=[
-                "bgpctl -j show rib detail inet as {target}",
-                "bgpctl -j show rib detail inet6 as {target}",
-            ],
-        ),
-    ],
-    field=Text(description="ASN, _ASN_, _ASN$, or ^ASN_"),
-    platforms=PLATFORMS,
-)
-
-OpenBGPD_BGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_openbgpd_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                "bgpctl -j show rib detail inet community {target}",
-                "bgpctl -j show rib detail inet6 community {target}",
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
     platforms=PLATFORMS,
 )

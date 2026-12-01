@@ -15,7 +15,7 @@ from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
 # Project
 from hyperglass.log import log
 from hyperglass.util import get_driver, get_fmt_keys, resolve_hostname
-from hyperglass.state import use_state
+from hyperglass.state import keys, use_state
 from hyperglass.settings import Settings
 from hyperglass.constants import (
     DRIVER_MAP,
@@ -404,7 +404,7 @@ class Device(HyperglassModelWithId, extra="allow"):
         # recovery then rebuilds), use the device flag, as default params would.
         state = use_state()
         store = getattr(state, "redis", None)
-        params = store.get("params") if store is not None else state.params
+        params = store.get(keys.PARAMS) if store is not None else state.params
         structured = params.structured if params is not None else None
         builtins = directives.device_builtins(
             platform=platform,

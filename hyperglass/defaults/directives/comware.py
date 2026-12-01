@@ -2,17 +2,17 @@
 
 # Project
 from hyperglass.models.directive import Text, RuleWithIPv4, RuleWithIPv6, BuiltinDirective
+from hyperglass.defaults.directives import builtin_pair
 
 __all__ = ("Comware_BGPRoute", "Comware_BGPRouteTable", "Comware_Ping", "Comware_Traceroute")
 NAME = "HPE Comware 7"
 PLATFORMS = ["hp_comware"]
 
-Comware_BGPRoute = BuiltinDirective(
+Comware_BGPRoute, Comware_BGPRouteTable = builtin_pair(
     id="__hyperglass_hp_comware_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
     field=Text(description="Exact IP prefix (addresses query /32 or /128)"),
-    table_output="__hyperglass_hp_comware_bgp_route_table__",
     rules=[
         RuleWithIPv4(
             condition="0.0.0.0/0",
@@ -25,9 +25,6 @@ Comware_BGPRoute = BuiltinDirective(
             vrf_command="display bgp routing-table ipv6 unicast vpn-instance {vrf} {target}",
         ),
     ],
-)
-Comware_BGPRouteTable = Comware_BGPRoute.model_copy(
-    deep=True, update={"id": "__hyperglass_hp_comware_bgp_route_table__", "table_output": None}
 )
 Comware_Ping = BuiltinDirective(
     id="__hyperglass_hp_comware_ping__",

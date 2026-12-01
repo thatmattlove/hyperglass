@@ -13,7 +13,7 @@ from hyperglass.util import is_community, parse_as_path, parse_communities, as_p
 from hyperglass.models.data import BGPRouteTable
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 PEER = re.compile(r"^[ \t]*([\da-fA-F:.]+)[ \t]*\(([\d.]+)\)([^\n]*)", re.MULTILINE)
 
@@ -86,22 +86,18 @@ def parse_dell(text: str, vrf: str = "default") -> BGPRouteTable:
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 
-class BGPRoutePluginDell(OutputPlugin):
+class BGPRoutePluginDell(StructuredBGPPlugin):
     """Parse only detailed OS9 and OS10 route directives."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("dell_force10", "dell_os10")
     directives: t.Sequence[str] = (
         "__hyperglass_dell_force10_bgp_route_table__",
         "__hyperglass_dell_os10_bgp_route_table__",
     )
 
-    def process(self, *, output, query):
-        """Preserve unsupported replies as text."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_dell(text, query.device.vrf or "default")
-        except ValueError:
-            return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> BGPRouteTable:
+        """Parse the OS9 or OS10 prefix detail."""
+        return parse_dell(response, vrf)

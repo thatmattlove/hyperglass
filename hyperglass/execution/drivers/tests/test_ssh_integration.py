@@ -34,15 +34,9 @@ if t.TYPE_CHECKING:
     from hyperglass.state import HyperglassState
 
 # Project
-from hyperglass.state import use_state
 from hyperglass.models.api import Query
-from hyperglass.state.hooks import _use_state
-from hyperglass.configuration import init_ui_params
-from hyperglass.models.directive import Directives
 from hyperglass.exceptions.public import AuthError
 from hyperglass.execution.drivers import NetmikoConnection
-from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Devices
 
 SSH_HOST = os.getenv("HYPERGLASS_TEST_SSH_HOST")
 SSH_PORT = os.getenv("HYPERGLASS_TEST_SSH_PORT")
@@ -123,27 +117,12 @@ def devices() -> t.Sequence[t.Dict[str, t.Any]]:
 
 @pytest.fixture
 def state(
+    seeded_state,
     directives: t.Sequence[t.Dict[str, t.Any]],
     devices: t.Sequence[t.Dict[str, t.Any]],
-) -> t.Generator["HyperglassState", None, None]:
+) -> "HyperglassState":
     """Seed the isolated test store with the SSH devices and directives."""
-    _use_state.cache_clear()
-    _state = use_state()
-    _params = Params()
-    _directives = Directives.new(*directives)
-
-    # Params and directives first: devices and ui_params read them while validating.
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("params", _params)
-        pipeline.set("directives", _directives)
-
-    _devices = Devices(*devices)
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("devices", _devices)
-        pipeline.set("ui_params", init_ui_params(params=_params, devices=_devices))
-
-    yield _state
-    _state.clear()
+    return seeded_state(*devices, directives=directives)
 
 
 @pytest.mark.asyncio
