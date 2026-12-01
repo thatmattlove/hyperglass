@@ -50,7 +50,7 @@
     "reactflow": "^11.10.4",
     "remark-gfm": "^4.0.0",
     "string-format": "^2.0.0",
-    "typescript": "^5.9.3",
+    "typescript": "^7.0.0",
     "vest": "^6.0.0",
     "zustand": "^5.0.16"
   },
