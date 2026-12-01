@@ -101,6 +101,8 @@ interface _Text {
   as_path_asn: string;
   as_path_ixp: string;
   as_path_private: string;
+  as_set_origin: string;
+  as_set_origin_tooltip: string;
   copy_link: string;
   link_copied: string;
   query_link: string;

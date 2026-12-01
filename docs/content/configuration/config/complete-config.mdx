@@ -556,6 +556,8 @@ The "My IP" button automatically detects the user's public IP address and popula
 | `web.text.as_path_asn` | String | `AS{asn}` | Tooltip of an AS in a route's AS path, and its name in the AS path chart, when its organization isn't known. `{asn}` is the AS number. |
 | `web.text.as_path_ixp` | String | `IXP` | Name of an exchange point in the AS path chart when its name isn't known. |
 | `web.text.as_path_private` | String | `Private/Unknown` | Name of AS 0 in the AS path chart. |
+| `web.text.as_set_origin` | String | `AS_SET` | Origin AS of a route whose AS path ends in an AS_SET, which has no single origin AS, in the route table and the copied text. |
+| `web.text.as_set_origin_tooltip` | String | `The AS path ends in an AS_SET: the route has no single origin AS` | Tooltip of `web.text.as_set_origin` in the route table. |
 | `web.text.copy_link` | String | `Copy Link` | Tooltip and accessible name of the button that copies a link to the submitted query. |
 | `web.text.link_copied` | String | `Link copied` | Confirmation shown and announced after the link is copied. |
 | `web.text.query_link` | String | `Link to this query` | Label of the read-only field that shows the link when the browser can't copy it. |
@@ -1595,6 +1597,9 @@ web:
     # AS path chart: an exchange point whose name isn't known, and AS 0.
     as_path_ixp: "IXP"
     as_path_private: "Private/Unknown"
+    # Origin AS of a route whose AS path ends in an AS_SET, and its tooltip.
+    as_set_origin: "AS_SET"
+    as_set_origin_tooltip: "The AS path ends in an AS_SET: the route has no single origin AS"
     # Results view: copy a link to the query, its confirmation, and the label of the
     # field that shows the link when the clipboard isn't available.
     copy_link: "Copy Link"

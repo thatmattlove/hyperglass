@@ -139,6 +139,8 @@ const ROUTE_FIELDS: Record<string, (v: unknown) => boolean> = {
   communities: v => Array.isArray(v) && v.every(isString),
   next_hop: isString,
   source_as: isInteger,
+  // Absent from routes shared before the field existed.
+  as_set_origin: orNull(isBoolean),
   source_rid: isString,
   peer_rid: isString,
   // An index into the RPKI icons and colours.

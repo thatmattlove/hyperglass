@@ -46,6 +46,7 @@ const route: Route = {
   med: 0,
   local_preference: 100,
   as_path: [65001, 64496],
+  as_set_origin: false,
   communities: ['65001:100'],
   next_hop: '198.51.100.1',
   source_as: 64496,
