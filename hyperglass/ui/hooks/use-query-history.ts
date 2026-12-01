@@ -140,8 +140,8 @@ interface HistoryViewState {
  * The form values of a saved query, for `prefillForm`. Its query type by ID while one of
  * its locations still has that ID, else by name: the ID can change with the configuration
  * (or the first location can be gone, whose ID it was), and `prefillForm` matches a name
- * to each location's own directive. A query with several targets has none here, as the
- * form takes one.
+ * to each location's own directive. `prefillForm` keeps several targets only for a query
+ * type that takes several.
  */
 export function historyPrefill(
   query: HistoryQuery,
@@ -153,7 +153,7 @@ export function historyPrefill(
   return {
     queryLocation: query.queryLocation,
     queryType: hasId ? query.queryType : query.queryTypeName,
-    queryTarget: query.queryTarget.length === 1 ? query.queryTarget[0] : null,
+    queryTarget: query.queryTarget,
     queryVariables: query.queryVariables,
   };
 }

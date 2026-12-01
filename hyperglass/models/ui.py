@@ -25,6 +25,7 @@ class UIDirective(HyperglassModel):
     options: t.Optional[t.List[t.Dict[str, t.Any]]] = None
     variables: t.List[t.Dict[str, t.Any]] = []
     retain: bool
+    multiple: bool = False
 
 
 class UILocation(HyperglassModel):

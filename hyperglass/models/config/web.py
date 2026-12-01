@@ -135,6 +135,13 @@ class Text(HyperglassModel):
     query_location: str = "Location"
     query_type: str = "Query Type"
     query_target: str = "Target"
+    # Several targets, for a directive with `multiple`: the accessible name of each
+    # target's input, the button that adds a target, and the button that removes one
+    # (`{field}` is `query_target`, `{number}` the target's position and `{target}` the
+    # input's name or the option's label; formatted by Javascript).
+    target_number: str = "{field} {number}"
+    add_target: str = "Add {field}"
+    remove_target: str = "Remove {target}"
     # Shown on the location field when the selected locations share no query type.
     # `{locations}` is their names, joined with commas; `{query_location_plural}` and
     # `{query_type_plural}` are `query_location` and `query_type` with an English plural

@@ -10,6 +10,7 @@ interface _Messages {
   /** @deprecated Accepted but not displayed. Removed in 4.0 (#179). */
   feature_not_enabled: string;
   invalid_input: string;
+  too_many_targets: string;
   general: string;
   request_timeout: string;
   connection_error: string;
@@ -39,6 +40,9 @@ interface _Text {
   query_location: string;
   query_type: string;
   query_target: string;
+  target_number: string;
+  add_target: string;
+  remove_target: string;
   no_common_query_types: string;
   fqdn_tooltip: string;
   fqdn_message: string;
@@ -235,6 +239,8 @@ type _DirectiveBase = {
   variables?: _DirectiveVariable[];
   /** Whether results of this directive may be kept: in query history and share links. */
   retain: boolean;
+  /** Whether the directive takes several targets in one query. */
+  multiple: boolean;
 };
 
 type _DirectiveOption = {
@@ -307,6 +313,8 @@ interface _ConfigShallow {
   developer_mode: boolean;
   primary_asn: string;
   request_timeout: number;
+  /** Most targets one query can include for a directive that takes several. */
+  max_targets: number;
   org_name: string;
   site_title: string;
   site_description: string;

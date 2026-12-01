@@ -2,14 +2,19 @@
 
 # flake8: noqa
 # Standard Library
-from pathlib import Path
 import re
+import json
+import typing as t
+from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 
 # Third Party
 import pytest
 
 # Project
+from hyperglass.log import log
+from hyperglass.state import use_state
 from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -181,6 +186,66 @@ def test_juniper_empty_ipv4_keeps_ipv6_table(empty):
     assert table is not None
     assert table.count > 0
     assert [route.prefix for route in table.routes] == [route.prefix for route in expected.routes]
+
+
+DEVICE_ERROR = """<rpc-reply xmlns:junos="http://xml.juniper.net/junos/26.2R1.7/junos">
+    <xnm:error xmlns="http://xml.juniper.net/xnm/1.1/xnm" xmlns:xnm="http://xml.juniper.net/xnm/1.1/xnm">
+        <message>{message}</message>
+    </xnm:error>
+</rpc-reply>"""
+
+DEVICE_MESSAGE = "syntax error, expecting &lt;command&gt;"
+DEVICE_TEXT = "syntax error, expecting <command>"
+
+
+def _device_error(message: str = DEVICE_MESSAGE) -> str:
+    return DEVICE_ERROR.replace("{message}", message)
+
+
+def _capture_device_error(xml: str) -> t.Tuple[ParsingError, t.List[t.Any]]:
+    """Parse a device error reply, returning the raised error and the log records."""
+    records = []
+    sink = log.add(records.append, level="ERROR")
+    try:
+        with pytest.raises(ParsingError) as exc:
+            parse_juniper([xml])
+    finally:
+        log.remove(sink)
+    return exc.value, records
+
+
+def test_juniper_device_error_is_logged_not_returned():
+    """An error the device returns is logged, and never reaches the client (#547, #539)."""
+    # Project
+    from hyperglass.api.error_handlers import app_handler
+
+    error, records = _capture_device_error(_device_error())
+
+    assert error.message == "Device returned an error"
+    assert DEVICE_TEXT not in repr(error)
+    assert all(DEVICE_TEXT not in str(keyword) for keyword in error.keywords)
+    assert [r.record["extra"].get("error") for r in records if r.record["extra"].get("error")] == [
+        DEVICE_TEXT
+    ]
+
+    response = app_handler(
+        SimpleNamespace(method="POST", url=SimpleNamespace(path="/api/query")), error
+    )
+    assert DEVICE_TEXT not in json.dumps(response.content)
+    assert response.status_code == 500
+    assert response.content["output"] == use_state("params").messages.general
+
+
+def test_juniper_device_error_with_braces_is_logged_intact():
+    """Braces in the device's message are logged as sent, not read as placeholders (#547).
+
+    The device text must not go through `_safe_format`, which blanks `{...}`.
+    """
+    text = "unknown command {master:0} near {target}"
+    error, records = _capture_device_error(_device_error(text))
+
+    assert error.message == "Device returned an error"
+    assert text in [r.record["extra"].get("error") for r in records]
 
 
 ROUTE4 = Path(__file__).parent / "fixtures" / "juniper-live" / "route4.xml"
