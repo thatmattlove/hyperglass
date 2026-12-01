@@ -70,7 +70,9 @@ def parse_juniper(output: Sequence[str]) -> "OutputDataModel":  # noqa: C901
                 if "xnm:error" in parsed["rpc-reply"]:
                     if "message" in parsed["rpc-reply"]["xnm:error"]:
                         err = parsed["rpc-reply"]["xnm:error"]["message"]
-                        raise ParsingError('Error from device: "{}"', err)
+                        # Device text is logged, never returned to the client (#539).
+                        _log.bind(error=str(err)).error("Device returned an error")
+                        raise ParsingError("Device returned an error")
 
                 parsed_base = parsed["rpc-reply"]["route-information"]
             elif "route-information" in parsed.keys():
