@@ -65,6 +65,8 @@ interface LocationChangeExtra {
   clearErrors: UseFormClearErrors<FormData>;
   getDevice: UseDeviceReturn;
   text: Text;
+  /** `max_targets` from the configuration. The form does not offer more than this. */
+  maxTargets: number;
 }
 
 /**
@@ -445,6 +447,12 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
         form: { ...state.form, queryTarget: [first] },
         target: { display: first },
       }));
+    } else if (current?.multiple && queryTarget.length > extra.maxTargets) {
+      const kept = queryTarget.slice(0, extra.maxTargets);
+      set(state => ({
+        form: { ...state.form, queryTarget: kept },
+        target: { display: kept.join(', ') },
+      }));
     }
   },
 
@@ -519,11 +527,13 @@ const formState: StateCreator<FormStateType> = (set, get) => ({
     const wantedTargets = directive.multiple
       ? Array.from(new Set(prefill.queryTarget))
       : prefill.queryTarget.slice(0, 1);
-    const targets = wantedTargets.filter(
-      target =>
-        !CONTROL_CHARACTERS.test(target) &&
-        (!isSelectDirective(directive) || directive.options.some(o => o.value === target)),
-    );
+    const targets = wantedTargets
+      .filter(
+        target =>
+          !CONTROL_CHARACTERS.test(target) &&
+          (!isSelectDirective(directive) || directive.options.some(o => o.value === target)),
+      )
+      .slice(0, directive.multiple ? extra.maxTargets : wantedTargets.length);
     if (directive.fieldType !== null && targets.length > 0) {
       set(state => ({
         form: { ...state.form, queryTarget: targets },

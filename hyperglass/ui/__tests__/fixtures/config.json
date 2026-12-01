@@ -253,6 +253,7 @@
       ]
     }
   ],
+  "maxTargets": 10,
   "messages": {
     "authenticationError": "Authentication error occurred.",
     "connectionError": "Error connecting to {device_name}: {error}",
@@ -276,7 +277,8 @@
     "shareTooLarge": "This result is too large to share.",
     "shareUnavailable": "Sharing is unavailable right now. Please try again later.",
     "shareUnsupported": "This shared result was saved in a format this version can't show.",
-    "targetNotAllowed": "{target} is not allowed."
+    "targetNotAllowed": "{target} is not allowed.",
+    "tooManyTargets": "A query can include at most {limit} targets."
   },
   "orgName": "Example Network",
   "parsedDataFields": [

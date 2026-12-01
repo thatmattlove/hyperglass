@@ -36,6 +36,7 @@ primary_asn: 65000
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `request_timeout` | Integer | `90` | Global timeout in seconds for all requests. Frontend uses this exact value; backend uses value minus 1 second. |
+| `max_targets` | Integer | `10` | Most targets one query can include for a directive with `multiple`. From 1 to 100. |
 | `fake_output` | Boolean | `false` | Enable fake static output for development/testing purposes. |
 | `cors_origins` | Array | `[]` | List of allowed CORS hosts. By default, no CORS hosts are allowed. |
 | `plugins` | Array | `[]` | File names of common [plugins](/plugins) in the `plugins` folder of the application directory. The file extension is optional. Hyperglass ignores names with no matching file. |
@@ -43,6 +44,7 @@ primary_asn: 65000
 #### Example: System Configuration
 ```yaml filename="config.yaml"
 request_timeout: 120
+max_targets: 10
 fake_output: false  # Set to true for testing
 cors_origins:
   - "https://network-tools.example.com"
@@ -973,6 +975,11 @@ primary_asn: 64496
 # uses it minus one second. Default: 90
 request_timeout: 90
 
+# Most targets one query can include when a directive has multiple: true. The
+# form stops offering another target at this number, and a longer list is
+# refused with messages.too_many_targets. From 1 to 100. Default: 10
+max_targets: 10
+
 # Return static fake output instead of querying devices. For development and
 # testing only; no device access is needed. Default: false
 fake_output: false
@@ -1221,6 +1228,8 @@ messages:
   target_not_allowed: "{target} is not allowed."
   # The target is not valid for the query type. {target} is the target.
   invalid_input: "{target} is not valid."
+  # The query includes more targets than max_targets. {limit} is that number.
+  too_many_targets: "A query can include at most {limit} targets."
   # A general error. Seeing this may indicate a bug.
   general: "Something went wrong."
   # A configured object does not exist. {type} is the object type, {name} its name.

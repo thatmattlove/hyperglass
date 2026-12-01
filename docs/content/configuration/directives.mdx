@@ -37,6 +37,10 @@ Each target is validated on its own against the [rules](#rules), with the same c
 
 When several locations are selected, a query type takes several targets only if its directive has `multiple: true` on every selected location. Otherwise the form takes one target, and keeps only the first when a location is added.
 
+A query can include at most [`max_targets`](/configuration/config.mdx#top-level-parameters) targets (default 10). The form stops offering another input, another selected option, or another target from a link at that number, and the backend refuses a longer list with `messages.too_many_targets`.
+
+On a shell platform a bare `{target}` is quoted as one argument, so the joined list stays one argument (`ping '192.0.2.1 192.0.2.2'`). Put `{target}` inside a quoted word, as in `vtysh -c "show bgp community {target}"`, when the command should see the targets as separate words.
+
 ```yaml filename="directives.yaml"
 bgp-community-several:
     name: BGP Communities

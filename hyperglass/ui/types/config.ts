@@ -10,6 +10,7 @@ interface _Messages {
   /** @deprecated Accepted but not displayed. Removed in 4.0 (#179). */
   feature_not_enabled: string;
   invalid_input: string;
+  too_many_targets: string;
   general: string;
   request_timeout: string;
   connection_error: string;
@@ -310,6 +311,8 @@ interface _ConfigShallow {
   developer_mode: boolean;
   primary_asn: string;
   request_timeout: number;
+  /** Most targets one query can include for a directive that takes several. */
+  max_targets: number;
   org_name: string;
   site_title: string;
   site_description: string;

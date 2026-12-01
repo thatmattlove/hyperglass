@@ -5,13 +5,16 @@ import typing as t
 
 # Third Party
 import pytest
+from pydantic import ValidationError
 
 # Project
+from hyperglass.state import use_state
 from hyperglass.models.ui import UIDirective
 from hyperglass.models.api import Query
 from hyperglass.models.directive import Directive
-from hyperglass.exceptions.public import InputInvalid
+from hyperglass.exceptions.public import InputInvalid, TooManyTargets
 from hyperglass.exceptions.private import InputValidationError
+from hyperglass.models.config.params import Params
 
 # Local
 from .._construct import Construct
@@ -105,6 +108,36 @@ def test_targets_must_match_the_same_rule():
     """One command runs, so it can't be both rules' commands."""
     with pytest.raises(InputInvalid, match="same rule"):
         _query(["192.0.2.1", "2001:db8::1"])
+
+
+@pytest.mark.usefixtures("state")
+def test_target_list_over_the_default_limit_is_refused():
+    with pytest.raises(TooManyTargets, match="at most 10 targets"):
+        _query([f"65000:{i}" for i in range(1, 12)])
+
+
+@pytest.mark.usefixtures("state")
+def test_target_list_at_the_default_limit_is_one_command():
+    targets = [f"65000:{i}" for i in range(1, 11)]
+    assert _commands(targets) == ["show bgp community " + " | ".join(targets)]
+
+
+@pytest.mark.usefixtures("state")
+def test_configured_limit_is_what_the_backend_refuses():
+    use_state().cache.set("params", Params(max_targets=2))
+    with pytest.raises(TooManyTargets, match="at most 2 targets"):
+        _query(["65000:1", "65000:2", "65000:3"])
+    assert _commands(["65000:1", "65000:2"]) == ["show bgp community 65000:1 | 65000:2"]
+
+
+def test_max_targets_is_exported_and_bounded():
+    assert Params().max_targets == 10
+    assert Params().frontend()["max_targets"] == 10
+    assert Params(max_targets=4).frontend()["max_targets"] == 4
+    with pytest.raises(ValidationError):
+        Params(max_targets=0)
+    with pytest.raises(ValidationError):
+        Params(max_targets=101)
 
 
 @pytest.mark.usefixtures("state")

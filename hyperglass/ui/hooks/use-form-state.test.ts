@@ -56,7 +56,12 @@ function device(id: string): Device {
 }
 
 /** Call `locationChange` the way the form does, with spies for the form callbacks. */
-function changeLocations(locations: string[], devicesById = getDevice, text = testConfig.web.text) {
+function changeLocations(
+  locations: string[],
+  devicesById = getDevice,
+  text = testConfig.web.text,
+  maxTargets = 10,
+) {
   const setError = vi.fn();
   const clearErrors = vi.fn();
   useFormState.getState().locationChange(locations, {
@@ -64,6 +69,7 @@ function changeLocations(locations: string[], devicesById = getDevice, text = te
     clearErrors,
     getDevice: devicesById,
     text,
+    maxTargets,
   });
   return { setError, clearErrors };
 }
@@ -636,12 +642,16 @@ describe('useFormState', () => {
     function prefill(values: Partial<FormPrefill>, devicesById = getDevice) {
       const setError = vi.fn();
       const clearErrors = vi.fn();
-      useFormState
-        .getState()
-        .prefillForm(
-          { queryLocation: [], queryType: null, queryTarget: [], queryVariables: {}, ...values },
-          { setError, clearErrors, getDevice: devicesById, text: testConfig.web.text },
-        );
+      useFormState.getState().prefillForm(
+        { queryLocation: [], queryType: null, queryTarget: [], queryVariables: {}, ...values },
+        {
+          setError,
+          clearErrors,
+          getDevice: devicesById,
+          text: testConfig.web.text,
+          maxTargets: 10,
+        },
+      );
       return { setError, clearErrors };
     }
 
@@ -1440,6 +1450,7 @@ describe('a copied link, opened', () => {
       clearErrors: vi.fn(),
       getDevice: devicesById,
       text: testConfig.web.text,
+      maxTargets: 10,
     });
   }
 
@@ -1552,7 +1563,11 @@ describe('several targets (#576)', () => {
     };
   }
 
-  function prefill(values: Partial<FormPrefill>, devicesById: (id: string) => Device | null) {
+  function prefill(
+    values: Partial<FormPrefill>,
+    devicesById: (id: string) => Device | null,
+    maxTargets = 10,
+  ) {
     useFormState.getState().prefillForm(
       { queryLocation: [], queryType: null, queryTarget: [], queryVariables: {}, ...values },
       {
@@ -1560,6 +1575,7 @@ describe('several targets (#576)', () => {
         clearErrors: vi.fn(),
         getDevice: devicesById,
         text: testConfig.web.text,
+        maxTargets,
       },
     );
   }
@@ -1604,6 +1620,24 @@ describe('several targets (#576)', () => {
     expect(form.queryType).toBe('__hyperglass_juniper_bgp_route__');
     expect(form.queryTarget).toEqual(['192.0.2.1']);
     expect(target.display).toBe('192.0.2.1');
+  });
+
+  it('keeps only as many targets as the limit from a link', () => {
+    const byId = withMultiple({ router_one: ['BGP Route'], router_two: ['BGP Route'] });
+    prefill(
+      {
+        queryLocation: ['router_one'],
+        queryType: 'BGP Route',
+        queryTarget: ['192.0.2.1', '192.0.2.2', '192.0.2.3'],
+      },
+      byId,
+      2,
+    );
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1', '192.0.2.2']);
+
+    changeLocations(['router_one', 'router_two'], byId, testConfig.web.text, 1);
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1']);
+    expect(useFormState.getState().target.display).toBe('192.0.2.1');
   });
 
   it('fills every target of a link, each once, for a query type that takes several', () => {

@@ -1574,6 +1574,56 @@ describe('LookingGlassForm several targets (#576)', () => {
     return result;
   }
 
+  it('stops offering another target once the limit is reached', async () => {
+    const user = userEvent.setup();
+    const config = multipleConfig({ router_one: ['BGP Route'] });
+    config.maxTargets = 2;
+    renderWithProviders(<LookingGlassForm />, { config });
+    await chooseLocation('Router One');
+    await chooseQueryType('BGP Route');
+
+    await user.click(screen.getByRole('button', { name: addName }));
+    expect(screen.getByRole('textbox', { name: targetName(2) })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: addName })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: removeName(2) }));
+    expect(await screen.findByRole('button', { name: addName })).toBeInTheDocument();
+  });
+
+  it('fills only as many targets from a link as the limit allows', async () => {
+    const config = multipleConfig({ router_one: ['BGP Route'] });
+    config.maxTargets = 2;
+    openAddress(
+      '/?location=router_one&type=BGP+Route&target=192.0.2.1&target=192.0.2.2&target=192.0.2.3',
+      config,
+    );
+
+    expect(await screen.findByRole('textbox', { name: targetName(1) })).toHaveValue('192.0.2.1');
+    expect(screen.getByRole('textbox', { name: targetName(2) })).toHaveValue('192.0.2.2');
+    expect(screen.queryByRole('textbox', { name: targetName(3) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: addName })).not.toBeInTheDocument();
+    expect(useFormState.getState().form.queryTarget).toEqual(['192.0.2.1', '192.0.2.2']);
+  });
+
+  it('stops offering more options of a select once the limit is reached', async () => {
+    const config = multipleConfig({ router_three: ['Peer Communities'] });
+    config.maxTargets = 1;
+    renderWithProviders(<LookingGlassForm />, { config });
+    await chooseLocation('Router Three');
+    await chooseQueryType('Peer Communities');
+
+    const target = screen.getByRole('combobox', { name: web.text.queryTarget });
+    await userEvent.click(target);
+    await userEvent.click(within(await openMenu()).getByText('Peer routes'));
+
+    await userEvent.click(target);
+    const menu = await openMenu();
+    const customer = within(menu).getByText('Customer routes').closest('[id*="-option-"]');
+    expect(customer).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(within(menu).getByText('Customer routes'));
+    expect(useFormState.getState().form.queryTarget).toEqual(['65000:1']);
+  });
+
   it('fills several targets from a link with repeated targets', async () => {
     openAddress(
       '/?location=router_one&type=BGP+Route&target=192.0.2.1&target=2001%3Adb8%3A%3A1',

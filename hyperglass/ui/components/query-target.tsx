@@ -91,7 +91,7 @@ const inputStyle = {
 export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
   const { name, register, onChange, placeholder } = props;
 
-  const { web } = useConfig();
+  const { web, maxTargets } = useConfig();
   const strF = useStrf();
   const displayTarget = useFormState(s => s.target.display);
   const setTarget = useFormState(s => s.setTarget);
@@ -140,8 +140,10 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
     strF(web.text.targetNumber, { field: web.text.queryTarget, number: index + 1 });
 
   function setTargets(targets: string[]): void {
-    setTarget({ display: targets.join(', ') });
-    onChange({ field: name, value: targets });
+    // The same cap the backend enforces. A longer list is not offered.
+    const capped = targets.slice(0, maxTargets);
+    setTarget({ display: capped.join(', ') });
+    onChange({ field: name, value: capped });
   }
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>): void {
@@ -196,6 +198,10 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
         value={selectedMany}
         components={{ Option, MultiValueRemove }}
         onChange={handleMultiSelectChange}
+        isOptionDisabled={option =>
+          selectedMany.length >= maxTargets &&
+          !selectedMany.some(selected => selected.value === option.value)
+        }
         isError={'queryTarget' in errors}
       />
     );
@@ -248,16 +254,18 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
             )}
           </HStack>
         ))}
-        <Button
-          ref={addButton}
-          size="sm"
-          variant="ghost"
-          alignSelf="flex-start"
-          leftIcon={<DynamicIcon icon={{ fa: 'FaPlus' }} />}
-          onClick={addRow}
-        >
-          {strF(web.text.addTarget, { field: web.text.queryTarget })}
-        </Button>
+        {rows.length < maxTargets && (
+          <Button
+            ref={addButton}
+            size="sm"
+            variant="ghost"
+            alignSelf="flex-start"
+            leftIcon={<DynamicIcon icon={{ fa: 'FaPlus' }} />}
+            onClick={addRow}
+          >
+            {strF(web.text.addTarget, { field: web.text.queryTarget })}
+          </Button>
+        )}
       </Stack>
     );
   } else {

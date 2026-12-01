@@ -64,6 +64,13 @@ class ParamsPublic(HyperglassModel):
         title="Site Description",
         description='A short description of your Hyperglass site. This field is used in th UI & API documentation to set the `<meta name="description"/>` tag. `{org_name}` may be used to insert the value of the `org_name` field.',
     )
+    max_targets: int = Field(
+        10,
+        ge=1,
+        le=100,
+        title="Maximum Targets",
+        description="Most targets one query can include for a directive with `multiple`. The form stops offering another target at this limit, and the backend refuses a longer list.",
+    )
 
 
 class Params(ParamsPublic, HyperglassModel):
@@ -173,6 +180,7 @@ class Params(ParamsPublic, HyperglassModel):
                 "developer_mode": ...,
                 "primary_asn": ...,
                 "request_timeout": ...,
+                "max_targets": ...,
                 "org_name": ...,
                 "site_title": ...,
                 "site_description": ...,
