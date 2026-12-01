@@ -6,6 +6,8 @@ Devices that return structured or easily parsed data can display tables or JSON 
 
 Structured BGP results are available for Arista EOS, BIRD, Cisco IOS, IOS-XR and NX-OS, NVIDIA Cumulus Linux, Extreme EXOS, FRRouting, Huawei VRP, Juniper Junos, MikroTik RouterOS and SwitchOS, OpenBGPD, SONiC and VyOS 1.4 and later. Aruba AOS-CX, Dell OS9 and SmartFabric OS10, FortiGate, HPE Comware 7, IP Infusion OcNOS and PAN-OS have structured results for BGP route queries only. Their AS path and community queries, where the platform offers them, return text. Structured traceroute covers all these platforms and also Nokia SR OS, TNSR, Extreme VOSS and VyOS 1.3. See [structured output in Platforms](/platforms.mdx#structured-output) for the source command and limitations of each platform.
 
+When Hyperglass can't parse a structured BGP reply, a platform whose structured command prints text returns the device's text. Arista EOS, FRRouting, VyOS, SONiC, Cumulus Linux, OpenBGPD and Junos print JSON or XML, so they return an error instead.
+
 When structured output is available, Hyperglass can check the RPKI state of each returned BGP prefix using one of two methods:
 
 1. **From the router's perspective** - Uses the RPKI validation state as determined by the router itself
