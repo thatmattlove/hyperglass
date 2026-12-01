@@ -6,9 +6,11 @@ import re
 import json
 import math
 import shutil
+import signal
 import typing as t
 import asyncio
 import hashlib
+import contextlib
 from pathlib import Path
 
 # Project
@@ -23,6 +25,8 @@ if t.TYPE_CHECKING:
 PACKAGE_UI_DIR = Path(__file__).parent.parent / "ui"
 PACKAGE_PNPM_STORE = Path(__file__).parent.parent.parent / ".pnpm-store"
 UI_BUILD_DIR_NAME = ".ui"
+# Seconds to wait for a timed-out UI command to exit after it is killed.
+UI_COMMAND_KILL_WAIT = 5
 
 # Files and directories that the UI toolchain writes into the UI source tree.
 # They match by name at any depth. The runtime build workspace, the Python
@@ -278,15 +282,64 @@ def self_host_fonts(fonts: t.Dict[str, str], ui_dir: Path, download: bool = Fals
     return self_hosted
 
 
-def get_ui_build_timeout() -> t.Optional[int]:
-    """Read the UI build timeout from environment variables or set a default."""
-    timeout = None
+def get_ui_build_timeout(default: t.Optional[int] = None) -> t.Optional[int]:
+    """Return the timeout in seconds for one UI build command.
 
-    if "HYPERGLASS_UI_BUILD_TIMEOUT" in os.environ:
-        timeout = int(os.environ["HYPERGLASS_UI_BUILD_TIMEOUT"])
-        log.bind(timeout=timeout).debug("Found UI build timeout environment variable")
+    `HYPERGLASS_UI_BUILD_TIMEOUT`, read through Settings, overrides the
+    caller's default. `None` means no limit.
+    """
+    # Project
+    from hyperglass.settings import Settings
 
-    return timeout
+    if Settings.ui_build_timeout is not None:
+        log.bind(timeout=Settings.ui_build_timeout).debug("Using HYPERGLASS_UI_BUILD_TIMEOUT")
+        return Settings.ui_build_timeout
+
+    return default
+
+
+async def _run_ui_command(command: str, cwd: Path, timeout: t.Optional[int]) -> str:
+    """Run one UI toolchain command in `cwd` and return its output.
+
+    ### Raises
+        RuntimeError: Raised if the command exits non-zero.
+        RuntimeError: Raised if the command exceeds the timeout. The
+            command is killed first.
+    """
+    timeout = get_ui_build_timeout(timeout)
+
+    proc = await asyncio.create_subprocess_shell(
+        cmd=command,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        cwd=cwd,
+        env=_ui_subprocess_env(),
+        # Own process group, so a timeout can stop the shell and every
+        # pnpm or Next.js worker it started.
+        start_new_session=True,
+    )
+
+    try:
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    except asyncio.TimeoutError as err:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGKILL)
+        # On Python 3.11 to 3.13, wait() also waits for every process that
+        # holds the output pipes. Do not let one that survived block here.
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(proc.wait(), timeout=UI_COMMAND_KILL_WAIT)
+        raise RuntimeError(f"{timeout} second timeout exceeded while running `{command}`") from err
+
+    messages = stdout.decode("utf-8").strip()
+    errors = stderr.decode("utf-8").strip()
+
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"`{command}` exited with code {proc.returncode}"
+            f"\nMessages:\n{messages}\nErrors:\n{errors}"
+        )
+
+    return messages
 
 
 async def check_node_modules(ui_path: t.Optional[Path] = None) -> bool:
@@ -324,31 +377,7 @@ async def node_initial(
 ) -> str:
     """Initialize node_modules."""
 
-    ui_path = ui_path or PACKAGE_UI_DIR
-
-    env_timeout = get_ui_build_timeout()
-
-    if env_timeout is not None:
-        timeout = env_timeout
-
-    proc = await asyncio.create_subprocess_shell(
-        cmd="pnpm install",
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-        cwd=ui_path,
-        env=_ui_subprocess_env(),
-    )
-
-    stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-    messages = stdout.decode("utf-8").strip()
-    errors = stderr.decode("utf-8").strip()
-
-    if proc.returncode != 0:
-        raise RuntimeError(f"\nMessages:\n{messages}\nErrors:\n{errors}")
-
-    await proc.wait()
-
-    return messages
+    return await _run_ui_command("pnpm install", ui_path or PACKAGE_UI_DIR, timeout)
 
 
 async def build_ui(app_path: Path, ui_path: t.Optional[Path] = None):
@@ -356,49 +385,20 @@ async def build_ui(app_path: Path, ui_path: t.Optional[Path] = None):
 
     ### Raises
         RuntimeError: Raised if exit code is not 0.
-        RuntimeError: Raised when any other error occurs.
+        RuntimeError: Raised if `HYPERGLASS_UI_BUILD_TIMEOUT` is exceeded.
     """
-    timeout = get_ui_build_timeout()
-
     ui_dir = ui_path or PACKAGE_UI_DIR
     build_dir = app_path / "static" / "ui"
     out_dir = ui_dir / "out"
 
-    build_command = "node_modules/.bin/next build"
-
-    all_messages = []
-    try:
-        proc = await asyncio.create_subprocess_shell(
-            cmd=build_command,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            cwd=ui_dir,
-            env=_ui_subprocess_env(),
-        )
-
-        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
-        messages = stdout.decode("utf-8").strip()
-        errors = stderr.decode("utf-8").strip()
-
-        if proc.returncode != 0:
-            raise RuntimeError(f"\nMessages:\n{messages}\nErrors:\n{errors}")
-
-        await proc.wait()
-        all_messages.append(messages)
-
-    except asyncio.TimeoutError as err:
-        raise RuntimeError(f"{timeout} second timeout exceeded while building UI") from err
-
-    except Exception as err:
-        log.error(err)
-        raise RuntimeError(str(err)) from err
+    messages = await _run_ui_command("node_modules/.bin/next build", ui_dir, None)
 
     if build_dir.exists():
         shutil.rmtree(build_dir)
     shutil.copytree(src=out_dir, dst=build_dir, dirs_exist_ok=False)
     log.bind(src=out_dir, dst=build_dir).debug("Migrated Next.JS build output")
 
-    return "\n".join(all_messages)
+    return messages
 
 
 def generate_opengraph(
