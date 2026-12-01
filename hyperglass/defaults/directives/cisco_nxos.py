@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "CiscoNXOS_BGPASPath",
@@ -27,21 +24,15 @@ PLATFORMS = ["cisco_nxos"]
 CiscoNXOS_BGPRoute, CiscoNXOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_cisco_nxos_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show bgp ipv4 unicast {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
+    rules=ip_rules(
+        ipv4="show bgp ipv4 unicast {target}",
+        ipv6={
             # NX-OS has no longest-match BGP lookup for an IPv6 address; it needs the prefix.
-            le=127,
-            command="show bgp ipv6 unicast {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+            "le": 127,
+            "command": "show bgp ipv6 unicast {target}",
+        },
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -58,7 +49,7 @@ CiscoNXOS_BGPASPath, CiscoNXOS_BGPASPathTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -75,44 +66,28 @@ CiscoNXOS_BGPCommunity, CiscoNXOS_BGPCommunityTable = builtin_pair(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 CiscoNXOS_Ping = BuiltinDirective(
     id="__hyperglass_cisco_nxos_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping {target} source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping6 {target} source {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping {target} source {source4}",
+        ipv6="ping6 {target} source {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 CiscoNXOS_Traceroute = BuiltinDirective(
     id="__hyperglass_cisco_nxos_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute {target} source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute6 {target} source {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute {target} source {source4}",
+        ipv6="traceroute6 {target} source {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

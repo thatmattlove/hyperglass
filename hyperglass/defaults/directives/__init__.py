@@ -9,9 +9,68 @@ from pathlib import Path
 
 # Project
 from hyperglass.log import log
-from hyperglass.models.directive import Rule, Directives, BuiltinDirective
+from hyperglass.models.directive import (
+    Rule,
+    Text,
+    Directives,
+    RuleWithIPv4,
+    RuleWithIPv6,
+    BuiltinDirective,
+)
 
 TableCommand = t.Union[t.Callable[[str], str], t.Mapping[str, str]]
+FamilyRule = t.Union[str, t.Mapping[str, t.Any]]
+
+FieldName = t.Literal[
+    "target",
+    "host",
+    "prefix",
+    "exact_prefix",
+    "address_or_prefix",
+    "aspath",
+    "community",
+    "standard_community",
+]
+
+FIELD_DESCRIPTIONS: t.Dict[FieldName, str] = {
+    "target": "IP Address, Prefix, or Hostname",
+    "host": "IP address or hostname",
+    "prefix": "IP Prefix",
+    "exact_prefix": "Exact prefix (addresses query /32 or /128)",
+    "address_or_prefix": "IP address or prefix",
+    "aspath": "AS Path Regular Expression",
+    "community": "BGP Community String",
+    "standard_community": "Standard community (ASN:value)",
+}
+
+
+def text_field(name: FieldName) -> Text:
+    """Build a new instance of a `Text` field shared by several built-in directives."""
+    return Text(description=FIELD_DESCRIPTIONS[name])
+
+
+def ip_rules(
+    ipv4: t.Optional[FamilyRule] = None,
+    ipv6: t.Optional[FamilyRule] = None,
+    **shared: t.Any,
+) -> t.List[Rule]:
+    """Build the IPv4 rule for `0.0.0.0/0` and the IPv6 rule for `::/0`.
+
+    Each family is its command, or a mapping of that family's own rule fields. `shared`
+    holds the rule fields both families use. A field set in both raises a `TypeError`.
+    """
+
+    def family(value: t.Optional[FamilyRule]) -> t.Dict[str, t.Any]:
+        if value is None:
+            return {}
+        if isinstance(value, str):
+            return {"command": value}
+        return dict(value)
+
+    return [
+        RuleWithIPv4(condition="0.0.0.0/0", **shared, **family(ipv4)),
+        RuleWithIPv6(condition="::/0", **shared, **family(ipv6)),
+    ]
 
 
 def builtin_pair(

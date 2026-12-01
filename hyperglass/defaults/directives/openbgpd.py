@@ -3,12 +3,10 @@
 # Project
 from hyperglass.models.directive import (
     Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "OpenBGPD_BGPASPath",
@@ -33,20 +31,12 @@ def _json_detail(command: str) -> str:
 OpenBGPD_BGPRoute, OpenBGPD_BGPRouteTable = builtin_pair(
     id="__hyperglass_openbgpd_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="bgpctl show rib inet {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="bgpctl show rib inet6 {target}",
-        ),
-    ],
+    rules=ip_rules(
+        ipv4="bgpctl show rib inet {target}",
+        ipv6="bgpctl show rib inet6 {target}",
+    ),
     table_command=_json_detail,
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -98,44 +88,28 @@ OpenBGPD_BGPCommunity, OpenBGPD_BGPCommunityTable = builtin_pair(
         )
     ],
     table_command=_json_detail,
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 OpenBGPD_Ping = BuiltinDirective(
     id="__hyperglass_openbgpd_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping -4 -c 5 -I {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping -6 -c 5 -I {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping -4 -c 5 -I {source4} {target}",
+        ipv6="ping -6 -c 5 -I {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 OpenBGPD_Traceroute = BuiltinDirective(
     id="__hyperglass_openbgpd_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute -4 -w 1 -q 1 -s {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute -6 -w 1 -q 1 -s {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute -4 -w 1 -q 1 -s {source4} {target}",
+        ipv6="traceroute -6 -w 1 -q 1 -s {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

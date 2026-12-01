@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "AristaBGPRoute",
@@ -27,22 +24,18 @@ PLATFORMS = ["arista_eos"]
 AristaBGPRoute, AristaBGPRouteTable = builtin_pair(
     id="__hyperglass_arista_eos_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show ip bgp {target}",
-            vrf_command="show ip bgp {target} vrf {vrf}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show ipv6 bgp {target}",
-            vrf_command="show ipv6 bgp {target} vrf {vrf}",
-        ),
-    ],
+    rules=ip_rules(
+        ipv4={
+            "command": "show ip bgp {target}",
+            "vrf_command": "show ip bgp {target} vrf {vrf}",
+        },
+        ipv6={
+            "command": "show ipv6 bgp {target}",
+            "vrf_command": "show ipv6 bgp {target} vrf {vrf}",
+        },
+    ),
     table_command=lambda command: command + " | json",
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -64,7 +57,7 @@ AristaBGPASPath, AristaBGPASPathTable = builtin_pair(
         )
     ],
     table_command=lambda command: command + " | json",
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -99,7 +92,7 @@ AristaBGPCommunity, AristaBGPCommunityTable = builtin_pair(
             "show bgp ipv6 unicast community {target} detail vrf {vrf} | json"
         ),
     },
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
@@ -107,41 +100,33 @@ AristaBGPCommunity, AristaBGPCommunityTable = builtin_pair(
 AristaPing = BuiltinDirective(
     id="__hyperglass_arista_eos_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping ip {target} source {source4}",
-            vrf_command="ping vrf {vrf} ip {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping ipv6 {target} source {source6}",
-            vrf_command="ping vrf {vrf} ipv6 {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4={
+            "command": "ping ip {target} source {source4}",
+            "vrf_command": "ping vrf {vrf} ip {target}",
+        },
+        ipv6={
+            "command": "ping ipv6 {target} source {source6}",
+            "vrf_command": "ping vrf {vrf} ipv6 {target}",
+        },
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 AristaTraceroute = BuiltinDirective(
     id="__hyperglass_arista_eos_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute ip {target} source {source4}",
-            vrf_command="traceroute vrf {vrf} ip {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute ipv6 {target} source {source6}",
-            vrf_command="traceroute vrf {vrf} ipv6 {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4={
+            "command": "traceroute ip {target} source {source4}",
+            "vrf_command": "traceroute vrf {vrf} ip {target}",
+        },
+        ipv6={
+            "command": "traceroute ipv6 {target} source {source6}",
+            "vrf_command": "traceroute vrf {vrf} ipv6 {target}",
+        },
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

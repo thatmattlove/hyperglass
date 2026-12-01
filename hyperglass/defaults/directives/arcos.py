@@ -1,12 +1,7 @@
 """Arrcus ArcOS BGP commands over ConfD OpenConfig JSON."""
 
 # Project
-from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
-)
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = ("ARCOS_BGPRoute", "ARCOS_BGPRouteTable")
 NAME = "Arrcus ArcOS"
@@ -22,17 +17,9 @@ ARCOS_BGPRoute, ARCOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_arrcus_arcos_bgp_route__",
     name="BGP Route",
     platforms=PLATFORMS,
-    field=Text(description="Exact prefix (addresses query /32 or /128)"),
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            command=_SHOW,
-            vrf_command=_SHOW_VRF,
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            command=_SHOW,
-            vrf_command=_SHOW_VRF,
-        ),
-    ],
+    field=text_field("exact_prefix"),
+    rules=ip_rules(
+        command=_SHOW,
+        vrf_command=_SHOW_VRF,
+    ),
 )

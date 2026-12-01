@@ -6,12 +6,10 @@ no source option. Syntax from the upstream report in thatmattlove/hyperglass#245
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import ip_rules, text_field
 
 __all__ = (
     "VyOS13_BGPASPath",
@@ -27,19 +25,11 @@ PLATFORMS = ["vyos_1_3"]
 VyOS13_BGPRoute = BuiltinDirective(
     id="__hyperglass_vyos_1_3_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show ip bgp {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show ipv6 bgp {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="show ip bgp {target}",
+        ipv6="show ipv6 bgp {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -56,7 +46,7 @@ VyOS13_BGPASPath = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -73,44 +63,27 @@ VyOS13_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 VyOS13_Ping = BuiltinDirective(
     id="__hyperglass_vyos_1_3_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping {target} count 5 interface {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping {target} count 5 interface {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping {target} count 5 interface {source4}",
+        ipv6="ping {target} count 5 interface {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 VyOS13_Traceroute = BuiltinDirective(
     id="__hyperglass_vyos_1_3_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        command="traceroute {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

@@ -2,13 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
-from hyperglass.defaults.directives import builtin_pair
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "VyOS_BGPASPath",
@@ -42,22 +39,18 @@ def _vtysh_json(*options: str):
 VyOS_BGPRoute, VyOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_vyos_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show bgp ipv4 {target}",
-            vrf_command="show bgp vrf {vrf} ipv4 {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="show bgp ipv6 {target}",
-            vrf_command="show bgp vrf {vrf} ipv6 {target}",
-        ),
-    ],
+    rules=ip_rules(
+        ipv4={
+            "command": "show bgp ipv4 {target}",
+            "vrf_command": "show bgp vrf {vrf} ipv4 {target}",
+        },
+        ipv6={
+            "command": "show bgp ipv6 {target}",
+            "vrf_command": "show bgp vrf {vrf} ipv6 {target}",
+        },
+    ),
     table_command=_vtysh_json("json"),
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -79,7 +72,7 @@ VyOS_BGPASPath, VyOS_BGPASPathTable = builtin_pair(
         )
     ],
     table_command=_vtysh_json("json"),
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -101,48 +94,30 @@ VyOS_BGPCommunity, VyOS_BGPCommunityTable = builtin_pair(
         )
     ],
     table_command=_vtysh_json("json", "detail"),
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 VyOS_Ping = BuiltinDirective(
     id="__hyperglass_vyos_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping {target} count 5 interface {source4}",
-            vrf_command="ping {target} vrf {vrf} count 5",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping {target} count 5 interface {source6}",
-            vrf_command="ping {target} vrf {vrf} count 5",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping {target} count 5 interface {source4}",
+        ipv6="ping {target} count 5 interface {source6}",
+        vrf_command="ping {target} vrf {vrf} count 5",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 VyOS_Traceroute = BuiltinDirective(
     id="__hyperglass_vyos_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute {target} source-address {source4} icmp",
-            vrf_command="traceroute {target} vrf {vrf} icmp",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute {target} source-address {source6} icmp",
-            vrf_command="traceroute {target} vrf {vrf} icmp",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute {target} source-address {source4} icmp",
+        ipv6="traceroute {target} source-address {source6} icmp",
+        vrf_command="traceroute {target} vrf {vrf} icmp",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
