@@ -26,10 +26,12 @@ from .validation import (
     resolve_hostname,
     parse_communities,
     validate_platform,
+    as_path_ends_in_set,
 )
 from .system_info import cpu_count, check_python, get_system_info, get_node_version
 
 __all__ = (
+    "as_path_ends_in_set",
     "at_least",
     "check_path",
     "check_python",

@@ -50,6 +50,22 @@ def test_unknown_as_path_has_no_origin():
     assert route.source_as == 0
 
 
+@pytest.mark.parametrize("supplied", [0, None, 64999])
+def test_as_set_origin_is_unknown(supplied):
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    route = BGPRoute(
+        **ROUTE, as_path=[65000, 64999, 13335, 64512], as_set_origin=True, source_as=supplied
+    )
+    assert route.as_path == [65000, 64999, 13335, 64512]
+    assert route.source_as == 0
+
+
+def test_as_set_origin_defaults_to_false():
+    route = BGPRoute(**ROUTE, as_path=[64500, 64501])
+    assert route.as_set_origin is False
+    assert route.source_as == 64501
+
+
 def _route(**fields):
     return BGPRoute(**{**ROUTE, "as_path": [64500], **fields})
 

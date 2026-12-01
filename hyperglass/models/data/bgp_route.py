@@ -36,7 +36,15 @@ def defer_rpki() -> t.Iterator[None]:
         _DEFER_RPKI.reset(token)
 
 
-def _rpki_target(prefix: str, as_path: t.List[int], value: int) -> t.Union[t.Tuple[str, int], int]:
+# RFC 6811 section 2: a route whose AS path ends in an AS_SET has the origin NONE,
+# which matches no VRP. Such a route is looked up with AS 0, which no route can
+# originate (RFC 7607), and `_origin_state` turns a match into Invalid.
+NONE_ORIGIN = 0
+
+
+def _rpki_target(
+    prefix: str, as_path: t.List[int], value: int, as_set_origin: bool = False
+) -> t.Union[t.Tuple[str, int], int]:
     """Return the (prefix, origin ASN) pair to validate externally, or the final state."""
     if len(as_path) == 0:
         # Internal route, i.e. AS_PATH length 0: not validated.
@@ -48,8 +56,22 @@ def _rpki_target(prefix: str, as_path: t.List[int], value: int) -> t.Union[t.Tup
     # Only do external RPKI lookups for global prefixes.
     if not net.is_global:
         return value
+    if as_set_origin:
+        return (prefix, NONE_ORIGIN)
     # Last ASN in path is the origin.
     return (prefix, as_path[-1])
+
+
+def _origin_state(state: int, as_set_origin: bool) -> int:
+    """Return the RPKI state of a route from the state of its looked-up pair.
+
+    A route with the origin NONE is Invalid when any VRP covers its prefix and
+    NotFound otherwise (RFC 6811 section 2). The lookup with AS 0 is Valid only
+    for an AS 0 VRP, which covers the prefix but is no match for NONE.
+    """
+    if as_set_origin and state == RPKIState.VALID:
+        return RPKIState.INVALID
+    return state
 
 
 class BGPRoute(HyperglassModel):
@@ -62,6 +84,8 @@ class BGPRoute(HyperglassModel):
     med: int
     local_preference: int
     as_path: t.List[int]
+    # The AS path ends in an AS_SET, so the route has no single origin AS.
+    as_set_origin: bool = False
     communities: t.List[str]
     next_hop: str
     source_as: int = 0
@@ -128,8 +152,12 @@ class BGPRoute(HyperglassModel):
         path was originated inside this network: keep a local ASN the parser
         supplied (for example, the router's own AS), otherwise use `primary_asn`.
         A parser passes `None` when the device output holds no AS path at all;
-        the origin is then unknown and is reported as 0.
+        the origin is then unknown and is reported as 0. A path that ends in an
+        AS_SET has no single origin AS (RFC 6811 section 2), so its origin is
+        unknown too.
         """
+        if info.data.get("as_set_origin"):
+            return 0
         as_path = info.data.get("as_path") or []
         if as_path:
             return as_path[-1]
@@ -155,19 +183,21 @@ class BGPRoute(HyperglassModel):
                 return value
             # If external validation is enabled, validate the prefix & asn
             # with the configured RPKI backend.
-            target = _rpki_target(info.data.get("prefix", ""), info.data.get("as_path", []), value)
+            as_set_origin = info.data.get("as_set_origin", False)
+            target = _rpki_target(
+                info.data.get("prefix", ""), info.data.get("as_path", []), value, as_set_origin
+            )
             # An after-validator's return value is not coerced again, so return
             # a plain int rather than an RPKIState member.
             if isinstance(target, int):
                 return int(target)
-            return int(
-                rpki_state(
-                    prefix=target[0],
-                    asn=target[1],
-                    backend=structured.rpki.backend,
-                    rpki_server_url=structured.rpki.rpki_server_url,
-                )
+            state = rpki_state(
+                prefix=target[0],
+                asn=target[1],
+                backend=structured.rpki.backend,
+                rpki_server_url=structured.rpki.rpki_server_url,
             )
+            return int(_origin_state(state, as_set_origin))
 
         return value
 
@@ -204,7 +234,10 @@ class BGPRouteTable(HyperglassModel):
             table = handler(data)
             structured = use_state("params").structured
             if structured.rpki.mode == "external":
-                targets = [_rpki_target(r.prefix, r.as_path, r.rpki_state) for r in table.routes]
+                targets = [
+                    _rpki_target(r.prefix, r.as_path, r.rpki_state, r.as_set_origin)
+                    for r in table.routes
+                ]
                 states = rpki_states(
                     (target for target in targets if not isinstance(target, int)),
                     backend=structured.rpki.backend,
@@ -214,7 +247,8 @@ class BGPRouteTable(HyperglassModel):
                     if isinstance(target, int):
                         route.rpki_state = target
                     else:
-                        route.rpki_state = states[(str(target[0]), str(target[1]))]
+                        state = states[(str(target[0]), str(target[1]))]
+                        route.rpki_state = _origin_state(state, route.as_set_origin)
         return table
 
     def __init__(self, **kwargs):

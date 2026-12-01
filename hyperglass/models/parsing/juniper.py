@@ -8,7 +8,13 @@ from pydantic import ConfigDict, field_validator, model_validator
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, deep_convert_keys, parse_communities
+from hyperglass.util import (
+    parse_asn,
+    parse_as_path,
+    deep_convert_keys,
+    parse_communities,
+    as_path_ends_in_set,
+)
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -63,6 +69,7 @@ class JuniperRouteTableEntry(JuniperBase):
     local_preference: int
     metric: int = 0
     as_path: t.List[int] = []
+    as_set_origin: bool = False
     validation_state: int = 3
     next_hop: str
     peer_rid: str
@@ -107,6 +114,7 @@ class JuniperRouteTableEntry(JuniperBase):
         _path_attr = _merge_blocks(values.get("bgp_path_attributes"))
         _path_attr_agg = _path_attr.get("attr_aggregator", {}).get("attr_value", {})
         values["as_path"] = _path_attr.get("attr_as_path_effective", {}).get("attr_value", "")
+        values["as_set_origin"] = as_path_ends_in_set(values["as_path"])
         # Aggregator AS: used as the origin only when the AS path is empty.
         values["source_as"] = _path_attr_agg.get("aggr_as_number", 0)
         values["source_rid"] = _path_attr_agg.get("aggr_router_id", "")
@@ -223,6 +231,7 @@ class JuniperBGPTable(JuniperBase):
                         "med": route.metric,
                         "local_preference": route.local_preference,
                         "as_path": route.as_path,
+                        "as_set_origin": route.as_set_origin,
                         "communities": route.communities,
                         "next_hop": route.next_hop,
                         "source_as": route.source_as,

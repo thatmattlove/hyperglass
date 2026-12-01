@@ -189,11 +189,12 @@ ROUTE4 = Path(__file__).parent / "fixtures" / "juniper-live" / "route4.xml"
 @pytest.mark.parametrize(
     ("as_path_text", "as_path", "origin"),
     [
-        ("65000 64999 {13335 64512} I", [65000, 64999, 13335, 64512], 64512),
+        # A trailing AS_SET has no single origin AS (RFC 6811 section 2, #701).
+        ("65000 64999 {13335 64512} I", [65000, 64999, 13335, 64512], 0),
         (
             "65000 {64999 64998} 13335 {64512 64513} I",
             [65000, 64999, 64998, 13335, 64512, 64513],
-            64513,
+            0,
         ),
         ("65000 {64999 64998} 13335 I", [65000, 64999, 64998, 13335], 13335),
     ],
@@ -208,8 +209,10 @@ def test_juniper_bgp_route_as_set(as_path_text, as_path, origin, sample_path):
     route = _parse(sample).routes[0]
 
     assert route.as_path == as_path
-    # The origin is the last ASN in the path, as on every other platform.
+    # The origin is the last ASN in the path, as on every other platform, and
+    # unknown (0) when the path ends in an AS_SET.
     assert route.source_as == origin
+    assert route.as_set_origin is (origin == 0)
 
 
 @pytest.mark.parametrize(
@@ -296,4 +299,6 @@ def test_juniper_live_as_set(fixture, prefix):
 
     assert route.prefix == prefix
     assert route.as_path == [65000, 64500, 64501, 64502]
-    assert route.source_as == 64502
+    # The path ends in an AS_SET, so it has no single origin AS (#701).
+    assert route.as_set_origin is True
+    assert route.source_as == 0
