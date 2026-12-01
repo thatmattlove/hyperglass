@@ -5,7 +5,7 @@ import pytest
 import fakeredis
 
 # Project
-from hyperglass.state import manager, recovery, use_state
+from hyperglass.state import keys, manager, recovery, use_state
 from hyperglass.state.hooks import _use_state
 from hyperglass.defaults.directives import init_builtin_directives
 from hyperglass.models.config.params import Params
@@ -22,12 +22,12 @@ def isolated_redis(monkeypatch):
     _use_state.cache_clear()
     monkeypatch.setattr(manager, "Redis", lambda **kwargs: fakeredis.FakeRedis(server=server))
     state = use_state()
-    state.redis.set("params", Params())
-    state.redis.set("directives", init_builtin_directives())
+    state.redis.set(keys.PARAMS, Params())
+    state.redis.set(keys.DIRECTIVES, init_builtin_directives())
     # An empty plugin registry, registered and ready: plugin managers treat a missing one as
     # lost state.
-    state.redis.set(("plugins", "input"), [])
-    state.redis.set(("plugins", "output"), [])
-    state.redis.set(("plugins", "ready"), True)
+    state.redis.set(keys.plugins("input"), [])
+    state.redis.set(keys.plugins("output"), [])
+    state.redis.set(keys.PLUGINS_READY, True)
     yield
     _use_state.cache_clear()

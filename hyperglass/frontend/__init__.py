@@ -24,6 +24,21 @@ PACKAGE_UI_DIR = Path(__file__).parent.parent / "ui"
 PACKAGE_PNPM_STORE = Path(__file__).parent.parent.parent / ".pnpm-store"
 UI_BUILD_DIR_NAME = ".ui"
 
+# Files and directories that the UI toolchain writes into the UI source tree.
+# They match by name at any depth. The runtime build workspace, the Python
+# distributions (`[tool.hatch.build]` in pyproject.toml) and the container
+# build context (.dockerignore) all exclude them. Those two files cannot
+# import this tuple, so hyperglass/frontend/tests/test_build_artifacts.py
+# fails when either one differs from it.
+UI_BUILD_ARTIFACTS = (
+    "node_modules",
+    ".next",
+    "out",
+    ".env*",
+    "hyperglass.json",
+    "*.tsbuildinfo",
+)
+
 
 def _ui_subprocess_env() -> t.Dict[str, str]:
     """Return environment variables for pnpm/Next.js UI subprocesses."""
@@ -145,14 +160,7 @@ def _prepare_ui_build_dir(app_path: Path) -> Path:
         PACKAGE_UI_DIR,
         ui_dir,
         dirs_exist_ok=True,
-        ignore=shutil.ignore_patterns(
-            "node_modules",
-            ".next",
-            "out",
-            ".env*",
-            "hyperglass.json",
-            "*.tsbuildinfo",
-        ),
+        ignore=shutil.ignore_patterns(*UI_BUILD_ARTIFACTS),
     )
     package_node_modules = PACKAGE_UI_DIR / "node_modules"
     ui_node_modules = ui_dir / "node_modules"

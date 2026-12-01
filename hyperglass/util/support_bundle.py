@@ -13,7 +13,7 @@ from collections import deque
 
 # Project
 from hyperglass.log import JSON_LOG_FILE_NAME, TEXT_LOG_FILE_NAME
-from hyperglass.constants import __version__
+from hyperglass.constants import __version__, builtin_query_kind
 from hyperglass.exceptions import public, private
 from hyperglass.util.query_samples import resolve_path
 
@@ -28,7 +28,6 @@ _ERROR_TYPES = {
     for value in vars(module).values()
     if isinstance(value, type) and issubclass(value, BaseException)
 }
-_QUERY_KINDS = ("bgp_route", "bgp_aspath", "bgp_community", "ping", "traceroute")
 _TEXT_RECORD = re.compile(
     r"^\[(?P<level>ERROR|CRITICAL)\] \[(?P<time>\d{8} \d{2}:\d{2}:\d{2})\](?:\s|$)"
 )
@@ -52,14 +51,7 @@ def _error_type(value: t.Any) -> str:
 
 def _query_kind(value: t.Any) -> str:
     """Reduce built-in directive identifiers to a fixed query kind."""
-    if isinstance(value, str):
-        for kind in _QUERY_KINDS:
-            if value == kind or (
-                value.startswith("__hyperglass_")
-                and value.endswith((f"_{kind}__", f"_{kind}_table__"))
-            ):
-                return kind
-    return "custom"
+    return (isinstance(value, str) and builtin_query_kind(value)) or "custom"
 
 
 def _tail(path: Path, limit: int) -> t.List[str]:

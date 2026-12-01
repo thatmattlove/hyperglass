@@ -1,0 +1,42 @@
+name: Set up Node.js and pnpm
+description: >-
+  Sets up Node.js and, unless disabled, the pnpm version that the Dockerfile
+  installs, so CI and the image use the same pnpm.
+
+inputs:
+  node-version:
+    description: Node.js version.
+    required: true
+  pnpm:
+    description: Set to "false" to skip pnpm.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    # The Dockerfile is the one place that pins pnpm. CI and the image must
+    # match the lockfile format and the pnpm-workspace.yaml behaviour.
+    - name: Read the pnpm version from the Dockerfile
+      id: pnpm
+      if: ${{ inputs.pnpm == 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        versions=$(sed -n 's/.*pnpm@\([0-9][0-9.]*\).*/\1/p' "$GITHUB_WORKSPACE/Dockerfile")
+        if [ "$(printf '%s\n' "$versions" | grep -c .)" -ne 1 ]; then
+          echo "::error file=Dockerfile::Expected exactly one pnpm@<version> in the Dockerfile, found: ${versions:-none}"
+          exit 1
+        fi
+        echo "version=$versions" >> "$GITHUB_OUTPUT"
+
+    - name: Set up pnpm
+      if: ${{ inputs.pnpm == 'true' }}
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        version: ${{ steps.pnpm.outputs.version }}
