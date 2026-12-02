@@ -10,6 +10,7 @@ from contextvars import ContextVar
 from hyperglass.exceptions.private import StateError
 
 # Local
+from . import keys
 from .store import HyperglassState
 from ..settings import Settings
 
@@ -47,7 +48,7 @@ def _use_state(attr: t.Optional[str] = None) -> "HyperglassState":
     """
     if attr is None:
         return HyperglassState(settings=Settings)
-    if attr in ("cache", "redis"):
+    if attr in keys.REDIS_ATTRS:
         return HyperglassState(settings=Settings).cache
     if attr in HyperglassState.properties():
         return getattr(HyperglassState(settings=Settings), attr)

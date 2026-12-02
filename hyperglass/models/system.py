@@ -11,6 +11,7 @@ from pydantic import (
     FilePath,
     RedisDsn,
     SecretStr,
+    PositiveInt,
     DirectoryPath,
     IPvAnyAddress,
     ValidationInfo,
@@ -60,6 +61,10 @@ class HyperglassSettings(BaseSettings):
     ca_cert: t.Optional[FilePath] = None
     container: bool = False
     workers: t.Optional[int] = None
+    # Seconds each UI build command (`pnpm install`, `next build`) may run.
+    # When unset, `pnpm install` uses the caller's timeout and `next build`
+    # has no limit.
+    ui_build_timeout: t.Optional[PositiveInt] = None
 
     def __init__(self, **kwargs) -> None:
         """Create hyperglass Settings instance."""
@@ -91,6 +96,7 @@ class HyperglassSettings(BaseSettings):
                 "host",
                 "port",
                 "workers",
+                "ui_build_timeout",
             )
         )
         for attr in params:

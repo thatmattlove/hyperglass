@@ -13,7 +13,7 @@ from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_se
 from hyperglass.models.data import BGPRouteTable
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 HEADER = re.compile(r"^(?:VRF (\d+) )?BGP routing table entry for (\S+)", re.MULTILINE)
 PATH = re.compile(r"^  (Local|[\d({\[].*)$", re.MULTILINE)
@@ -75,22 +75,18 @@ def parse_fortinet(text: str) -> BGPRouteTable:
     )
 
 
-class BGPRoutePluginFortinet(OutputPlugin):
+class BGPRoutePluginFortinet(StructuredBGPPlugin):
     """Parse only the structured FortiOS route directive."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("fortinet",)
     directives: t.Sequence[str] = ("__hyperglass_fortinet_bgp_route_table__",)
 
-    def process(self, *, output, query):
-        """Leave unknown formats available as text."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
+    @classmethod
+    def parse_response(cls, response: str, **_: t.Any) -> t.Optional[BGPRouteTable]:
+        """Parse the FortiOS route detail."""
         # No result lets the query report an empty response instead of the device text.
-        if text.strip() == NOT_FOUND:
+        if response.strip() == NOT_FOUND:
             return None
-        try:
-            return parse_fortinet(text)
-        except ValueError:
-            return output
+        return parse_fortinet(response)

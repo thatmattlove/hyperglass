@@ -198,12 +198,14 @@ def test_runtime_queries_do_not_change_the_shared_builtins(config):
     from hyperglass.defaults.directives import init_builtin_directives
 
     shared = {directive.id: directive for directive in init_builtin_directives()}
+    original = shared["__hyperglass_frr_ping__"]
+    before = [rule._passed for rule in original.rules]
     with runtime() as state:
         directive = state.devices[0].directives["__hyperglass_frr_ping__"]
-        assert directive is not shared[directive.id]
+        assert directive is not original
         directive.validate_target("1.1.1.1")
         assert any(rule._passed for rule in directive.rules)
-    assert all(rule._passed is None for rule in shared[directive.id].rules)
+    assert [rule._passed for rule in original.rules] == before
 
 
 def test_cases_cover_offered_builtins_and_families(config):

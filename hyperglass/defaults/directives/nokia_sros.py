@@ -2,12 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import ip_rules, text_field
 
 __all__ = (
     "NokiaSROS_BGPASPath",
@@ -23,19 +21,11 @@ PLATFORMS = ["nokia_sros"]
 NokiaSROS_BGPRoute = BuiltinDirective(
     id="__hyperglass_nokia_sros_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="/show router bgp routes {target} ipv4 hunt",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="/show router bgp routes {target} ipv6 hunt",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="/show router bgp routes {target} ipv4 hunt",
+        ipv6="/show router bgp routes {target} ipv6 hunt",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -51,7 +41,7 @@ NokiaSROS_BGPASPath = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -67,44 +57,28 @@ NokiaSROS_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 NokiaSROS_Ping = BuiltinDirective(
     id="__hyperglass_nokia_sros_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="/ping {target} source-address {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="/ping {target} source-address {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="/ping {target} source-address {source4}",
+        ipv6="/ping {target} source-address {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 NokiaSROS_Traceroute = BuiltinDirective(
     id="__hyperglass_nokia_sros_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="/traceroute {target} source-address {source4} wait 2 seconds",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="/traceroute {target} source-address {source6} wait 2 seconds",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="/traceroute {target} source-address {source4} wait 2 seconds",
+        ipv6="/traceroute {target} source-address {source6} wait 2 seconds",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

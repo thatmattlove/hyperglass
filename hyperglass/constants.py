@@ -1,6 +1,7 @@
 """Constant definitions used throughout the application."""
 
 # Standard Library
+import typing as t
 from enum import IntEnum
 
 __name__ = "hyperglass"
@@ -36,9 +37,15 @@ class RPKIState(IntEnum):
     UNVERIFIED = 3
 
 
-TARGET_FORMAT_SPACE = ("huawei", "huawei_vrpv8")
+# Platform families: the device platform keys of one vendor's operating systems. Plugins,
+# drivers and checks reference these instead of repeating the keys.
+JUNIPER_PLATFORMS = ("juniper", "juniper_junos")
+HUAWEI_PLATFORMS = ("huawei", "huawei_vrpv8")
+MIKROTIK_PLATFORMS = ("mikrotik_routeros", "mikrotik_switchos")
+CISCO_PLATFORMS = ("cisco_ios", "cisco_xr", "cisco_nxos")
 
-TARGET_JUNIPER_ASPATH = ("juniper", "juniper_junos")
+# Platforms that take a prefix query target as `<address> <prefix length>`.
+TARGET_FORMAT_SPACE = HUAWEI_PLATFORMS
 
 # Additional parsers become supported with their directives and tests.
 SUPPORTED_STRUCTURED_OUTPUT = (
@@ -111,6 +118,20 @@ SUPPORTED_QUERY_TYPES = (
     "ping",
     "traceroute",
 )
+
+
+def builtin_query_kind(directive_id: str) -> t.Optional[str]:
+    """Return the query kind of a built-in directive id, or None for any other id.
+
+    A built-in id has the form `__hyperglass_<platform>_<kind>__`, with an optional
+    `_table` before the closing underscores.
+    """
+    if directive_id.startswith("__hyperglass_"):
+        for kind in SUPPORTED_QUERY_TYPES:
+            if directive_id.endswith((f"_{kind}__", f"_{kind}_table__")):
+                return kind
+    return None
+
 
 FUNC_COLOR_MAP = {
     "primary": "cyan",

@@ -78,6 +78,9 @@ function route(overrides: Partial<Route> = {}): Route {
     peer_rid: '192.0.2.11',
     rpki_state: 1,
     filtered: false,
+    next_hop_asn: null,
+    next_hop_org: null,
+    next_hop_country: null,
     ...overrides,
   };
 }
@@ -128,13 +131,13 @@ function tracerouteResult(hostname: string): Result {
     },
     labels: { location: 'Router One', queryType: 'Traceroute' },
     output: {
-      vrf: 'default',
       target: '2001:db8::5',
       source: '2001:db8::1',
       hops: [hop],
       max_hops: 30,
       packet_size: 64,
       raw_output: null,
+      asn_organizations: {},
     },
     format: 'application/json',
     timestamp: '2026-11-20 08:00:00',

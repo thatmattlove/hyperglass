@@ -20,6 +20,7 @@ from pydantic import (
 from hyperglass.log import log
 from hyperglass.types import Series
 from hyperglass.settings import Settings
+from hyperglass.constants import builtin_query_kind
 from hyperglass.exceptions.private import InputValidationError
 
 # Local
@@ -751,10 +752,7 @@ class BuiltinDirective(Directive, unique_by=("id", "table_output", "platforms"))
     @property
     def query_kind(self) -> str:
         """Return the query kind independently of the vendor and output variant."""
-        for kind in ("bgp_aspath", "bgp_community", "bgp_route", "traceroute", "ping"):
-            if self.id.endswith((f"_{kind}__", f"_{kind}_table__")):
-                return kind
-        return ""
+        return builtin_query_kind(self.id) or ""
 
     def validate_target(self, target: str) -> bool:
         """Reject command syntax in built-in BGP targets before rule validation."""

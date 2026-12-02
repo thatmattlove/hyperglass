@@ -7,15 +7,8 @@ from unittest.mock import Mock
 import pytest
 
 # Project
-from hyperglass.state import use_state
-from hyperglass.plugins import InputPluginManager
 from hyperglass.models.api import Query
-from hyperglass.state.hooks import _use_state
-from hyperglass.configuration import init_ui_params
 from hyperglass.plugins._builtin import BGPRoutePluginHuawei
-from hyperglass.defaults.directives import init_builtin_directives
-from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Devices
 
 # Local
 from .. import ssh_netmiko
@@ -34,20 +27,14 @@ CE12800_TRACE6 = "  traceroute to FD00:250:8::  30 hops max,60 bytes packet\n 1 
 
 
 @pytest.fixture(params=["huawei", "huawei_vrpv8"])
-def huawei_state(request):
+def huawei_state(request, seeded_state):
     """One default-table and one VRF Huawei device per platform key."""
-    _use_state.cache_clear()
-    state = use_state()
-    params = Params()
-    state.cache.set("params", params)
-    state.cache.set("directives", init_builtin_directives())
-    InputPluginManager().register(BGPRoutePluginHuawei)
     base = {
         "address": "127.0.0.1",
         "credential": {"username": "", "password": ""},
         "platform": request.param,
     }
-    devices = Devices(
+    return seeded_state(
         {**base, "name": "default", "attrs": {"source4": "10.250.8.1", "source6": "fd00:250:8::1"}},
         {
             **base,
@@ -55,11 +42,8 @@ def huawei_state(request):
             "vrf": "LAB",
             "attrs": {"source4": "192.0.2.108", "source6": "2001:db8:100::8"},
         },
+        plugins=[BGPRoutePluginHuawei],
     )
-    state.cache.set("devices", devices)
-    state.cache.set("ui_params", init_ui_params(params=params, devices=devices))
-    yield state
-    state.clear()
 
 
 def construct(state, location, query_type, target):

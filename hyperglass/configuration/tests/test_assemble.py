@@ -58,10 +58,11 @@ def test_startup_does_not_need_a_copy_of_the_builtins(no_files):
     # the copy only.
     (cached,) = use_state("directives").filter(PING)
     (original,) = shared.filter(PING)
+    before_query = [rule._passed for rule in original.rules]
     assert cached is not original
     cached.validate_target("192.0.2.1")
     assert any(rule._passed for rule in cached.rules)
-    assert all(rule._passed is None for rule in original.rules)
+    assert [rule._passed for rule in original.rules] == before_query
 
 
 def test_startup_reads_the_directives_file_once(no_files, monkeypatch):

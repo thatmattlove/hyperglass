@@ -5,17 +5,9 @@ import typing as t
 import pytest
 
 # Project
-from hyperglass.state import use_state
-from hyperglass.plugins import InputPluginManager
 from hyperglass.models.api import Query
-from hyperglass.state.hooks import _use_state
-from hyperglass.configuration import init_ui_params
-from hyperglass.models.directive import Directives
 from hyperglass.plugins._builtin import BGPRoutePluginHuawei
 from hyperglass.exceptions.private import ConfigError, InputValidationError
-from hyperglass.defaults.directives import init_builtin_directives
-from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Devices
 
 # Local
 from .._construct import Construct
@@ -23,11 +15,6 @@ from .._construct import Construct
 if t.TYPE_CHECKING:
     # Project
     from hyperglass.state import HyperglassState
-
-
-@pytest.fixture
-def params():
-    return {}
 
 
 @pytest.fixture
@@ -59,32 +46,12 @@ def directives():
 
 @pytest.fixture
 def state(
-    *,
-    params: t.Dict[str, t.Any],
+    seeded_state,
     directives: t.Sequence[t.Dict[str, t.Any]],
     devices: t.Sequence[t.Dict[str, t.Any]],
-) -> t.Generator["HyperglassState", None, None]:
+) -> "HyperglassState":
     """Test fixture to initialize Redis store."""
-    _use_state.cache_clear()
-    _state = use_state()
-    _params = Params(**params)
-    _directives = Directives.new(*directives)
-
-    with _state.cache.pipeline() as pipeline:
-        # Write params and directives to the cache first to avoid a race condition where ui_params
-        # or devices try to access params or directives before they're available.
-        pipeline.set("params", _params)
-        pipeline.set("directives", _directives)
-
-    _devices = Devices(*devices)
-    ui_params = init_ui_params(params=_params, devices=_devices)
-
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("devices", _devices)
-        pipeline.set("ui_params", ui_params)
-
-    yield _state
-    _state.clear()
+    return seeded_state(*devices, directives=directives)
 
 
 def test_construct(state):
@@ -128,15 +95,9 @@ def test_construct_normalizes_cidr_host_bits(state):
 
 
 @pytest.fixture
-def huawei_state():
+def huawei_state(seeded_state):
     """Two Huawei devices with built-in directives, text and structured."""
-    _use_state.cache_clear()
-    _state = use_state()
-    _params = Params()
-    _state.cache.set("params", _params)
-    _state.cache.set("directives", init_builtin_directives())
-    InputPluginManager().register(BGPRoutePluginHuawei)
-    _devices = Devices(
+    return seeded_state(
         *(
             {
                 "name": name,
@@ -147,12 +108,9 @@ def huawei_state():
                 "attrs": {"source4": "192.0.2.1", "source6": "2001:db8::1"},
             }
             for name, structured in (("text", False), ("structured", True))
-        )
+        ),
+        plugins=[BGPRoutePluginHuawei],
     )
-    _state.cache.set("devices", _devices)
-    _state.cache.set("ui_params", init_ui_params(params=_params, devices=_devices))
-    yield _state
-    _state.clear()
 
 
 @pytest.mark.parametrize(

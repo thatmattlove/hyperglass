@@ -19,8 +19,6 @@ from pathlib import Path
 import pytest
 
 # Project
-from hyperglass.state import use_state
-from hyperglass.models.config.params import Params
 from hyperglass.models.data.bgp_route import BGPRouteTable
 from hyperglass.models.parsing.mikrotik import MikrotikBGPTable
 from hyperglass.plugins._builtin.bgp_routestr_mikrotik import BGPSTRRoutePluginMikrotik
@@ -45,19 +43,9 @@ H - hw-offloaded; + - ecmp, B - blackhole
 
 
 @pytest.fixture
-def params() -> t.Dict[str, t.Any]:
-    return {}
-
-
-@pytest.fixture
-def state(*, params: t.Dict[str, t.Any]) -> t.Generator["HyperglassState", None, None]:
+def state(seeded_state) -> "HyperglassState":
     """Initialize Redis-backed state with params for BGPRoute validation."""
-    _state = use_state()
-    _params = Params(**params)
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("params", _params)
-    yield _state
-    _state.clear()
+    return seeded_state()
 
 
 @pytest.mark.parametrize("family,prefix", ((4, "1.1.1.0/24"), (6, "2606:4700::/44")))
