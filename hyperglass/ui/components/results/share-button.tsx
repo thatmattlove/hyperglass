@@ -19,7 +19,7 @@ import {
   Tooltip,
   useDisclosure,
 } from '@chakra-ui/react';
-import { forwardRef, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
 import {
@@ -409,7 +409,9 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
       placement="bottom-end"
       // Returned by `handleClose`, which knows whether the tooltip should follow.
       returnFocusOnClose={false}
-      initialFocusRef={current === null ? keepForRef : currentFieldRef}
+      initialFocusRef={
+        (current === null ? keepForRef : currentFieldRef) as RefObject<{ focus(): void }>
+      }
     >
       <Tooltip
         hasArrow
