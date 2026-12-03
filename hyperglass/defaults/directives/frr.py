@@ -2,12 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "FRRouting_BGPASPath",
@@ -23,29 +21,31 @@ __all__ = (
 NAME = "FRRouting"
 PLATFORMS = ["frr"]
 
-FRRouting_BGPRoute = BuiltinDirective(
+
+def _vtysh_options(*options: str):
+    """Return a table command builder that adds options inside the quoted vtysh command."""
+    return lambda command: command.removesuffix('"') + "".join(f" {o}" for o in options) + '"'
+
+
+FRRouting_BGPRoute, FRRouting_BGPRouteTable = builtin_pair(
     id="__hyperglass_frr_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command='vtysh -c "show bgp ipv4 unicast {target}"',
-            vrf_command='vtysh -c "show bgp vrf {vrf} ipv4 unicast {target}"',
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command='vtysh -c "show bgp ipv6 unicast {target}"',
-            vrf_command='vtysh -c "show bgp vrf {vrf} ipv6 unicast {target}"',
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    table_output="__hyperglass_frr_bgp_route_table__",
+    rules=ip_rules(
+        ipv4={
+            "command": 'vtysh -c "show bgp ipv4 unicast {target}"',
+            "vrf_command": 'vtysh -c "show bgp vrf {vrf} ipv4 unicast {target}"',
+        },
+        ipv6={
+            "command": 'vtysh -c "show bgp ipv6 unicast {target}"',
+            "vrf_command": 'vtysh -c "show bgp vrf {vrf} ipv6 unicast {target}"',
+        },
+    ),
+    table_command=_vtysh_options("json"),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
-FRRouting_BGPASPath = BuiltinDirective(
+FRRouting_BGPASPath, FRRouting_BGPASPathTable = builtin_pair(
     id="__hyperglass_frr_bgp_aspath__",
     name="BGP AS Path",
     rules=[
@@ -62,12 +62,13 @@ FRRouting_BGPASPath = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
-    table_output="__hyperglass_frr_bgp_aspath_table__",
+    # `regexp` has no `json detail` form, so these routes carry no communities.
+    table_command=_vtysh_options("json"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
-FRRouting_BGPCommunity = BuiltinDirective(
+FRRouting_BGPCommunity, FRRouting_BGPCommunityTable = builtin_pair(
     id="__hyperglass_frr_bgp_community__",
     name="BGP Community",
     rules=[
@@ -84,111 +85,29 @@ FRRouting_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
-    table_output="__hyperglass_frr_bgp_community_table__",
+    table_command=_vtysh_options("json", "detail"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 FRRouting_Ping = BuiltinDirective(
     id="__hyperglass_frr_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping -4 -c 5 -I {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping -6 -c 5 -I {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping -4 -c 5 -I {source4} {target}",
+        ipv6="ping -6 -c 5 -I {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 FRRouting_Traceroute = BuiltinDirective(
     id="__hyperglass_frr_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute -4 -n -q 1 -w 1 -s {source4} {target}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute -6 -n -q 1 -w 1 -s {source6} {target}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-FRRouting_BGPRouteTable = BuiltinDirective(
-    id="__hyperglass_frr_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command='vtysh -c "show bgp ipv4 unicast {target} json"',
-            vrf_command='vtysh -c "show bgp vrf {vrf} ipv4 unicast {target} json"',
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command='vtysh -c "show bgp ipv6 unicast {target} json"',
-            vrf_command='vtysh -c "show bgp vrf {vrf} ipv6 unicast {target} json"',
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-FRRouting_BGPASPathTable = BuiltinDirective(
-    id="__hyperglass_frr_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            # `regexp` has no `json detail` form, so these routes carry no communities.
-            commands=[
-                'vtysh -c "show bgp ipv4 unicast regexp {target} json"',
-                'vtysh -c "show bgp ipv6 unicast regexp {target} json"',
-            ],
-            vrf_commands=[
-                'vtysh -c "show bgp vrf {vrf} ipv4 unicast regexp {target} json"',
-                'vtysh -c "show bgp vrf {vrf} ipv6 unicast regexp {target} json"',
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-FRRouting_BGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_frr_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'vtysh -c "show bgp ipv4 unicast community {target} json detail"',
-                'vtysh -c "show bgp ipv6 unicast community {target} json detail"',
-            ],
-            vrf_commands=[
-                'vtysh -c "show bgp vrf {vrf} ipv4 unicast community {target} json detail"',
-                'vtysh -c "show bgp vrf {vrf} ipv6 unicast community {target} json detail"',
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
+    rules=ip_rules(
+        ipv4="traceroute -4 -n -q 1 -w 1 -s {source4} {target}",
+        ipv6="traceroute -6 -n -q 1 -w 1 -s {source6} {target}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

@@ -20,6 +20,7 @@ from pydantic import (
 from hyperglass.log import log
 from hyperglass.types import Series
 from hyperglass.settings import Settings
+from hyperglass.constants import builtin_query_kind
 from hyperglass.exceptions.private import InputValidationError
 
 # Local
@@ -145,6 +146,35 @@ def version_matches(version: t.Optional[str], spec: str) -> bool:
         if not _VERSION_OPERATORS[operator](actual[: len(wanted)], wanted):
             return False
     return True
+
+
+# Device attributes that built-in commands use only for a source address clause. A device
+# that does not set one runs the built-in without that clause, and the device selects the
+# source address (#518).
+OPTIONAL_SOURCE_ATTRS = ("source4", "source6")
+
+# An option word and its value placeholder, such as ` source {source4}`, ` -I {source4}`
+# or ` src-address={source4}`.
+_SOURCE_CLAUSE = re.compile(r"\s+[^\s{}]+(?:\s+|=)\{(source4|source6)\}")
+
+
+def unset_source_attrs(attrs: t.Mapping[str, str]) -> t.Set[str]:
+    """Return the optional source attributes that a device does not set or leaves empty."""
+    return {key for key in OPTIONAL_SOURCE_ATTRS if not str(attrs.get(key) or "").strip()}
+
+
+def omit_source(command: str, unset: t.Iterable[str]) -> t.Optional[str]:
+    """Remove the source clause of each unset source attribute from a built-in command.
+
+    Return `None` for a command that only sets the source and has no `{target}`, such as
+    FortiOS `execute ping-options source {source4}`, because the caller must not send it.
+    """
+    unset = set(unset)
+    if not any("{" + key + "}" in command for key in unset):
+        return command
+    if "{target}" not in command:
+        return None
+    return _SOURCE_CLAUSE.sub(lambda m: "" if m.group(1) in unset else m.group(0), command)
 
 
 class Rule(HyperglassModel):
@@ -579,15 +609,35 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
                 out_rules.append(rule)
         return out_rules
 
-    def validate_target(self, target: str) -> bool:
-        """Validate a target against all configured rules."""
+    def validate_target(self, target: t.Union[t.List[str], str]) -> bool:
+        """Validate a target against all configured rules.
+
+        A directive with `multiple` validates each target of a list on its own (#576). The
+        device runs one command with the targets joined, so they must match the same rule.
+        """
+        if isinstance(target, list) and self.multiple:
+            if len(target) == 0:
+                raise InputValidationError(error="No matched validation rules", target=target)
+            matched = [self.matching_rule(value) for value in target]
+            if any(rule is not matched[0] for rule in matched):
+                for rule in matched:
+                    rule._passed = False
+                raise InputValidationError(
+                    error="Targets must match the same rule", target=", ".join(target)
+                )
+            return True
+        self.matching_rule(target)
+        return True
+
+    def matching_rule(self, target: t.Union[t.List[str], str]) -> Rule:
+        """Return the first rule that accepts a target, or raise an error."""
         has_ip_rules = any(isinstance(rule, RuleWithIP) for rule in self.rules)
         for rule in self.rules:
             valid = rule.validate_target(target, multiple=self.multiple)
             if valid is True:
                 if has_ip_rules and not isinstance(rule, RuleWithIP):
                     self.check_address_class(rule, target)
-                return True
+                return rule
             continue
         raise InputValidationError(error="No matched validation rules", target=target)
 
@@ -670,6 +720,7 @@ class Directive(HyperglassUniqueModel, unique_by=("id", "table_output")):
             "description": self.field.description if self.field is not None else "",
             "info": None,
             "retain": self.retain,
+            "multiple": self.multiple,
         }
 
         if self.info is not None:
@@ -701,10 +752,7 @@ class BuiltinDirective(Directive, unique_by=("id", "table_output", "platforms"))
     @property
     def query_kind(self) -> str:
         """Return the query kind independently of the vendor and output variant."""
-        for kind in ("bgp_aspath", "bgp_community", "bgp_route", "traceroute", "ping"):
-            if self.id.endswith((f"_{kind}__", f"_{kind}_table__")):
-                return kind
-        return ""
+        return builtin_query_kind(self.id) or ""
 
     def validate_target(self, target: str) -> bool:
         """Reject command syntax in built-in BGP targets before rule validation."""
@@ -770,6 +818,13 @@ class Directives(MultiModel[Directive], model=Directive, unique_by="id"):
         """Get the table-output variant of a directive if it exists."""
         for _directive in self:
             if _directive.id == directive.table_output:
+                return _directive
+        return directive
+
+    def text_if_available(self, directive: "Directive") -> "Directive":
+        """Get the plain built-in whose table-output variant is `directive`, if any."""
+        for _directive in self:
+            if _directive._hyperglass_builtin is True and _directive.table_output == directive.id:
                 return _directive
         return directive
 

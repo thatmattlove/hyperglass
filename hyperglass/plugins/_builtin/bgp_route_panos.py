@@ -9,11 +9,11 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 PREFIX = re.compile(r"^\s*Prefix:[ \t]*(\S+)([ \t]*\*)?[ \t]*$", re.MULTILINE)
 FIELD = re.compile(r"^\s*([A-Za-z][A-Za-z ]*):[ \t]*([^\n]*)", re.MULTILINE)
@@ -30,6 +30,7 @@ def _path(prefix: re.Match, block: str) -> dict:
         "next_hop": str(ip_address(fields["Nexthop"].strip())),
         "active": bool(prefix[2]),
         "as_path": as_path,
+        "as_set_origin": as_path_ends_in_set(fields["AS Path"]),
         # Originator ID is not the neighbor router ID; Received from is a peer name.
         "source_rid": "",
         "peer_rid": "",
@@ -59,19 +60,15 @@ def parse_panos(text: str, vrf: str = "default") -> BGPRouteTable:
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 
-class BGPRoutePluginPANOS(OutputPlugin):
+class BGPRoutePluginPANOS(StructuredBGPPlugin):
     """Keep the advanced routing engine and summary output outside this parser."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("paloalto_panos",)
     directives: t.Sequence[str] = ("__hyperglass_paloalto_panos_bgp_route_table__",)
 
-    def process(self, *, output, query):
-        """Leave unknown formats available as text."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_panos(text, query.device.vrf or "default")
-        except ValueError:
-            return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> BGPRouteTable:
+        """Parse the PAN-OS loc-rib detail."""
+        return parse_panos(response, vrf)

@@ -121,11 +121,6 @@ export function useTableToString(
       if (typeof data !== 'undefined' && isStructuredOutput(data)) {
         // Handle BGP data
         if (isBGPStructuredOutput(data)) {
-          // Check if this is BGP data with routes
-          if (!('routes' in data.output) || !Array.isArray(data.output.routes)) {
-            return messages.noOutput; // Not BGP data, return early
-          }
-
           const tableStringParts = [
             formatText(web.text.copiedRoutes, { target: target.join(', ') }),
             formatText(web.text.copiedTimestamp, { timestamp: data.timestamp }),
@@ -151,6 +146,10 @@ export function useTableToString(
                 // Special handling for AS path with enrichment
                 if (accessor === 'as_path') {
                   value = formatAsPath(value as number[], enrichments);
+                }
+                // A route whose AS path ends in an AS_SET has no single origin AS.
+                else if (accessor === 'source_as' && route.as_set_origin === true) {
+                  value = web.text.asSetOrigin;
                 }
                 // Special handling for next_hop with enrichment
                 else if (accessor === 'next_hop') {
@@ -182,10 +181,6 @@ export function useTableToString(
 
         // Handle Traceroute data
         else if (isTracerouteStructuredOutput(data)) {
-          if (!('hops' in data.output) || !Array.isArray(data.output.hops)) {
-            return messages.noOutput; // Not traceroute data, return early
-          }
-
           // Use the same formatting and placeholders as the on-screen table cells.
           const blank = web.text.tracerouteNoValue;
           const formatRTT = (rtt: number | null | undefined): string =>

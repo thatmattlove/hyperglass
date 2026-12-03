@@ -74,3 +74,24 @@ def test_openbgpd_large_community():
 
 def test_openbgpd_empty_result():
     assert _process("empty.json") is None
+
+
+def test_openbgpd_as_set_origin():
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    device = MockDevice(
+        name="lab-openbgpd",
+        address="127.0.0.1",
+        group="Test Network",
+        credential={"username": "", "password": ""},
+        platform="openbgpd",
+        structured_output=True,
+        attrs={"source4": "192.0.2.1", "source6": "2001:db8::1"},
+    )
+    text = (FIXTURES / "route6.json").read_text()
+    assert '"aspath": "65000 37497 13335"' in text
+    text = text.replace('"aspath": "65000 37497 13335"', '"aspath": "65000 37497 {13335 64512}"')
+    query = type("Query", (), {"device": device})
+    result = BGPRoutePluginOpenBGPD().process(output=(text,), query=query)
+    route = next(r for r in result.routes if r.as_path == [65000, 37497, 13335, 64512])
+    assert route.as_set_origin is True
+    assert route.source_as == 0

@@ -41,6 +41,7 @@ __all__ = (
     "record_query_error",
     "record_query_success",
     "record_share",
+    "record_structured_fallback",
     "set_query_labels",
 )
 
@@ -91,6 +92,11 @@ SHARES = Counter(
     "hyperglass_share_requests",
     "Share API requests, by operation (create, read or delete) and result.",
     ("operation", "result"),
+)
+STRUCTURED_FALLBACKS = Counter(
+    "hyperglass_structured_fallbacks",
+    "Structured replies that could not be parsed and were returned as text, by platform.",
+    ("platform",),
 )
 BUILD_INFO = Gauge(
     "hyperglass_build_info",
@@ -177,6 +183,12 @@ def record_query_success(request: Request) -> None:
 def record_share(operation: t.Literal["create", "read", "delete"], result: str) -> None:
     """Record the result of a share request; `result` is one of a fixed set per operation."""
     SHARES.labels(operation, result).inc()
+
+
+@_never_raise
+def record_structured_fallback(platform: str) -> None:
+    """Record a structured reply returned as text because it could not be parsed."""
+    STRUCTURED_FALLBACKS.labels(platform).inc()
 
 
 @_never_raise

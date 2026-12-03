@@ -95,7 +95,13 @@ describe('isSnapshot', () => {
         {
           ...result,
           format: 'application/json',
-          output: { vrf: 'default', count: 0, routes: [], winning_weight: 'high' },
+          output: {
+            vrf: 'default',
+            count: 0,
+            routes: [],
+            winning_weight: 'high',
+            asn_organizations: {},
+          },
         },
       ],
     });
@@ -263,6 +269,15 @@ describe('isSnapshot with structured output', () => {
     expect(isSnapshot(bgp({ routes: [{ ...route, next_hop_asn: 'AS13335' }] }))).toBe(true);
     // A next hop on an exchange's peering LAN: the enrichment's ASN is `IXP`.
     expect(isSnapshot(bgp({ routes: [{ ...route, next_hop_asn: 'ASIXP' }] }))).toBe(true);
+  });
+
+  // A route whose AS path ends in an AS_SET (#727); routes shared before the field have none.
+  it.each([true, false, null, undefined])('accepts a route with as_set_origin %j', value => {
+    expect(isSnapshot(bgp({ routes: [{ ...route, as_set_origin: value }] }))).toBe(true);
+  });
+
+  it('refuses an as_set_origin that is not a boolean', () => {
+    expect(isSnapshot(bgp({ routes: [{ ...route, as_set_origin: 'true' }] }))).toBe(false);
   });
 
   it.each(['AS__proto__', 'ASconstructor', 'AStoString', 'AS', 'IXP', 'AS13335x'])(

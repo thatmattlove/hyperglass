@@ -3,7 +3,7 @@
 # Standard Library
 import json as _json
 import string
-from typing import Any, Set, Dict, List, Union, Literal, Optional
+from typing import Any, Set, Dict, List, Union, Literal, Optional, Sequence
 
 # Third Party
 from pydantic import ValidationError
@@ -35,6 +35,14 @@ class _BlankingFormatter(string.Formatter):
 
 class HyperglassError(Exception):
     """hyperglass base exception."""
+
+    _level: ErrorLevel = "warning"
+
+    def __init_subclass__(cls, *, level: Optional[ErrorLevel] = None, **kwargs: Any) -> None:
+        """Override the error level from the subclass definition."""
+        super().__init_subclass__(**kwargs)
+        if level is not None:
+            cls._level = level
 
     def __init__(
         self,
@@ -89,7 +97,8 @@ class HyperglassError(Exception):
             return str(template)
 
     @staticmethod
-    def _parse_pydantic_errors(*errors: Dict[str, Any]) -> str:
+    def _format_validation_errors(errors: Sequence[Dict[str, Any]]) -> str:
+        """Format Pydantic validation errors as one field and error pair per error."""
         errs = ("\n",)
 
         for err in errors:
@@ -97,6 +106,21 @@ class HyperglassError(Exception):
             errs += (f"Field: {loc}\n  Error: {err['msg']}\n",)
 
         return "\n".join(errs)
+
+    def _init_formatted(self, template: str, kwargs: Dict[str, Any]) -> None:
+        """Format `template` with keyword arguments and initialize the error.
+
+        An `error` keyword argument is itself formatted with the other
+        keyword arguments first. Every keyword argument value becomes a
+        keyword of the error.
+        """
+        if "error" in kwargs:
+            error = kwargs.pop("error")
+            kwargs["error"] = self._safe_format(str(error), **kwargs)
+        message = self._safe_format(template, **kwargs)
+        HyperglassError.__init__(
+            self, message=message, level=self._level, keywords=list(kwargs.values())
+        )
 
     def _process_keywords(self) -> None:
         out: Set[str] = set()
@@ -140,7 +164,6 @@ class PublicHyperglassError(HyperglassError):
     exception class at start time.
     """
 
-    _level = "warning"
     _message_template = "Something went wrong."
     _original_template_name: str = ""
 
@@ -148,22 +171,15 @@ class PublicHyperglassError(HyperglassError):
         cls, *, template: Optional[str] = None, level: Optional[ErrorLevel] = None
     ) -> None:
         """Override error attributes from subclass."""
-
+        super().__init_subclass__(level=level)
         if template is not None:
             cls._message_template = template
             cls._original_template_name = template
-        if level is not None:
-            cls._level = level
 
     def __init__(self, **kwargs: str) -> None:
         """Format error message with keyword arguments."""
         # Project
         from hyperglass.state import use_state
-
-        if "error" in kwargs:
-            error = kwargs.pop("error")
-            error = self._safe_format(str(error), **kwargs)
-            kwargs["error"] = error
 
         template = self._message_template
 
@@ -172,9 +188,7 @@ class PublicHyperglassError(HyperglassError):
             template = messages[self._original_template_name]
         if "error" in kwargs and "{error}" not in template:
             template += " ({error})"
-        self._message = self._safe_format(template, **kwargs)
-        self._keywords = list(kwargs.values())
-        super().__init__(message=self._message, level=self._level, keywords=self._keywords)
+        self._init_formatted(template, kwargs)
 
     @property
     def headers(self) -> Dict[str, str]:
@@ -188,31 +202,16 @@ class PrivateHyperglassError(HyperglassError):
     Error text is dynamic based on the exception being caught.
     """
 
-    _level = "warning"
+    def __init__(self, message: str, *, level: Optional[ErrorLevel] = None, **kwargs: Any) -> None:
+        """Format error message with keyword arguments.
 
-    def _parse_validation_error(self, err: ValidationError) -> str:
-        errors = err.errors()
-        parsed = {
-            k: ", ".join(str(loc) for t in errors for loc in t["loc"] if t["type"] == k)
-            for k in {e["type"] for e in errors}
-        }
-        return ", ".join(parsed.values())
-
-    def __init_subclass__(cls, *, level: Optional[ErrorLevel] = None) -> None:
-        """Override error attributes from subclass."""
+        `level` overrides the class level for this instance. Every other
+        keyword argument is a format argument for `message`. `level` is
+        reserved, so it is never a format argument: a `{level}` placeholder
+        in `message` renders blank.
+        """
         if level is not None:
-            cls._level = level
-
-    def __init__(self, message: str, **kwargs: Any) -> None:
-        """Format error message with keyword arguments."""
-        if "error" in kwargs:
-            error = kwargs.pop("error")
-            error = self._safe_format(str(error), **kwargs)
-            kwargs["error"] = error
-
+            self._level = level
         if isinstance(message, ValidationError):
-            message = self._parse_validation_error(message)
-
-        self._message = self._safe_format(message, **kwargs)
-        self._keywords = list(kwargs.values())
-        super().__init__(message=self._message, level=self._level, keywords=self._keywords)
+            message = self._format_validation_errors(message.errors())
+        self._init_formatted(message, kwargs)

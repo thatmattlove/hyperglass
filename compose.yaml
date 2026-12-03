@@ -1,7 +1,7 @@
 services:
     redis:
         # Keep the service name and Redis protocol settings for compatibility.
-        image: "valkey/valkey:8-alpine"
+        image: "valkey/valkey:9-alpine"
     hyperglass:
         depends_on:
             - redis

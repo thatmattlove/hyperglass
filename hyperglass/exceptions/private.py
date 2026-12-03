@@ -25,13 +25,10 @@ class UnsupportedDevice(PrivateHyperglassError):
 
     def __init__(self, platform: str) -> None:
         """Show the unsupported device type and a list of supported drivers."""
-        # Third Party
-        from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
-
         # Project
-        from hyperglass.constants import DRIVER_MAP
+        from hyperglass.util.validation import ALL_DEVICE_TYPES
 
-        sorted_drivers = sorted([*DRIVER_MAP.keys(), *CLASS_MAPPER.keys()])
+        sorted_drivers = sorted(ALL_DEVICE_TYPES)
         driver_list = "\n  - ".join(("", *sorted_drivers))
         super().__init__(message=f"'{platform}' is not supported. Must be one of:{driver_list}")
 
@@ -61,7 +58,7 @@ class ConfigInvalid(PrivateHyperglassError):
     def __init__(self, errors: List[Dict[str, Any]]) -> None:
         """Parse Pydantic ValidationError."""
 
-        super().__init__(message=self._parse_pydantic_errors(*errors))
+        super().__init__(message=self._format_validation_errors(errors))
 
 
 class ConfigMissing(PrivateHyperglassError):

@@ -2,7 +2,8 @@
 
 The shared rule (`hyperglass.util.parse_as_path`): confederation segments are
 dropped, AS_SET members are kept in order, and an empty path is local, so its
-origin falls back to the parser's local AS or `primary_asn`.
+origin falls back to the parser's local AS or `primary_asn`. A path that ends in
+an AS_SET has no single origin AS (RFC 6811 section 2), so its origin is 0.
 """
 
 # Standard Library
@@ -30,9 +31,12 @@ FIXTURES = Path(__file__).parent / "fixtures"
 CASES = [
     ("(65001 65002) 64500 13335", [64500, 13335], 13335),
     ("(65001 65002)", [], None),
-    ("64500 {1 2}", [64500, 1, 2], 2),
-    ("64500 {1,2}", [64500, 1, 2], 2),
-    ("(65001) 64500 {1.10 2}", [64500, 65546, 2], 2),
+    # A trailing AS_SET: the origin is NONE, reported as 0 (#701).
+    ("64500 {1 2}", [64500, 1, 2], 0),
+    ("64500 {1,2}", [64500, 1, 2], 0),
+    ("(65001) 64500 {1.10 2}", [64500, 65546, 2], 0),
+    # An AS_SET before the last segment leaves the origin known.
+    ("64500 {1 2} 13335", [64500, 1, 2, 13335], 13335),
     # FRR-style confederation set: its private ASNs must not become the origin.
     ("[65001 65002] 222", [222], 222),
     ("[65001 65002]", [], None),
@@ -158,6 +162,7 @@ def test_confederations_and_sets(vendor, path, expected, origin):
     assert route.as_path == expected
     fallback = LOCAL_AS.get(vendor, primary_asn())
     assert route.source_as == (fallback if origin is None else origin)
+    assert route.as_set_origin is (origin == 0)
 
 
 @pytest.mark.parametrize("vendor", VENDORS)
@@ -232,8 +237,9 @@ def test_arcos_confederation_type_outside_members(segment):
                     "config": {"type": "AS_SET", "member": [1, 2]},
                     "state": {"type": "AS_SET", "member": [1, 2]},
                 },
+                {"state": {"type": "AS_SEQ", "member": [13335]}},
             ],
-            [64500, 1, 2],
+            [64500, 1, 2, 13335],
         ),
         # A keyed segment (OpenConfig 0.9.0+) with both containers.
         (
@@ -276,6 +282,23 @@ def test_arcos_segment_members_from_state_or_config(segments, expected):
     route = arcos_with(segments)
     assert route.as_path == expected
     assert route.source_as == expected[-1]
+
+
+@pytest.mark.parametrize(
+    "kind", ["AS_SET", "openconfig-bgp-types:AS_SET", "oc-bgpt:AS_SET"], ids=str
+)
+def test_arcos_trailing_set_has_no_origin(kind):
+    """A trailing OpenConfig AS_SET has no single origin AS, however its type is spelled."""
+    route = arcos_with(
+        [
+            {"state": {"type": "AS_SEQ", "member": [64500]}},
+            {"state": {"type": kind, "member": [1, 2]}},
+            {"state": {"type": "AS_CONFED_SET", "member": [65001]}},
+        ]
+    )
+    assert route.as_path == [64500, 1, 2]
+    assert route.as_set_origin is True
+    assert route.source_as == 0
 
 
 def test_huawei_detail_origin_without_space():

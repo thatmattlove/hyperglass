@@ -138,6 +138,14 @@ class DeviceNotFound(NotFound):
         return 404
 
 
+class TooManyTargets(PublicHyperglassError, template="too_many_targets"):
+    """Raised when a query includes more targets than `max_targets`."""
+
+    def __init__(self, *, limit: int) -> None:
+        """Name the configured limit in the message."""
+        super().__init__(limit=limit)
+
+
 class InputInvalid(PublicHyperglassError, template="invalid_input"):
     """Raised when input validation fails."""
 

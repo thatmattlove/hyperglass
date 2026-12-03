@@ -24,6 +24,7 @@ An API endpoint that only a feature that is off uses is not registered, and retu
 | `plugins`          | List of Strings |                                   | File names of common Hyperglass [plugins](/plugins) to load from the `plugins` folder of the application directory. |
 | `primary_asn`      | String          | 65001                             | Your organization's primary ASN. Used to set default UI text and the PeeringDB link. |
 | `request_timeout`  | Number          | 90                                | Global timeout in seconds for all requests. |
+| `max_targets`      | Number          | 10                                | Most targets one query can include for a directive with `multiple`. From 1 to 100. The form stops offering another target at this number, and a longer list is refused with [`messages.too_many_targets`](/configuration/config/messages.mdx). |
 | `site_description` | String          | `{org_name}` Network Looking Glass | `<meta>` description. `{org_name}` is replaced with `org_name`. |
 | `site_title`       | String          | Hyperglass                        | Browser title, also used in the API documentation title and the default terms & conditions. |
 
@@ -36,6 +37,7 @@ org_name: Beloved Hyperglass User
 plugins: []
 primary_asn: 65001
 request_timeout: 90
+max_targets: 10
 site_description: "{org_name} Network Looking Glass"
 site_title: Hyperglass
 ```

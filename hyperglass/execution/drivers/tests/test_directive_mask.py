@@ -10,7 +10,7 @@ from hyperglass.models.config.devices import directive_attr_keys
 
 # Local
 from .._construct import Construct
-from .test_construct import state, params  # noqa: F401
+from .test_construct import state  # noqa: F401
 
 
 @pytest.fixture

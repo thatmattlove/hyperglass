@@ -17,8 +17,14 @@ from hyperglass.log import log
 from hyperglass.util import snake_to_camel, repr_from_attrs
 from hyperglass.state import use_state
 from hyperglass.plugins import InputPluginManager
-from hyperglass.exceptions.public import InputInvalid, QueryTypeNotFound, QueryLocationNotFound
+from hyperglass.exceptions.public import (
+    InputInvalid,
+    TooManyTargets,
+    QueryTypeNotFound,
+    QueryLocationNotFound,
+)
 from hyperglass.exceptions.private import StateError, InputValidationError
+from hyperglass.defaults.directives import init_builtin_directives
 
 # Local
 from ..directive import Directive
@@ -72,6 +78,23 @@ def resolve_directive_by_name(
     return candidates[0]
 
 
+class _DeviceProxy:
+    """Tiny proxy object that delegates to the real device.
+
+    Overrides ``structured_output``.
+    """
+
+    def __init__(self, real, structured_value: bool) -> None:
+        self._real = real
+        self.structured_output = structured_value
+
+    def __getattr__(self, name: str):
+        return getattr(self._real, name)
+
+    def __repr__(self) -> str:  # pragma: no cover - trivial
+        return repr(self._real)
+
+
 class SimpleQuery(BaseModel):
     """A simple representation of a post-validated query."""
 
@@ -110,6 +133,8 @@ class Query(BaseModel):
     _kwargs: t.Dict[str, t.Any]
     # The target as validated, before input plugins transform it.
     _validated_target: t.Union[t.List[str], str, None] = None
+    # Whether this query returns structured output, decided once its directive is known.
+    _structured_output: t.Optional[bool] = None
 
     @field_validator("query_target")
     @classmethod
@@ -159,6 +184,12 @@ class Query(BaseModel):
         else:
             self.directive = query_directives[0]
 
+        # Decide once whether this query returns structured output, so the command that
+        # runs and the plugins that read its output agree (#702).
+        self._structured_output = self.device.structured_output
+        if not self._structured_output:
+            self.use_text_directive()
+
         self._input_plugin_manager = InputPluginManager()
         self.query_target = self.directive.normalize_target(self.query_target)
 
@@ -170,6 +201,24 @@ class Query(BaseModel):
 
         self._validated_target = self.query_target
         self.query_target = self.transform_query_target()
+
+    def use_text_directive(self) -> None:
+        """Run the plain built-in instead of a table-output variant on a text query.
+
+        The device's directive list is built when the configuration loads, from params
+        that could be read then. If params can't be read now, the query returns text
+        output, and the table command's output (Juniper XML, FRR or Arista JSON) would
+        reach the user unparsed (#702). The built-ins come from the package, not Redis.
+        """
+        text = init_builtin_directives().text_if_available(self.directive)
+        if text is self.directive:
+            return
+        log.bind(device=self.query_location, directive=text.id).warning(
+            "Running the text command because the query returns text output"
+        )
+        self.directive = text.model_copy(deep=True)
+        # As for a directive resolved by name, name the directive that actually runs.
+        self.query_type = text.id
 
     def summary(self) -> SimpleQuery:
         """Summarized and post-validated model of a Query."""
@@ -202,8 +251,15 @@ class Query(BaseModel):
 
     def validate_query_target(self) -> None:
         """Validate a query target after all fields/relationships have been initialized."""
+        target = self.query_target
+        # A public looking glass can be asked for hundreds of targets in one command.
+        # `max_targets` is the cap, including for a client that does not use the form.
+        if self.directive.multiple and isinstance(target, list):
+            limit = self._state.params.max_targets
+            if len(target) > limit:
+                raise TooManyTargets(limit=limit)
         # Run config/rule-based validations.
-        self.directive.validate_target(self.query_target)
+        self.directive.validate_target(target)
         # Run plugin-based validations.
         self._input_plugin_manager.validate(query=self)
         log.bind(query=self.summary()).debug("Validation passed")
@@ -222,6 +278,9 @@ class Query(BaseModel):
         # Return a proxy around the device so we can override
         # structured_output per-request without mutating global state.
         device = self._state.devices[self.query_location]
+
+        if self._structured_output is not None:
+            return _DeviceProxy(device, self._structured_output)
 
         # This is the one decision on whether this query returns structured output: the
         # device's own setting, unless the global `structured.enable_for_*` flag for the
@@ -247,22 +306,6 @@ class Query(BaseModel):
             and bool(getattr(device, "structured_output", False))
             and structured.enabled_for(query_kind)
         )
-
-        class _DeviceProxy:
-            """Tiny proxy object that delegates to the real device.
-
-            Overrides ``structured_output``.
-            """
-
-            def __init__(self, real, structured_value: bool) -> None:
-                self._real = real
-                self.structured_output = structured_value
-
-            def __getattr__(self, name: str):
-                return getattr(self._real, name)
-
-            def __repr__(self) -> str:  # pragma: no cover - trivial
-                return repr(self._real)
 
         return _DeviceProxy(device, effective_structured)
 

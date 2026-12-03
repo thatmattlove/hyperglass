@@ -24,10 +24,36 @@ Each directive has the following options:
 | `info`               | String          |               | File path to markdown-formatted help information about the directive. The file must exist.                                                                                 |
 | `plugins`            | List of Strings |               | File names of [plugins](/plugins.mdx) to use with this directive. The files must be in the `plugins` folder of the Hyperglass app directory. The extension is optional. |
 | `groups`             | List of Strings |               | List of names by which directives are grouped in the UI.                                                                                                                   |
-| `multiple`           | Boolean         | `false`       | Command supports receiving multiple values. For example, Cisco IOS's `show ip bgp community` accepts multiple communities as arguments.                                    |
+| `multiple`           | Boolean         | `false`       | Command supports receiving multiple values. For example, Cisco IOS's `show ip bgp community` accepts multiple communities as arguments. See [several targets](#several-targets). |
 | `multiple_separator` | String          | `" "`         | String by which multiple values are separated. For example, a list of values `[65001, 65002, 65003]` would be rendered as `65001 65002 65003` for when the command is run. |
 | `variables`          | Mapping         |               | Mapping/dict of [optional variables](#variables), each with a fixed list of allowed values.                                                                                |
 | `retain`             | Boolean         | `true`        | Let browsers keep this directive's results in [query history](/configuration/config/web-ui.mdx#query-history), and visitors copy them into [share snapshots](/configuration/config/share). Set `false` to [keep them out](#keep-results-out-of-history). |
+
+## Several targets
+
+With `multiple: true`, a visitor can submit several targets in one query. A text field shows one input per target, with a button to add another (`web.text.add_target`) and a button on each to remove it (`web.text.remove_target`); a select field lets the visitor select several options. The device runs the rule's command once, with the targets joined by `multiple_separator` in place of `{target}`.
+
+Each target is validated on its own against the [rules](#rules), with the same checks as a single target, and every target must match the same rule, because one command runs for all of them. A query whose targets match different rules, such as an IPv4 and an IPv6 address under separate IPv4 and IPv6 rules, is refused; submit them as separate queries. The results, the cache and query history use the full list of targets.
+
+When several locations are selected, a query type takes several targets only if its directive has `multiple: true` on every selected location. Otherwise the form takes one target, and keeps only the first when a location is added.
+
+A query can include at most [`max_targets`](/configuration/config.mdx#top-level-parameters) targets (default 10). The form stops offering another input, another selected option, or another target from a link at that number, and the backend refuses a longer list with `messages.too_many_targets`.
+
+On a shell platform a bare `{target}` is quoted as one argument, so the joined list stays one argument (`ping '192.0.2.1 192.0.2.2'`). Put `{target}` inside a quoted word, as in `vtysh -c "show bgp community {target}"`, when the command should see the targets as separate words.
+
+```yaml filename="directives.yaml"
+bgp-community-several:
+    name: BGP Communities
+    multiple: true
+    multiple_separator: " "
+    rules:
+        - condition: '^[0-9]+:[0-9]+$'
+          command: "show ip bgp community {target}"
+    field:
+        description: "Communities"
+```
+
+A [link to a filled-in form](/user-guide#link-to-a-filled-in-form) fills several targets when it repeats `target`.
 
 ## Rules
 

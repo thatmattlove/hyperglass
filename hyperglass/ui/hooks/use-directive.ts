@@ -5,8 +5,8 @@ import { useFormState } from './use-form-state';
 import type { Directive } from '~/types';
 
 export function useDirective(): Nullable<Directive> {
-  const { getDirective, form } = useFormState(
-    useShallow(({ getDirective, form }) => ({ getDirective, form })),
+  const { getDirective, form, filtered } = useFormState(
+    useShallow(({ getDirective, form, filtered }) => ({ getDirective, form, filtered })),
   );
 
   return useMemo<Nullable<Directive>>(() => {
@@ -15,6 +15,8 @@ export function useDirective(): Nullable<Directive> {
     }
     const directive = getDirective();
     return directive;
-    // form.queryType also triggers a re-run: getDirective() reads it from the store.
-  }, [form.queryType, getDirective]);
+    // form.queryType and filtered.types also trigger a re-run: getDirective() reads them
+    // from the store. The offered directive changes with the locations, for example
+    // whether it takes several targets.
+  }, [form.queryType, filtered.types, getDirective]);
 }

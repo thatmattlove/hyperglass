@@ -30,6 +30,9 @@ from uuid import uuid4
 # Project
 from hyperglass.log import log
 
+# Local
+from . import keys
+
 if t.TYPE_CHECKING:
     # Local
     from .redis import RedisManager
@@ -38,18 +41,18 @@ __all__ = ("ensure_ready", "mark_stale", "rebuild_state")
 
 # Keys that must all be present for state to be usable.
 REQUIRED_KEYS = (
-    "params",
-    "directives",
-    "devices",
-    "ui_params",
-    "generation",
-    "plugins.input",
-    "plugins.output",
-    "plugins.ready",
+    keys.PARAMS,
+    keys.DIRECTIVES,
+    keys.DEVICES,
+    keys.UI_PARAMS,
+    keys.GENERATION,
+    keys.plugins("input"),
+    keys.plugins("output"),
+    keys.PLUGINS_READY,
 )
 
 # Lock key, held for the duration of a rebuild by the process performing it.
-LOCK_KEY = ("rebuild", "lock")
+LOCK_KEY = keys.REBUILD_LOCK
 
 # Expiry of the lock, so a process that dies mid-rebuild cannot block recovery forever.
 LOCK_TIMEOUT = 60
@@ -227,5 +230,5 @@ def rebuild_state(cache: "RedisManager") -> bool:
             cache.instance.delete(lock)
 
     _last_failure = None
-    log.bind(generation=cache.get("generation")).warning("Rebuilt hyperglass state")
+    log.bind(generation=cache.get(keys.GENERATION)).warning("Rebuilt hyperglass state")
     return True

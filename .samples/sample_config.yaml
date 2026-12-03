@@ -45,6 +45,11 @@ primary_asn: 64496
 # uses it minus one second. Default: 90
 request_timeout: 90
 
+# Most targets one query can include when a directive has multiple: true. The
+# form stops offering another target at this number, and a longer list is
+# refused with messages.too_many_targets. From 1 to 100. Default: 10
+max_targets: 10
+
 # Return static fake output instead of querying devices. For development and
 # testing only; no device access is needed. Default: false
 fake_output: false
@@ -293,6 +298,8 @@ messages:
   target_not_allowed: "{target} is not allowed."
   # The target is not valid for the query type. {target} is the target.
   invalid_input: "{target} is not valid."
+  # The query includes more targets than max_targets. {limit} is that number.
+  too_many_targets: "A query can include at most {limit} targets."
   # A general error. Seeing this may indicate a bug.
   general: "Something went wrong."
   # A configured object does not exist. {type} is the object type, {name} its name.
@@ -590,6 +597,11 @@ web:
     query_location: "Location"
     query_type: "Query Type"
     query_target: "Target"
+    # Several targets, for a directive with `multiple`. {field} is query_target,
+    # {number} the target's position and {target} its input's name or option label.
+    target_number: "{field} {number}"
+    add_target: "Add {field}"
+    remove_target: "Remove {target}"
     # Error when the selected locations share no query type. {locations} is their
     # names; {query_location_plural} and {query_type_plural} are the labels above
     # with an English plural.
@@ -670,6 +682,9 @@ web:
     # AS path chart: an exchange point whose name isn't known, and AS 0.
     as_path_ixp: "IXP"
     as_path_private: "Private/Unknown"
+    # Origin AS of a route whose AS path ends in an AS_SET, and its tooltip.
+    as_set_origin: "AS_SET"
+    as_set_origin_tooltip: "The AS path ends in an AS_SET: the route has no single origin AS"
     # Results view: copy a link to the query, its confirmation, and the label of the
     # field that shows the link when the clipboard isn't available.
     copy_link: "Copy Link"

@@ -10,13 +10,11 @@ from contextlib import contextmanager
 from hyperglass.state import HyperglassState
 from hyperglass.settings import Settings
 from hyperglass.state.hooks import scoped_state
-from hyperglass.defaults.directives import init_builtin_directives
 from hyperglass.models.config.devices import Devices
 from hyperglass.configuration.validate import (
     init_params,
     init_devices,
-    init_directives,
-    check_directive_ids,
+    assemble_directives,
 )
 
 
@@ -25,10 +23,9 @@ class OnboardState:
 
     def __init__(self) -> None:
         self.params = init_params()
-        builtins = deepcopy(init_builtin_directives())
-        custom = init_directives()
-        check_directive_ids(builtins=builtins, custom=custom)
-        self.directives = builtins + custom
+        # Probes run queries against these objects in this process, and query validation
+        # changes rule state, so keep the shared built-in objects out of reach.
+        self.directives = deepcopy(assemble_directives())
         self.devices = Devices()
         self._plugins: dict[str, list] = {}
         # A probe must not write session transcripts, query samples or credentials.

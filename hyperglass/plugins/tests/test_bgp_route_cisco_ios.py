@@ -184,3 +184,16 @@ def test_ipv6_route_needs_prefix(directive):
     with pytest.raises(InputValidationError):
         rule.validate_target("2606:4700:4700::1", multiple=False)
     assert directive.rules[0].validate_target("1.0.0.1", multiple=False) is True
+
+
+def test_route_detail_as_set_origin():
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    text = (FIXTURES / "route4.txt").read_text()
+    assert "  65000 64999 13335\n" in text
+    table = parse_cisco_ios(
+        [text.replace("  65000 64999 13335\n", "  65000 64999 {13335,64512}\n")]
+    )
+    route = table.routes[0]
+    assert route.as_path == [65000, 64999, 13335, 64512]
+    assert route.as_set_origin is True
+    assert route.source_as == 0

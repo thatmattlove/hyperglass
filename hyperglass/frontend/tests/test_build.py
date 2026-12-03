@@ -1,11 +1,15 @@
 """Tests for the packaged UI build workspace."""
 
 # Standard Library
+import os
+import time
+import signal
 import asyncio
 from pathlib import Path
 
 # Third Party
 import pytest
+from pydantic import ValidationError
 
 # Project
 from hyperglass.frontend import (
@@ -13,12 +17,16 @@ from hyperglass.frontend import (
     build_ui,
     node_initial,
     build_frontend,
+    _run_ui_command,
     generate_favicons,
     _ui_subprocess_env,
+    get_ui_build_timeout,
     _prepare_ui_build_dir,
     _read_ui_export_version,
     _ui_export_matches_version,
 )
+from hyperglass.settings import Settings
+from hyperglass.models.system import HyperglassSettings
 
 
 def test_prepare_ui_build_dir_reuses_packaged_dependencies(
@@ -351,3 +359,130 @@ def test_build_frontend_passes_font_download_setting(
 
     assert calls[0][0] == {"body": "Nunito", "mono": "Fira Code"}
     assert calls[0][2] is download
+
+
+def test_ui_build_timeout_is_read_through_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HYPERGLASS_UI_BUILD_TIMEOUT is a validated setting, not a raw variable."""
+    assert HyperglassSettings(app_path=tmp_path).ui_build_timeout is None
+
+    monkeypatch.setenv("HYPERGLASS_UI_BUILD_TIMEOUT", "300")
+    assert HyperglassSettings(app_path=tmp_path).ui_build_timeout == 300
+
+    monkeypatch.setenv("HYPERGLASS_UI_BUILD_TIMEOUT", "0")
+    with pytest.raises(ValidationError):
+        HyperglassSettings(app_path=tmp_path)
+
+
+def test_ui_build_timeout_setting_overrides_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The setting wins over the caller's timeout; unset, the caller's value is used."""
+    monkeypatch.setattr(Settings, "ui_build_timeout", None)
+    assert get_ui_build_timeout(600) == 600
+    assert get_ui_build_timeout() is None
+
+    monkeypatch.setattr(Settings, "ui_build_timeout", 30)
+    assert get_ui_build_timeout(600) == 30
+    assert get_ui_build_timeout() == 30
+
+
+def _hanging_subprocess(monkeypatch: pytest.MonkeyPatch, calls: list) -> None:
+    """Replace the UI subprocess with one that never finishes on its own."""
+
+    class Proc:
+        pid = 4242
+        returncode = None
+
+        async def communicate(self):
+            await asyncio.sleep(60)
+
+        async def wait(self):
+            return self.returncode
+
+    def killpg(pid, sig):
+        assert (pid, sig) == (Proc.pid, signal.SIGKILL)
+        calls.append("kill")
+        Proc.returncode = -9
+
+    async def create_subprocess_shell(*args, **kwargs):
+        assert kwargs["start_new_session"] is True
+        calls.append(kwargs["cmd"])
+        return Proc()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_shell", create_subprocess_shell)
+    monkeypatch.setattr(os, "killpg", killpg)
+
+
+@pytest.mark.parametrize(
+    ("command", "run"),
+    (
+        ("pnpm install", lambda tmp_path: node_initial(ui_path=tmp_path)),
+        (
+            "node_modules/.bin/next build",
+            lambda tmp_path: build_ui(app_path=tmp_path / "app", ui_path=tmp_path),
+        ),
+    ),
+)
+def test_ui_commands_share_timeout_handling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, run
+) -> None:
+    """Both UI commands time out the same way: the process is killed and RuntimeError raised."""
+    calls = []
+    _hanging_subprocess(monkeypatch, calls)
+    monkeypatch.setattr(Settings, "ui_build_timeout", 0.01)
+
+    with pytest.raises(
+        RuntimeError, match=f"0.01 second timeout exceeded while running `{command}`"
+    ):
+        asyncio.run(run(tmp_path))
+
+    assert calls == [command, "kill"]
+
+
+def test_node_initial_timeout_applies_without_the_setting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without the setting, `pnpm install` keeps the caller's timeout."""
+    calls = []
+    _hanging_subprocess(monkeypatch, calls)
+    monkeypatch.setattr(Settings, "ui_build_timeout", None)
+
+    with pytest.raises(RuntimeError, match="0.01 second timeout exceeded"):
+        asyncio.run(node_initial(timeout=0.01, ui_path=tmp_path))
+
+    assert calls == ["pnpm install", "kill"]
+
+
+def test_ui_command_failure_raises_with_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A non-zero exit raises RuntimeError carrying stdout and stderr."""
+
+    class Proc:
+        returncode = 1
+
+        async def communicate(self):
+            return b"partial", b"boom"
+
+    async def create_subprocess_shell(*args, **kwargs):
+        return Proc()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_shell", create_subprocess_shell)
+
+    with pytest.raises(
+        RuntimeError, match="(?s)`node_modules/.bin/next build` exited with code 1.*partial.*boom"
+    ):
+        asyncio.run(build_ui(app_path=tmp_path / "app", ui_path=tmp_path))
+
+
+def test_ui_command_timeout_kills_children_holding_the_pipes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A background child that keeps the output pipes open must not block the timeout."""
+    monkeypatch.setattr(Settings, "ui_build_timeout", None)
+    started = time.monotonic()
+
+    with pytest.raises(RuntimeError, match="1 second timeout exceeded"):
+        asyncio.run(_run_ui_command("sh -c 'sleep 30 & sleep 60'", tmp_path, 1))
+
+    assert time.monotonic() - started < 5

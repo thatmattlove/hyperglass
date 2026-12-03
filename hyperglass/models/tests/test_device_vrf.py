@@ -105,14 +105,16 @@ def test_vrf_device_needs_no_attrs_for_unused_commands():
     assert device.vrf == "LAB"
 
 
-def test_default_device_still_needs_attrs():
-    with pytest.raises((ConfigError, ValidationError), match="source[46]"):
-        Device(
-            name="lab",
-            address="192.0.2.10",
-            credential={"username": "lg", "password": "lg"},
-            platform="frr",
-        )
+def test_default_device_loads_without_source_attrs():
+    """Built-in diagnostics run without a source when the device sets none (#518)."""
+    device = Device(
+        name="lab",
+        address="192.0.2.10",
+        credential={"username": "lg", "password": "lg"},
+        platform="frr",
+    )
+    assert device.attrs == {}
+    assert directive_attr_keys(device.directives, vrf=False) == {"source4", "source6"}
 
 
 def test_attr_keys_follow_the_commands_the_device_runs():

@@ -324,7 +324,7 @@ def test_generation_and_plugin_readiness_follow_complete_initialization(monkeypa
         }
     )
     monkeypatch.setattr(configuration, "init_files", lambda: None)
-    monkeypatch.setattr(configuration, "init_directives", Directives)
+    monkeypatch.setattr(configuration.validate, "init_directives", Directives)
     monkeypatch.setattr(configuration, "init_ui_params", lambda **kwargs: {})
     configuration.init_user_config(params=state.params, devices=devices)
     first_generation = state.generation

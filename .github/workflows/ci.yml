@@ -25,11 +25,6 @@ permissions:
 
 env:
   NODE_VERSION: "24"
-  PNPM_VERSION: "12.23.0"
-  # Trivy runs by the index digest of the aquasec/trivy:<TRIVY_VERSION> tag, so a
-  # replaced tag cannot change what runs. Renovate updates both lines together.
-  TRIVY_VERSION: 0.76.2
-  TRIVY_DIGEST: sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
@@ -64,42 +59,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libcairo2-dev pkg-config python3-dev
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up the Python environment
+        uses: ./.github/actions/setup-python
         with:
           python-version: ${{ matrix.python-version }}
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
           node-version: ${{ env.NODE_VERSION }}
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      # --locked fails if pyproject.toml changed without updating uv.lock.
-      - name: Install Python dependencies
-        run: |
-          uv sync --locked --extra ui --python "${{ matrix.python-version }}"
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-
-      - name: Prepare application directory
-        run: |
-          mkdir -p "$HOME/hyperglass"
-          echo "HYPERGLASS_APP_PATH=$HOME/hyperglass" >> "$GITHUB_ENV"
+          pnpm: "true"
 
       - name: Lint Python
         run: ruff check .
@@ -177,15 +142,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node
         with:
           node-version: ${{ env.NODE_VERSION }}
-
-      - name: Set up pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       # --frozen-lockfile installs the locked versions and fails when
       # pnpm-lock.yaml does not match package.json.
@@ -364,6 +324,8 @@ jobs:
           push: false
           tags: hyperglass:scan
           labels: ${{ steps.meta.outputs.labels }}
+          # Refresh Alpine packages in the base and the runtime image on every build.
+          no-cache-filters: base,hyperglass
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -371,29 +333,20 @@ jobs:
       - name: Scan image for vulnerabilities
         id: scan
         if: ${{ github.ref_type != 'tag' }}
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            "aquasec/trivy:${TRIVY_VERSION}@${TRIVY_DIGEST}" image \
-            --scanners vuln \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 1 \
-            --timeout 20m \
-            hyperglass:scan
+        uses: ./.github/actions/trivy
+        with:
+          image: hyperglass:scan
+          local: "true"
 
       # The SBOM is generated here, from the image the scan checked, so the
       # publish job runs no third-party container. It ships with the scanned image.
       - name: Generate SBOM
         if: ${{ steps.scan.outcome == 'success' }}
-        run: |
-          docker run --rm \
-            -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "$RUNNER_TEMP:/out" \
-            "aquasec/trivy:${TRIVY_VERSION}@${TRIVY_DIGEST}" image \
-            --format spdx-json \
-            --output /out/sbom.spdx.json \
-            hyperglass:scan
+        uses: ./.github/actions/trivy
+        with:
+          image: hyperglass:scan
+          local: "true"
+          sbom-output: ${{ runner.temp }}/sbom.spdx.json
 
       - name: Report scan result
         if: ${{ failure() && steps.scan.outcome == 'failure' }}
@@ -448,37 +401,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libcairo2-dev pkg-config python3-dev
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up the Python environment
+        uses: ./.github/actions/setup-python
         with:
           python-version: "3.12"
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
           node-version: ${{ env.NODE_VERSION }}
-
-      - name: Install Python dependencies
-        run: |
-          uv sync --locked --extra ui --python 3.12
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-
-      # Settings validation requires an existing application directory.
-      - name: Prepare application directory
-        run: |
-          mkdir -p "$HOME/hyperglass"
-          echo "HYPERGLASS_APP_PATH=$HOME/hyperglass" >> "$GITHUB_ENV"
 
       - name: Wait for the SSH server
         run: |
@@ -641,6 +568,12 @@ jobs:
     outputs:
       digest: ${{ steps.find.outputs.digest }}
     steps:
+      # Only for the local Trivy action.
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       # Pinned like the image job: `--prefer-index=false` and the inspect output
       # depend on the buildx version, so do not rely on the runner's copy.
       - name: Set up Docker Buildx
@@ -728,17 +661,9 @@ jobs:
       # Trivy pulls the public image by digest itself, so no Docker socket is
       # mounted.
       - name: Scan the main image again
-        env:
-          DIGEST: ${{ steps.find.outputs.digest }}
-        run: |
-          docker run --rm \
-            "aquasec/trivy:${TRIVY_VERSION}@${TRIVY_DIGEST}" image \
-            --scanners vuln \
-            --severity HIGH,CRITICAL \
-            --ignore-unfixed \
-            --exit-code 1 \
-            --timeout 20m \
-            "$IMAGE@$DIGEST"
+        uses: ./.github/actions/trivy
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.find.outputs.digest }}
 
   # Adds the version tag, and `latest` for a stable version, to the scanned
   # digest. The image keeps its digest, so the provenance and SBOM attestations

@@ -10,7 +10,7 @@ from pydantic import ConfigDict
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import parse_asn, parse_as_path, parse_communities
+from hyperglass.util import parse_asn, parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
@@ -68,6 +68,8 @@ class HuaweiRouteEntry(HuaweiBase):
     large_communities: t.List[str] = []
     ext_communities: t.List[str] = []
     as_path: t.List[int] = []
+    # The AS path ends in an AS_SET.
+    as_set_origin: bool = False
     # False when the output has no AS path column, such as the brief community table.
     as_path_known: bool = True
     origin: str = ""
@@ -261,7 +263,9 @@ def _extract_route_entries(  # noqa: C901 - vendor route-field state machine
                 # An AS_SET may itself contain commas, so read the path up to
                 # the origin attribute before splitting the remaining fields.
                 as_path_str, *rest = re.split(r",\s*(?=origin\b)", info, maxsplit=1)
-                route_data["as_path"] = _as_path(remove_prefix(as_path_str, "AS-path"))
+                as_path_str = remove_prefix(as_path_str, "AS-path")
+                route_data["as_path"] = _as_path(as_path_str)
+                route_data["as_set_origin"] = as_path_ends_in_set(as_path_str)
                 for v in rest[0].split(",") if rest else []:
                     v = v.strip()
                     if v.startswith("origin"):
@@ -341,6 +345,7 @@ def _brief_route(prefix: str, flags: str, values: dict) -> HuaweiRouteEntry:
         preference_value=int(values.get("PrefVal", "").strip() or 0),
         duration=-1,
         as_path=as_path,
+        as_set_origin=as_path_ends_in_set(path[:-1]),
         as_path_known=as_path_known,
         communities=parse_communities(values.get("Community")),
         is_valid="*" in flags,
@@ -455,6 +460,7 @@ class HuaweiBGPTable(HuaweiBase):
                 "med": route.med,
                 "local_preference": route.local_preference,
                 "as_path": route.as_path,
+                "as_set_origin": route.as_set_origin,
                 # An empty AS path is local to the router's own AS. Without an
                 # AS path in the output, the origin is unknown.
                 "source_as": self.local_as_number if route.as_path_known else None,

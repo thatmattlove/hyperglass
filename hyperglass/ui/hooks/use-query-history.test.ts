@@ -756,7 +756,7 @@ describe('historyPrefill', () => {
     expect(historyPrefill(query, getDevice)).toEqual({
       queryLocation: ['juniper', 'arista'],
       queryType: '__juniper_bgp_route__',
-      queryTarget: '2001:db8::/32',
+      queryTarget: ['2001:db8::/32'],
       queryVariables: { vrf: 'customer' },
     });
   });
@@ -770,8 +770,11 @@ describe('historyPrefill', () => {
     );
   });
 
-  it('has no target unless the query had exactly one', () => {
-    expect(historyPrefill({ ...query, queryTarget: [] }, getDevice).queryTarget).toBeNull();
-    expect(historyPrefill({ ...query, queryTarget: ['a', 'b'] }, getDevice).queryTarget).toBeNull();
+  it('keeps every target: the form takes several only for a query type that does', () => {
+    expect(historyPrefill({ ...query, queryTarget: [] }, getDevice).queryTarget).toEqual([]);
+    expect(historyPrefill({ ...query, queryTarget: ['a', 'b'] }, getDevice).queryTarget).toEqual([
+      'a',
+      'b',
+    ]);
   });
 });

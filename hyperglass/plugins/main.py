@@ -78,11 +78,11 @@ def register_all_plugins(*, persist_ready: bool = True) -> None:
     """
     # Project
     from hyperglass.log import log
-    from hyperglass.state import use_state
+    from hyperglass.state import keys, use_state
 
     state = use_state()
     if persist_ready:
-        state.redis.instance.delete(state.redis.key(("plugins", "ready")))
+        state.redis.instance.delete(state.redis.key(keys.PLUGINS_READY))
     state.reset_plugins("input")
     state.reset_plugins("output")
 
@@ -103,4 +103,4 @@ def register_all_plugins(*, persist_ready: bool = True) -> None:
         log.bind(plugin=failure).warning("Invalid hyperglass plugin")
 
     if persist_ready:
-        state.redis.set(("plugins", "ready"), True)
+        state.redis.set(keys.PLUGINS_READY, True)

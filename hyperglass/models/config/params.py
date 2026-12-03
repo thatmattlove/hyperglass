@@ -6,7 +6,7 @@ import urllib.parse
 from pathlib import Path
 
 # Third Party
-from pydantic import Field, HttpUrl, ConfigDict, ValidationInfo, field_validator
+from pydantic import Field, HttpUrl, ConfigDict, ValidationInfo, WithJsonSchema, field_validator
 
 # Project
 from hyperglass.settings import Settings
@@ -44,7 +44,10 @@ class ParamsPublic(HyperglassModel):
         title="Request Timeout",
         description="Global timeout in seconds for all requests. The frontend application (UI) uses this field's exact value when submitting queries. The backend application uses this field's value, minus one second, for its own timeout handling. This is to ensure a contextual timeout error is presented to the end user in the event of a backend application timeout.",
     )
-    primary_asn: t.Union[int, str] = Field(
+    # Accepts an integer, but `validate_primary_asn` always stores a string.
+    primary_asn: t.Annotated[
+        t.Union[int, str], WithJsonSchema({"type": "string"}, mode="serialization")
+    ] = Field(
         "65001",
         title="Primary ASN",
         description="Your network's primary ASN. This field is used to set some useful defaults such as the subtitle and PeeringDB URL.",
@@ -63,6 +66,13 @@ class ParamsPublic(HyperglassModel):
         "{org_name} Network Looking Glass",
         title="Site Description",
         description='A short description of your Hyperglass site. This field is used in th UI & API documentation to set the `<meta name="description"/>` tag. `{org_name}` may be used to insert the value of the `org_name` field.',
+    )
+    max_targets: int = Field(
+        10,
+        ge=1,
+        le=100,
+        title="Maximum Targets",
+        description="Most targets one query can include for a directive with `multiple`. The form stops offering another target at this limit, and the backend refuses a longer list.",
     )
 
 
@@ -173,6 +183,7 @@ class Params(ParamsPublic, HyperglassModel):
                 "developer_mode": ...,
                 "primary_asn": ...,
                 "request_timeout": ...,
+                "max_targets": ...,
                 "org_name": ...,
                 "site_title": ...,
                 "site_description": ...,

@@ -73,7 +73,7 @@ function focusField(form: HTMLFormElement | null, names: string[]): void {
 }
 
 export const LookingGlassForm = (): JSX.Element => {
-  const { web, messages } = useConfig();
+  const { web, messages, maxTargets } = useConfig();
   const router = useRouter();
 
   const greetingReady = useGreeting(s => s.greetingReady);
@@ -136,8 +136,9 @@ export const LookingGlassForm = (): JSX.Element => {
   const formRef = useRef<HTMLFormElement>(null);
 
   const isFqdnQuery = useCallback(
+    // Only a single target is resolved: the resolved address replaces the target.
     (target: string | string[], fieldType: Directive['fieldType'] | null): boolean =>
-      (typeof target === 'string' || Array.isArray(target)) &&
+      (typeof target === 'string' || (Array.isArray(target) && target.length === 1)) &&
       fieldType === 'text' &&
       isFQDN(target),
     [],
@@ -210,7 +211,7 @@ export const LookingGlassForm = (): JSX.Element => {
   }
 
   const handleLocChange = (locations: string[]) =>
-    locationChange(locations, { setError, clearErrors, getDevice, text: web.text });
+    locationChange(locations, { setError, clearErrors, getDevice, text: web.text, maxTargets });
 
   function handleChange(e: OnChangeArgs): void {
     // Signal the field & value to react-hook-form.
@@ -298,7 +299,7 @@ export const LookingGlassForm = (): JSX.Element => {
     }
     const prefill = parsePrefill(search);
     if (prefill !== null) {
-      prefillForm(prefill, { setError, clearErrors, getDevice, text: web.text });
+      prefillForm(prefill, { setError, clearErrors, getDevice, text: web.text, maxTargets });
     }
     // Remove the parameters once read. The form unmounts while the results show, so
     // they would otherwise be applied again over the user's changes on its return, and
@@ -330,11 +331,12 @@ export const LookingGlassForm = (): JSX.Element => {
     // The errors of what the form had before.
     clearErrors();
     const prefill = historyPrefill(query, getDevice);
-    prefillForm(mode === 'newTarget' ? { ...prefill, queryTarget: null } : prefill, {
+    prefillForm(mode === 'newTarget' ? { ...prefill, queryTarget: [] } : prefill, {
       setError,
       clearErrors,
       getDevice,
       text: web.text,
+      maxTargets,
     });
     // `prefillForm` leaves out what the configuration no longer has; name the locations.
     const unavailable = query.queryLocation.flatMap((id, index) =>

@@ -4,7 +4,7 @@
 import pytest
 
 # Local
-from ..validation import parse_asn, parse_as_path
+from ..validation import parse_asn, parse_as_path, as_path_ends_in_set
 
 
 @pytest.mark.parametrize(
@@ -90,3 +90,29 @@ def test_parse_as_path_list_has_no_segments():
     assert parse_as_path(["(", 1, ")", 2]) == [1, 2]
     with pytest.raises(ValueError):
         parse_as_path(["(", 1, ")", 2], strict=True)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ("65000 64999 {13335 64512} I", True),
+        ("64500 {1,2}", True),
+        ("65000 {64999 64998} 13335 {64512 64513} ?", True),
+        ("(65001) 64500 {1.10 2}", True),
+        # A set before the last segment leaves a single origin.
+        ("65000 {64999 64998} 13335 I", False),
+        ("65000 64999 13335 I", False),
+        # Confederation segments are never the end of the path.
+        ("64500 {1 2} (65001)", True),
+        ("(65001 65002)", False),
+        ("[65001 65002] 222", False),
+        ("", False),
+        ("Local", False),
+        # A list has no segments.
+        (["64500", "{1", "2}"], False),
+        ([64500, 1, 2], False),
+    ],
+)
+def test_as_path_ends_in_set(value, expected):
+    """RFC 6811 section 2: a path that ends in an AS_SET has no single origin (#701)."""
+    assert as_path_ends_in_set(value) is expected

@@ -19,7 +19,8 @@ from litestar.background_tasks import BackgroundTask
 
 # Project
 from hyperglass.log import log
-from hyperglass.state import HyperglassState, use_state
+from hyperglass.state import HyperglassState, keys, use_state
+from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.exceptions import HyperglassError
 from hyperglass.models.api import Query
 from hyperglass.models.data import OutputDataModel
@@ -128,7 +129,7 @@ async def _execute_with_retry(data: "Query", deadline: asyncio.Timeout) -> t.Any
     except DeviceTimeout as error:
         directive = getattr(data, "directive", None)
         if not (
-            data.device.platform in ("mikrotik_routeros", "mikrotik_switchos")
+            data.device.platform in MIKROTIK_PLATFORMS
             and getattr(directive, "_hyperglass_builtin", False)
             and getattr(directive, "query_kind", None)
             in ("bgp_route", "bgp_aspath", "bgp_community")
@@ -180,7 +181,7 @@ async def myip(request: Request, family: int = 4) -> dict:
 @get("/api/query/{query_id:str}/enrichment")
 async def query_enrichment(query_id: str) -> dict:
     """Return the current output and enrichment status for a cached query."""
-    if not re.fullmatch(r"hyperglass\.query\.[0-9a-f]{64}", query_id):
+    if not re.fullmatch(keys.QUERY_ID_PATTERN, query_id):
         return {"status": "not_found"}
     # Project
     from hyperglass.state import use_state
@@ -364,7 +365,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
 
     # Use hashed `data` string as key for for k/v cache store so
     # each command output value is unique.
-    cache_key = f"hyperglass.query.{data.digest()}"
+    cache_key = keys.query(data.digest())
 
     _log = log.bind(query=data.summary())
     set_query_labels(request, data)
@@ -439,7 +440,7 @@ async def query(_state: HyperglassState, request: Request, data: Query) -> Query
         _log.debug("Runtime: {!s} seconds", elapsedtime)
 
         if output is None:
-            raise HyperglassError(message=params.messages.general, alert="danger")
+            raise HyperglassError(message=params.messages.general, level="danger")
 
         json_output = is_type(output, OutputDataModel)
 

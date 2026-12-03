@@ -58,10 +58,15 @@ The metrics endpoint answers while Redis is down, so it can report an outage.
 | `hyperglass_query_errors_total`     | Counter   | `device`, `query_type`, `reason` | Failed queries, by failure reason.                                           |
 | `hyperglass_query_duration_seconds` | Histogram | `device`, `query_type`           | Time spent executing successful queries against devices (cache misses and bypasses). |
 | `hyperglass_query_cache_total`      | Counter   | `result`                         | Query cache lookups. `result` is `hit`, `miss` or `bypass`; see [Cache Results](#cache-results). |
+| `hyperglass_structured_fallbacks_total` | Counter | `platform`                   | Structured replies that could not be parsed and were returned as text; see [Structured Fallbacks](#structured-fallbacks). |
 | `hyperglass_share_requests_total`   | Counter   | `operation`, `result`            | [Share](/configuration/config/share) requests; see [Share Results](#share-results). |
 | `hyperglass_build_info`             | Gauge     | `version`                        | Always `1`; carries the running Hyperglass version.                          |
 
 `device` is the device ID and `query_type` is the directive ID. When a query is rejected before it is validated (for example, an unknown location or a malformed request), both are `unknown`. Labels are never taken from raw request input, so clients cannot create new label values.
+
+#### Structured Fallbacks
+
+When Hyperglass can't parse a structured BGP reply from a platform whose structured command prints text, or a traceroute reply, it returns the device's text and counts the reply in `hyperglass_structured_fallbacks_total`. `platform` is the device's platform, such as `cisco_ios`. The query itself succeeds, so it is not counted in `hyperglass_query_errors_total`. A rising count usually means the device's output format has changed, for example after a software upgrade. See [Structured Output](/configuration/config/structured-output).
 
 #### Cache Results
 

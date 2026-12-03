@@ -180,3 +180,81 @@ def test_standalone_route_holds_a_plain_int(monkeypatch, cloudflare, prefix, as_
     )
     assert route.rpki_state == expected
     assert type(route.rpki_state) is int
+
+
+def _as_set_route(prefix: str, rpki_state: int = 3) -> dict:
+    return {
+        "prefix": prefix,
+        "active": True,
+        "age": 0,
+        "weight": 0,
+        "med": 0,
+        "local_preference": 100,
+        "as_path": [65000, 64999, 13335, 64512],
+        "as_set_origin": True,
+        "communities": [],
+        "next_hop": "192.0.2.1",
+        "source_as": 0,
+        "source_rid": "192.0.2.1",
+        "peer_rid": "192.0.2.1",
+        "rpki_state": rpki_state,
+    }
+
+
+# A route whose AS path ends in an AS_SET has the origin NONE, which matches no VRP
+# (RFC 6811 section 2): Invalid when a VRP covers the prefix, else NotFound (#701).
+AS_SET_CASES = [
+    # A VRP covers the prefix; the lookup with AS 0 matches an AS 0 VRP only.
+    pytest.param("1.1.1.0/24", RPKIState.INVALID, id="covered-match"),
+    pytest.param("103.21.244.0/24", RPKIState.INVALID, id="covered-no-match"),
+    pytest.param("8.8.8.0/24", RPKIState.UNKNOWN, id="not-covered"),
+]
+
+
+def _queried_asns(cloudflare_post: Mock) -> set:
+    return {
+        call.kwargs["data"]["query"].split("asn: ")[1].split(")")[0]
+        for call in cloudflare_post.call_args_list
+    }
+
+
+@pytest.fixture
+def cloudflare_post(monkeypatch, cloudflare):
+    """Record the Cloudflare queries the `cloudflare` fixture answers."""
+    cloudflare["8.8.8.0/24"] = "NotFound"
+    post = Mock(wraps=rpki.BaseExternal._post)
+    monkeypatch.setattr(
+        rpki.BaseExternal, "_post", lambda self, path, data: post(self, path, data=data)
+    )
+    return post
+
+
+@pytest.mark.parametrize(("prefix", "expected"), AS_SET_CASES)
+def test_standalone_as_set_route_is_never_valid(monkeypatch, cloudflare_post, prefix, expected):
+    params = Params()
+    params.structured.rpki.mode = "external"
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = bgp_route.BGPRoute(**_as_set_route(prefix))
+    assert route.rpki_state == expected
+    assert type(route.rpki_state) is int
+    # The last member of the set is never validated as the origin.
+    assert _queried_asns(cloudflare_post) == {"0"}
+
+
+def test_as_set_routes_in_a_table_are_never_valid(monkeypatch, cloudflare_post):
+    params = Params()
+    params.structured.rpki.mode = "external"
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    routes = [_as_set_route(case.values[0]) for case in AS_SET_CASES]
+    table = bgp_route.BGPRouteTable(vrf="default", routes=routes, winning_weight="low")
+    states = {route.prefix: route.rpki_state for route in table.routes}
+    assert states == {case.values[0]: case.values[1] for case in AS_SET_CASES}
+    assert _queried_asns(cloudflare_post) == {"0"}
+
+
+def test_as_set_route_in_router_mode_keeps_the_device_state(monkeypatch):
+    params = Params()
+    params.structured.rpki.mode = "router"
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    route = bgp_route.BGPRoute(**_as_set_route("1.1.1.0/24", rpki_state=RPKIState.INVALID))
+    assert route.rpki_state == RPKIState.INVALID

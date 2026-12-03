@@ -2,6 +2,7 @@
 
 # flake8: noqa
 # Standard Library
+import json
 from pathlib import Path
 
 # Third Party
@@ -132,3 +133,32 @@ def test_frr_route_without_vrf_is_default():
     result = _process((FIXTURES / "frr_route_local.json").read_text())
 
     assert result.vrf == "default"
+
+
+@pytest.mark.parametrize(
+    ("segments", "as_path", "origin"),
+    [
+        (
+            [{"type": "as-sequence", "list": [174]}, {"type": "as-set", "list": [13335, 64512]}],
+            [174, 13335, 64512],
+            0,
+        ),
+        (
+            [
+                {"type": "as-sequence", "list": [174]},
+                {"type": "as-set", "list": [13335, 64512]},
+                {"type": "as-sequence", "list": [64513]},
+            ],
+            [174, 13335, 64512, 64513],
+            64513,
+        ),
+    ],
+    ids=["trailing-set", "mid-path-set"],
+)
+def test_frr_as_set_origin(segments, as_path, origin):
+    """A path that ends in an AS_SET has no single origin AS (RFC 6811 section 2, #701)."""
+    sample = json.loads(SAMPLE.read_text())
+    sample["paths"][0]["aspath"]["segments"] = segments
+    route = next(r for r in _process(json.dumps(sample)).routes if r.as_path == as_path)
+    assert route.as_set_origin is (origin == 0)
+    assert route.source_as == origin

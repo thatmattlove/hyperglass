@@ -6,6 +6,7 @@ import {
   HideableField,
   MonoField,
   NextHop,
+  OriginAS,
   RPKIState,
   Weight,
 } from './fields';
@@ -33,7 +34,7 @@ export const Cell = (props: CellProps): JSX.Element | null => {
       />
     ),
     peer_rid: <MonoField v={data.value} />,
-    source_as: <MonoField v={data.value} />,
+    source_as: <OriginAS asn={data.value} asSetOrigin={data.row.original.as_set_origin} />,
     active: <Active isActive={data.value} />,
     source_rid: <HideableField v={data.value} />,
     local_preference: <MonoField v={data.value} />,

@@ -348,6 +348,9 @@ Most of the text in the Hyperglass UI can be overridden to suit your needs.
 | `web.text.query_location`    | String | Location                              | Text used to label the query location (router) field.                                                                                                                   |
 | `web.text.query_type`        | String | Query Type                            | Text used to label the query type (directive) field.                                                                                                                    |
 | `web.text.query_target`      | String | Target                                | Text used to label the query target field.                                                                                                                              |
+| `web.text.target_number` | String | \{field\} \{number\} | Accessible name of each target's input when a query type takes several targets. `{field}` is `web.text.query_target` and `{number}` the target's position. |
+| `web.text.add_target` | String | Add \{field\} | Button that adds a target when a query type takes several targets. `{field}` is `web.text.query_target`. |
+| `web.text.remove_target` | String | Remove \{target\} | Accessible name of the button that removes a target. `{target}` is the target's input name (`web.text.target_number`) or the selected option's label. |
 | `web.text.no_common_query_types` | String | \{query_location_plural\} \{locations\} have no \{query_type_plural\} in common. | Error shown on the location field when the selected locations have no query type in common. `{locations}` is their names, separated by commas. `{query_location_plural}` and `{query_type_plural}` are `web.text.query_location` and `web.text.query_type` with an English plural (`s` added, for example); a translation can write its own words instead. |
 | `web.text.fqdn_tooltip`      | String | Use \{protocol\}                      | Tooltip text used when a user hovers over the FQDN tooltip.                                                                                                             |
 | `web.text.fqdn_message`      | String | Your browser has resolved \{fqdn\} to | Text used when prompting a user to select a resolved IPv4 or IPv6 address for an FQDN query. With `web.dns_provider.name: server`, the default becomes `Hyperglass has resolved {fqdn} to`. |
@@ -410,6 +413,8 @@ Most of the text in the Hyperglass UI can be overridden to suit your needs.
 | `web.text.as_path_asn` | String | AS\{asn\} | Tooltip of an AS in a route's AS path, and its name in the AS path chart, when its organization isn't known. `{asn}` is the AS number. |
 | `web.text.as_path_ixp` | String | IXP | Name of an exchange point in the AS path chart when its name isn't known. |
 | `web.text.as_path_private` | String | Private/Unknown | Name of AS 0 in the AS path chart. |
+| `web.text.as_set_origin` | String | AS_SET | Origin AS of a route whose AS path ends in an AS_SET, which has no single origin AS, in the route table and the copied text. |
+| `web.text.as_set_origin_tooltip` | String | The AS path ends in an AS_SET: the route has no single origin AS | Tooltip of `web.text.as_set_origin` in the route table. |
 | `web.text.copy_link` | String | Copy Link | Tooltip and accessible name of the button that copies a link to the submitted query. |
 | `web.text.link_copied` | String | Link copied | Confirmation shown and announced after the link is copied. |
 | `web.text.query_link` | String | Link to this query | Label of the read-only field that shows the link when the browser can't copy it. |

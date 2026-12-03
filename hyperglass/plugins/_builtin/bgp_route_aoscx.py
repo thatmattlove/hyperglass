@@ -9,11 +9,11 @@ from ipaddress import ip_address, ip_network
 from pydantic import PrivateAttr
 
 # Project
-from hyperglass.util import parse_as_path, parse_communities
+from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
 from hyperglass.models.data import BGPRouteTable
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 # A field starts at a line boundary or in the second aligned column. Requiring
 # whitespace before ':' prevents IPv6 and community values from becoming labels.
@@ -54,6 +54,7 @@ def _path(block: str) -> dict:
         # The peer's router ID is not present; Originator ID has different semantics.
         "source_rid": "",
         "as_path": as_path,
+        "as_set_origin": as_path_ends_in_set(fields["AS-Path"]),
         "communities": communities,
         "med": int(fields["Metric"]),
         "local_preference": int(fields["Local Pref"]),
@@ -76,19 +77,15 @@ def parse_aoscx(text: str, vrf: str = "default") -> BGPRouteTable:
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 
-class BGPRoutePluginAOSCX(OutputPlugin):
+class BGPRoutePluginAOSCX(StructuredBGPPlugin):
     """Select the structured AOS-CX prefix directive only."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
+    join_responses: t.ClassVar[bool] = True
     platforms: t.Sequence[str] = ("aruba_aoscx",)
     directives: t.Sequence[str] = ("__hyperglass_aruba_aoscx_bgp_route_table__",)
 
-    def process(self, *, output, query):
-        """Keep unknown responses available as text."""
-        if not query.device.structured_output:
-            return output
-        text = output if isinstance(output, str) else "\n".join(output)
-        try:
-            return parse_aoscx(text, query.device.vrf or "default")
-        except (ValueError, KeyError):
-            return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> BGPRouteTable:
+        """Parse the AOS-CX prefix detail."""
+        return parse_aoscx(response, vrf)
