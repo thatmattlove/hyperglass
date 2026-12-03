@@ -20,7 +20,7 @@
   "browserslist": "> 0.25%, not dead",
   "dependencies": {
     "@chakra-ui/react": "^2.8.2",
-    "@chakra-ui/theme": "3.3.1",
+    "@chakra-ui/theme": "3.4.6",
     "@chakra-ui/theme-tools": "^2.1.2",
     "@chakra-ui/utils": "^2.0.14",
     "@emotion/react": "^11.11.4",
@@ -69,7 +69,7 @@
     "@types/react-table": "^7.7.1",
     "@types/string-format": "^2.0.0",
     "@vitejs/plugin-react": "^6.0.0",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "^5.1.0",
     "identity-obj-proxy": "^3.0.0",
     "isomorphic-fetch": "^3.0.0",
