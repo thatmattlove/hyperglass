@@ -1,5 +1,8 @@
 """Import configuration files and run validation."""
 
+# Standard Library
+import typing as t
+
 # Third Party
 from pydantic import ValidationError
 
@@ -9,6 +12,7 @@ from hyperglass.settings import Settings
 from hyperglass.models.ui import UIParameters
 from hyperglass.models.directive import Directive, Directives
 from hyperglass.exceptions.private import ConfigError, ConfigInvalid
+from hyperglass.defaults.directives import init_builtin_directives
 from hyperglass.models.config.params import Params
 from hyperglass.models.config.devices import Devices
 
@@ -17,6 +21,7 @@ from .load import load_config
 from .markdown import get_markdown
 
 __all__ = (
+    "assemble_directives",
     "check_directive_ids",
     "init_devices",
     "init_directives",
@@ -104,6 +109,19 @@ def check_directive_ids(*, builtins: "Directives", custom: "Directives") -> None
             "start with `__` (devices ignore such ids), add it to the device's `directives`, "
             "and leave the built-in out there with `builtins: false` or a list of built-ins."
         )
+
+
+def assemble_directives(custom: t.Optional["Directives"] = None) -> "Directives":
+    """Combine the built-in directives with the custom ones.
+
+    `custom` defaults to the directives file. The result holds the shared built-in
+    directive objects, not copies: a caller that keeps it in process and runs queries
+    against it must copy it first. Startup only writes it to Redis, which stores a copy.
+    """
+    builtins = init_builtin_directives()
+    custom = custom or init_directives()
+    check_directive_ids(builtins=builtins, custom=custom)
+    return builtins + custom
 
 
 def init_devices() -> "Devices":

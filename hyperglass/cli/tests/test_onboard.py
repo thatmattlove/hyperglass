@@ -192,6 +192,22 @@ def test_runtime_rejects_custom_directive_with_builtin_id(config):
     assert "'__hyperglass_frr_ping__'" in error.value.message
 
 
+def test_runtime_queries_do_not_change_the_shared_builtins(config):
+    """Probes validate targets in this process, so onboarding works on copies."""
+    # Project
+    from hyperglass.defaults.directives import init_builtin_directives
+
+    shared = {directive.id: directive for directive in init_builtin_directives()}
+    original = shared["__hyperglass_frr_ping__"]
+    before = [rule._passed for rule in original.rules]
+    with runtime() as state:
+        directive = state.devices[0].directives["__hyperglass_frr_ping__"]
+        assert directive is not original
+        directive.validate_target("1.1.1.1")
+        assert any(rule._passed for rule in directive.rules)
+    assert [rule._passed for rule in original.rules] == before
+
+
 def test_cases_cover_offered_builtins_and_families(config):
     with runtime() as state:
         queries = list(cases(state.devices[0], TARGETS))

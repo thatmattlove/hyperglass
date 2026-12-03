@@ -6,7 +6,6 @@ from uuid import uuid4
 
 # Project
 from hyperglass.state import keys, use_state
-from hyperglass.defaults.directives import init_builtin_directives
 
 # Local
 from .validate import (
@@ -14,8 +13,7 @@ from .validate import (
     init_params,
     init_devices,
     init_ui_params,
-    init_directives,
-    check_directive_ids,
+    assemble_directives,
 )
 
 if t.TYPE_CHECKING:
@@ -38,10 +36,7 @@ def init_user_config(
     init_files()
 
     _params = params or init_params()
-    builtins = init_builtin_directives()
-    _custom = directives or init_directives()
-    check_directive_ids(builtins=builtins, custom=_custom)
-    _directives = builtins + _custom
+    _directives = assemble_directives(directives)
     with state.cache.pipeline() as pipeline:
         # Write params and directives to the cache first to avoid a race condition where ui_params
         # or devices try to access params or directives before they're available.
