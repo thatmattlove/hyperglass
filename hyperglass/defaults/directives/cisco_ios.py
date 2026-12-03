@@ -2,12 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import ip_rules, text_field, builtin_pair
 
 __all__ = (
     "CiscoIOS_BGPASPath",
@@ -23,31 +21,24 @@ __all__ = (
 NAME = "Cisco IOS"
 PLATFORMS = ["cisco_ios"]
 
-CiscoIOS_BGPRoute = BuiltinDirective(
+CiscoIOS_BGPRoute, CiscoIOS_BGPRouteTable = builtin_pair(
     id="__hyperglass_cisco_ios_bgp_route__",
-    table_output="__hyperglass_cisco_ios_bgp_route_table__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show bgp ipv4 unicast {target} | exclude pathid:|Epoch",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
+    rules=ip_rules(
+        ipv4="show bgp ipv4 unicast {target} | exclude pathid:|Epoch",
+        ipv6={
             # IOS has no longest-match BGP lookup for an IPv6 address; it needs the prefix.
-            le=127,
-            command="show bgp ipv6 unicast {target} | exclude pathid:|Epoch",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+            "le": 127,
+            "command": "show bgp ipv6 unicast {target} | exclude pathid:|Epoch",
+        },
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
-CiscoIOS_BGPASPath = BuiltinDirective(
+# IOS has no detail form of these commands, so the summary table carries no communities.
+CiscoIOS_BGPASPath, CiscoIOS_BGPASPathTable = builtin_pair(
     id="__hyperglass_cisco_ios_bgp_aspath__",
-    table_output="__hyperglass_cisco_ios_bgp_aspath_table__",
     name="BGP AS Path",
     rules=[
         RuleWithPattern(
@@ -59,13 +50,12 @@ CiscoIOS_BGPASPath = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
-CiscoIOS_BGPCommunity = BuiltinDirective(
+CiscoIOS_BGPCommunity, CiscoIOS_BGPCommunityTable = builtin_pair(
     id="__hyperglass_cisco_ios_bgp_community__",
-    table_output="__hyperglass_cisco_ios_bgp_community_table__",
     name="BGP Community",
     rules=[
         RuleWithPattern(
@@ -77,106 +67,34 @@ CiscoIOS_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 CiscoIOS_Ping = BuiltinDirective(
     id="__hyperglass_cisco_ios_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping {target} repeat 5 source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping ipv6 {target} repeat 5 source {source6}",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping {target} repeat 5 source {source4}",
+        ipv6="ping ipv6 {target} repeat 5 source {source6}",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 CiscoIOS_Traceroute = BuiltinDirective(
     id="__hyperglass_cisco_ios_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute {target} timeout 1 probe 2 source {source4}",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute ipv6 {target} timeout 1 probe 2 source {source6}",
+    rules=ip_rules(
+        ipv4="traceroute {target} timeout 1 probe 2 source {source4}",
+        ipv6={
+            "command": "traceroute ipv6 {target} timeout 1 probe 2 source {source6}",
             # Classic IOS (before IOS XE 16) accepts no options after an IPv6 destination
             # and traces from its routed source address.
-            fallback_command="traceroute ipv6 {target}",
-            fallback_os_version="<16",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# Table Output Directives
-
-CiscoIOS_BGPRouteTable = BuiltinDirective(
-    id="__hyperglass_cisco_ios_bgp_route_table__",
-    name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="show bgp ipv4 unicast {target} | exclude pathid:|Epoch",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            # IOS has no longest-match BGP lookup for an IPv6 address; it needs the prefix.
-            le=127,
-            command="show bgp ipv6 unicast {target} | exclude pathid:|Epoch",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
-    platforms=PLATFORMS,
-)
-
-# IOS has no detail form of these commands, so the summary table carries no communities.
-CiscoIOS_BGPASPathTable = BuiltinDirective(
-    id="__hyperglass_cisco_ios_bgp_aspath_table__",
-    name="BGP AS Path",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                'show bgp ipv4 unicast quote-regexp "{target}"',
-                'show bgp ipv6 unicast quote-regexp "{target}"',
-            ],
-        )
-    ],
-    field=Text(description="AS Path Regular Expression"),
-    platforms=PLATFORMS,
-)
-
-CiscoIOS_BGPCommunityTable = BuiltinDirective(
-    id="__hyperglass_cisco_ios_bgp_community_table__",
-    name="BGP Community",
-    rules=[
-        RuleWithPattern(
-            condition="*",
-            action="permit",
-            commands=[
-                "show bgp ipv4 unicast community {target}",
-                "show bgp ipv6 unicast community {target}",
-            ],
-        )
-    ],
-    field=Text(description="BGP Community String"),
+            "fallback_command": "traceroute ipv6 {target}",
+            "fallback_os_version": "<16",
+        },
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

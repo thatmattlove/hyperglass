@@ -2,12 +2,10 @@
 
 # Project
 from hyperglass.models.directive import (
-    Text,
-    RuleWithIPv4,
-    RuleWithIPv6,
     RuleWithPattern,
     BuiltinDirective,
 )
+from hyperglass.defaults.directives import ip_rules, text_field
 
 __all__ = (
     "TNSR_BGPASPath",
@@ -23,19 +21,11 @@ PLATFORMS = ["tnsr"]
 TNSR_BGPRoute = BuiltinDirective(
     id="__hyperglass_tnsr_bgp_route__",
     name="BGP Route",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command='dataplane shell sudo vtysh -c "show bgp ipv4 unicast {target}"',
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command='dataplane shell sudo vtysh -c "show bgp ipv6 unicast {target}"',
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4='dataplane shell sudo vtysh -c "show bgp ipv4 unicast {target}"',
+        ipv6='dataplane shell sudo vtysh -c "show bgp ipv6 unicast {target}"',
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
@@ -52,7 +42,7 @@ TNSR_BGPASPath = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="AS Path Regular Expression"),
+    field=text_field("aspath"),
     platforms=PLATFORMS,
 )
 
@@ -69,44 +59,28 @@ TNSR_BGPCommunity = BuiltinDirective(
             ],
         )
     ],
-    field=Text(description="BGP Community String"),
+    field=text_field("community"),
     platforms=PLATFORMS,
 )
 
 TNSR_Ping = BuiltinDirective(
     id="__hyperglass_tnsr_ping__",
     name="Ping",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="ping {target} ipv4 source {source4} count 5 timeout 1",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="ping {target} ipv6 source {source6} count 5 timeout 1",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="ping {target} ipv4 source {source4} count 5 timeout 1",
+        ipv6="ping {target} ipv6 source {source6} count 5 timeout 1",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )
 
 TNSR_Traceroute = BuiltinDirective(
     id="__hyperglass_tnsr_traceroute__",
     name="Traceroute",
-    rules=[
-        RuleWithIPv4(
-            condition="0.0.0.0/0",
-            action="permit",
-            command="traceroute {target} ipv4 source {source4} timeout 1 waittime 1",
-        ),
-        RuleWithIPv6(
-            condition="::/0",
-            action="permit",
-            command="traceroute {target} ipv6 source {source6} timeout 1 waittime 1",
-        ),
-    ],
-    field=Text(description="IP Address, Prefix, or Hostname"),
+    rules=ip_rules(
+        ipv4="traceroute {target} ipv4 source {source4} timeout 1 waittime 1",
+        ipv6="traceroute {target} ipv6 source {source6} timeout 1 waittime 1",
+    ),
+    field=text_field("target"),
     platforms=PLATFORMS,
 )

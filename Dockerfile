@@ -22,6 +22,8 @@ WORKDIR /opt/hyperglass/hyperglass/ui
 # hyperglass/ui/.npmrc pins store-dir to /opt/hyperglass/.pnpm-store.
 ENV PNPM_CONFIG_STORE_DIR=/opt/hyperglass/.pnpm-store
 COPY hyperglass/ui/package.json hyperglass/ui/pnpm-lock.yaml hyperglass/ui/pnpm-workspace.yaml hyperglass/ui/.npmrc ./
+# This is the only place that pins pnpm: CI reads the version from this line
+# (.github/actions/setup-node).
 RUN apk add --no-cache nodejs npm \
   && npm install -g pnpm@12.23.0 \
   && pnpm install --frozen-lockfile

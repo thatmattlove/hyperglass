@@ -15,25 +15,32 @@ export function isObject<T extends unknown = unknown>(
   return typeof obj === 'object' && obj !== null && !Array.isArray(obj);
 }
 
-export function isStructuredOutput(
-  data: unknown,
-): data is QueryResponse & { output: AllStructuredResponses } {
-  if (!isObject(data) || !('output' in data) || !isObject(data.output)) {
-    return false;
-  }
-  return 'routes' in data.output || 'hops' in data.output;
+/** Determine if structured output is a BGP route table. */
+export function isBGPOutput(output: unknown): output is StructuredResponse {
+  return isObject(output) && Array.isArray((output as { routes?: unknown }).routes);
+}
+
+/** Determine if structured output is a traceroute. */
+export function isTracerouteOutput(output: unknown): output is TracerouteResult {
+  return isObject(output) && Array.isArray((output as { hops?: unknown }).hops);
 }
 
 export function isBGPStructuredOutput(
   data: unknown,
 ): data is QueryResponse & { output: StructuredResponse } {
-  return isStructuredOutput(data) && 'routes' in data.output;
+  return isObject(data) && 'output' in data && isBGPOutput(data.output);
 }
 
 export function isTracerouteStructuredOutput(
   data: unknown,
 ): data is QueryResponse & { output: TracerouteResult } {
-  return isStructuredOutput(data) && 'hops' in data.output;
+  return isObject(data) && 'output' in data && isTracerouteOutput(data.output);
+}
+
+export function isStructuredOutput(
+  data: unknown,
+): data is QueryResponse & { output: AllStructuredResponses } {
+  return isBGPStructuredOutput(data) || isTracerouteStructuredOutput(data);
 }
 
 export function isStringOutput(data: unknown): data is StringQueryResponse {

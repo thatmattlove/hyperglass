@@ -13,6 +13,7 @@ from pydantic import (
     PositiveInt,
     IPvAnyNetwork,
     ValidationInfo,
+    WithJsonSchema,
     field_validator,
     model_validator,
 )
@@ -38,6 +39,12 @@ LOCALE_PATTERN = r"^[A-Za-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?$"
 Percentage = Field(pattern=r"^([1-9][0-9]?|100)\%$")
 TitleMode = t.Literal["logo_only", "text_only", "logo_subtitle", "all"]
 ColorMode = t.Literal["light", "dark"]
+
+# A functional color left unset takes the color it maps to in `FUNC_COLOR_MAP`, so
+# it is never null once validated.
+FunctionalColor = t.Annotated[
+    t.Optional[Color], WithJsonSchema({"type": "string", "format": "color"}, mode="serialization")
+]
 Side = t.Literal["left", "right"]
 LocationDisplayMode = t.Literal["auto", "dropdown", "gallery"]
 
@@ -227,6 +234,10 @@ class Text(HyperglassModel):
     # AS path chart: the name of an exchange point whose name isn't known, and of AS 0.
     as_path_ixp: str = "IXP"
     as_path_private: str = "Private/Unknown"
+    # Origin AS of a route whose AS path ends in an AS_SET, which has no single origin AS,
+    # and its tooltip.
+    as_set_origin: str = "AS_SET"
+    as_set_origin_tooltip: str = "The AS path ends in an AS_SET: the route has no single origin AS"
     # Results view: the button that copies a link to the query, its confirmation, and the
     # label of the field that shows the link when the clipboard isn't available.
     copy_link: str = "Copy Link"
@@ -364,12 +375,12 @@ class ThemeColors(HyperglassModel):
     cyan: Color = "#118ab2"
     pink: Color = "#f2607d"
     purple: Color = "#8d30b5"
-    primary: t.Optional[Color] = None
-    secondary: t.Optional[Color] = None
-    success: t.Optional[Color] = None
-    warning: t.Optional[Color] = None
-    error: t.Optional[Color] = None
-    danger: t.Optional[Color] = None
+    primary: FunctionalColor = None
+    secondary: FunctionalColor = None
+    success: FunctionalColor = None
+    warning: FunctionalColor = None
+    error: FunctionalColor = None
+    danger: FunctionalColor = None
 
     @field_validator(*FUNC_COLOR_MAP.keys(), mode="before")
     def validate_colors(cls: "ThemeColors", value: str, info: ValidationInfo) -> str:

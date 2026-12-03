@@ -10,20 +10,18 @@ from ipaddress import IPv4Address, IPv6Address
 
 # Third Party
 from pydantic import Field, FilePath, ValidationInfo, field_validator
-from netmiko.ssh_dispatcher import CLASS_MAPPER  # type: ignore
 
 # Project
 from hyperglass.log import log
-from hyperglass.util import get_driver, get_fmt_keys, resolve_hostname
-from hyperglass.state import use_state
+from hyperglass.util import get_driver, get_fmt_keys, resolve_hostname, normalize_platform
+from hyperglass.state import keys, use_state
 from hyperglass.settings import Settings
 from hyperglass.constants import (
-    DRIVER_MAP,
-    SCRAPE_HELPERS,
     LINUX_PLATFORMS,
     NETMIKO_DEVICE_TYPES,
     SUPPORTED_STRUCTURED_OUTPUT,
 )
+from hyperglass.util.validation import ALL_DEVICE_TYPES
 from hyperglass.exceptions.private import ConfigError, UnsupportedDevice
 
 # Local
@@ -34,8 +32,6 @@ from ..fields import SupportedDriver
 from ..directive import OPTIONAL_SOURCE_ATTRS, Directive, Directives, version_tuple
 from .credential import Credential
 from .http_client import HttpConfiguration
-
-ALL_DEVICE_TYPES = {*DRIVER_MAP.keys(), *CLASS_MAPPER.keys()}
 
 
 class APIDevice(t.TypedDict):
@@ -138,9 +134,7 @@ class Device(HyperglassModelWithId, extra="allow"):
         kw = check_legacy_fields(model="Device", data=kw)
         if "id" not in kw:
             kw = self._with_id(kw)
-        platform = kw.get("platform")
-        if platform in SCRAPE_HELPERS:
-            platform = SCRAPE_HELPERS[platform]
+        platform = normalize_platform(kw.get("platform"))
         if kw.get("http") is None and (
             platform == "http" or kw.get("driver") == "hyperglass_http_client"
         ):
@@ -323,9 +317,8 @@ class Device(HyperglassModelWithId, extra="allow"):
         `http` block (#330).
         """
 
-        if value in SCRAPE_HELPERS.keys():
-            # Rewrite platform to helper value if needed.
-            value = SCRAPE_HELPERS[value]
+        # Rewrite platform to helper value if needed.
+        value = normalize_platform(value)
 
         # Verify device platform is supported by hyperglass.
         if value not in ALL_DEVICE_TYPES:
@@ -404,7 +397,7 @@ class Device(HyperglassModelWithId, extra="allow"):
         # recovery then rebuilds), use the device flag, as default params would.
         state = use_state()
         store = getattr(state, "redis", None)
-        params = store.get("params") if store is not None else state.params
+        params = store.get(keys.PARAMS) if store is not None else state.params
         structured = params.structured if params is not None else None
         builtins = directives.device_builtins(
             platform=platform,

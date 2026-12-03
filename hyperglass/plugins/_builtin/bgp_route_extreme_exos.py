@@ -4,47 +4,28 @@
 import typing as t
 
 # Third Party
-from pydantic import PrivateAttr, ValidationError
+from pydantic import PrivateAttr
 
 # Project
-from hyperglass.log import log
-from hyperglass.exceptions.private import ParsingError
 from hyperglass.models.parsing.extreme_exos import (
     extreme_exos_bgp_table,
     parse_extreme_exos_routes,
 )
 
 # Local
-from .._output import OutputPlugin
+from .._structured_bgp import StructuredBGPPlugin
 
 if t.TYPE_CHECKING:
     # Project
-    from hyperglass.models.data import OutputDataModel
-    from hyperglass.models.api.query import Query
-
-    # Local
-    from .._output import OutputType
+    from hyperglass.models.data import BGPRouteTable, OutputDataModel
 
 
 def parse_extreme_exos(output: t.Sequence[str], vrf: str = "default") -> "OutputDataModel":
     """Parse EXOS `show bgp routes detail` responses."""
-    _log = log.bind(plugin=BGPRoutePluginExtremeEXOS.__name__)
-
-    try:
-        routes = [route for response in output for route in parse_extreme_exos_routes(response)]
-
-        # A target or filter with no matching routes returns no paths.
-        if not routes:
-            return None
-
-        return extreme_exos_bgp_table(routes, vrf)
-
-    except (ValueError, ValidationError) as err:
-        _log.critical(err)
-        raise ParsingError("Error parsing response data") from err
+    return BGPRoutePluginExtremeEXOS.parse_output(output, vrf=vrf)
 
 
-class BGPRoutePluginExtremeEXOS(OutputPlugin):
+class BGPRoutePluginExtremeEXOS(StructuredBGPPlugin):
     """Coerce an EXOS route table in text format to a standard BGP Table structure."""
 
     _hyperglass_builtin: bool = PrivateAttr(True)
@@ -55,16 +36,9 @@ class BGPRoutePluginExtremeEXOS(OutputPlugin):
         "__hyperglass_extreme_exos_bgp_community_table__",
     )
 
-    def process(self, *, output: "OutputType", query: "Query") -> "OutputType":
-        """Parse EXOS response if data is a string (and is therefore unparsed)."""
-        should_process = all(
-            (
-                isinstance(output, (list, tuple)),
-                query.device.platform in self.platforms,
-                query.device.structured_output is True,
-                query.device.has_directives(*self.directives),
-            )
-        )
-        if should_process:
-            return parse_extreme_exos(output, query.device.vrf or "default")
-        return output
+    @classmethod
+    def parse_response(cls, response: str, *, vrf: str, **_: t.Any) -> t.Optional["BGPRouteTable"]:
+        """Parse one EXOS response."""
+        routes = parse_extreme_exos_routes(response)
+        # A target or filter with no matching routes returns no paths.
+        return extreme_exos_bgp_table(routes, vrf) if routes else None

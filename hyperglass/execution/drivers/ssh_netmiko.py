@@ -26,6 +26,7 @@ from netmiko.ssh_dispatcher import platforms, ssh_dispatcher  # type: ignore
 # Project
 from hyperglass.log import log
 from hyperglass.state import use_state
+from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.exceptions.public import AuthError, DeviceTimeout, ResponseEmpty
 
 # Local
@@ -46,8 +47,8 @@ MIKROTIK_DELAY_FACTOR = 1
 netmiko_device_globals = {
     # Netmiko doesn't currently handle Mikrotik echo verification well,
     # see ktbyers/netmiko#1600
-    "mikrotik_routeros": {"global_cmd_verify": False, "global_delay_factor": MIKROTIK_DELAY_FACTOR},
-    "mikrotik_switchos": {"global_cmd_verify": False, "global_delay_factor": MIKROTIK_DELAY_FACTOR},
+    platform: {"global_cmd_verify": False, "global_delay_factor": MIKROTIK_DELAY_FACTOR}
+    for platform in MIKROTIK_PLATFORMS
 }
 
 # Set by the API's read-fault retry to run one attempt at a higher delay factor.
@@ -78,10 +79,7 @@ def device_delay_factor(device: "Device") -> float:
 # RouterOS 7 (`routing route`) and RouterOS 6 (`ip route`, `ipv6 route`) BGP route scans.
 ROUTE_PRINT = re.compile(r"(?:routing|ip|ipv6) route ")
 
-netmiko_device_send_args = {
-    "mikrotik_routeros": {"last_read": 5.0},
-    "mikrotik_switchos": {"last_read": 5.0},
-}
+netmiko_device_send_args = {platform: {"last_read": 5.0} for platform in MIKROTIK_PLATFORMS}
 
 
 # Platforms that drop new SSH sessions above a rate. IOS-XR accepts about one new

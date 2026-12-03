@@ -682,6 +682,9 @@ web:
     # AS path chart: an exchange point whose name isn't known, and AS 0.
     as_path_ixp: "IXP"
     as_path_private: "Private/Unknown"
+    # Origin AS of a route whose AS path ends in an AS_SET, and its tooltip.
+    as_set_origin: "AS_SET"
+    as_set_origin_tooltip: "The AS path ends in an AS_SET: the route has no single origin AS"
     # Results view: copy a link to the query, its confirmation, and the label of the
     # field that shows the link when the clipboard isn't available.
     copy_link: "Copy Link"

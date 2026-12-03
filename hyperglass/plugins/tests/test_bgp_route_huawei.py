@@ -8,8 +8,6 @@ import typing as t
 import pytest
 
 # Project
-from hyperglass.state import use_state
-from hyperglass.models.config.params import Params
 from hyperglass.models.data.bgp_route import BGPRouteTable
 from hyperglass.models.parsing.huawei import HuaweiBGPTable
 
@@ -39,19 +37,9 @@ SAMPLE = """
 
 
 @pytest.fixture
-def params() -> t.Dict[str, t.Any]:
-    return {}
-
-
-@pytest.fixture
-def state(*, params: t.Dict[str, t.Any]) -> t.Generator["HyperglassState", None, None]:
+def state(seeded_state) -> "HyperglassState":
     """Initialize Redis-backed state with params for BGPRoute validation."""
-    _state = use_state()
-    _params = Params(**params)
-    with _state.cache.pipeline() as pipeline:
-        pipeline.set("params", _params)
-    yield _state
-    _state.clear()
+    return seeded_state()
 
 
 def test_huawei_bgp_route(state):

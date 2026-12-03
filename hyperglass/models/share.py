@@ -13,6 +13,7 @@ from pydantic import Field, BaseModel, ConfigDict, AwareDatetime, field_validato
 
 # Project
 from hyperglass.util import snake_to_camel
+from hyperglass.state import keys
 
 __all__ = ("SNAPSHOT_VERSION", "Snapshot", "ShareRequest", "ShareResult")
 
@@ -88,7 +89,7 @@ class ShareRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid", alias_generator=snake_to_camel)
 
-    query_id: str = Field(pattern=r"^hyperglass\.query\.[0-9a-f]{64}$")
+    query_id: str = Field(pattern=f"^{keys.QUERY_ID_PATTERN}$")
     # Seconds to keep the share, one of `share.timeout_choices`; `share.timeout` if
     # absent or null.
     expires_in: t.Optional[int] = Field(None, gt=0)

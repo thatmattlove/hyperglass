@@ -44,6 +44,12 @@ interface AgeProps extends TextProps {
   inSeconds: number | null;
 }
 
+interface OriginASProps extends TextProps {
+  asn: number;
+  /** The AS path ends in an AS_SET, so the route has no single origin AS. */
+  asSetOrigin?: boolean;
+}
+
 interface WeightProps extends TextProps {
   weight: number | null;
   winningWeight: 'low' | 'high';
@@ -190,6 +196,30 @@ export const Age = (props: AgeProps): JSX.Element => {
       {relative}
     </FocusableTooltip>
   );
+};
+
+/**
+ * A route's origin AS. A route whose AS path ends in an AS_SET has no single origin AS, and
+ * the backend gives it AS 0, which would read as a real ASN: it shows `web.text.as_set_origin`
+ * instead, with a tooltip that says why.
+ */
+export const OriginAS = (props: OriginASProps): JSX.Element => {
+  const { asn, asSetOrigin = false, ...rest } = props;
+  const { web } = useConfig();
+  if (asSetOrigin) {
+    return (
+      <FocusableTooltip
+        label={web.text.asSetOriginTooltip}
+        fontSize="sm"
+        fontFamily="mono"
+        color="gray.500"
+        {...rest}
+      >
+        {web.text.asSetOrigin}
+      </FocusableTooltip>
+    );
+  }
+  return <MonoField v={asn} {...rest} />;
 };
 
 export const Weight = (props: WeightProps): JSX.Element => {

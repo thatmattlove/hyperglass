@@ -431,6 +431,8 @@
       "asPathIxp": "IXP",
       "asPathPrivate": "Private/Unknown",
       "asPathTitle": "Path to {target}",
+      "asSetOrigin": "AS_SET",
+      "asSetOriginTooltip": "The AS path ends in an AS_SET: the route has no single origin AS",
       "cacheIcon": "Cached from {time}",
       "cachePrefix": "Results cached for ",
       "completeTime": "Completed in {seconds}",

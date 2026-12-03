@@ -17,7 +17,7 @@ from hyperglass.defaults._strings import CREDIT, DEFAULT_HELP, DEFAULT_DETAILS
 from hyperglass.exceptions.public import DeviceCommandError
 from hyperglass.exceptions.private import ConfigError
 from hyperglass.models.config.params import Params
-from hyperglass.models.config.devices import Device, Devices
+from hyperglass.models.config.devices import Device
 from hyperglass.models.data.bgp_route import BGPRoute
 from hyperglass.execution.drivers._construct import Construct
 
@@ -56,9 +56,8 @@ def test_additional_platforms_default_to_structured_output(platform):
         ("bgp_community", "65000:100", r"(^|[,;])65000:100([,;]|\$)"),
     ],
 )
-def test_mikrotik_templates_match_formatted_regex(kind, target, pattern):
-    state = use_state()
-    state.cache.set("devices", Devices(device_config("mikrotik_routeros", structured_output=False)))
+def test_mikrotik_templates_match_formatted_regex(seeded_state, kind, target, pattern):
+    seeded_state(device_config("mikrotik_routeros", structured_output=False))
     query = Query(
         queryLocation="test", queryType=f"__hyperglass_mikrotik_{kind}__", queryTarget=target
     )
@@ -95,7 +94,7 @@ def test_named_communities_preserve_unmatched_values():
 
 
 @pytest.mark.parametrize("vrf", [100, "100", "blue"])
-def test_custom_vrf_directive_normalizes_routing_context(vrf):
+def test_custom_vrf_directive_normalizes_routing_context(seeded_state, vrf):
     state = use_state()
     custom = Directive(
         id="custom",
@@ -113,7 +112,9 @@ def test_custom_vrf_directive_normalizes_routing_context(vrf):
     device = Device(**device_config("cisco_ios", vrf=vrf, directives=["custom"]))
     assert device.vrf == str(vrf)
     assert "custom" in device.directive_ids
-    state.cache.set("devices", Devices(device_config("cisco_ios", vrf=vrf, directives=["custom"])))
+    seeded_state(
+        device_config("cisco_ios", vrf=vrf, directives=["custom"]), directives=state.directives
+    )
     query = Query(queryLocation="test", queryType="custom", queryTarget="192.0.2.2")
     assert Construct(device, query).queries() == [f"show route vrf {vrf} 192.0.2.2"]
 
