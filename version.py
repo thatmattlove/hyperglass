@@ -16,9 +16,8 @@ PACKAGE_JSON = Path(__file__).parent / "hyperglass" / "ui" / "package.json"
 PACKAGE_JSON_PATTERN = re.compile(r"\s+\"version\"\:\s\"(.+)\"\,$")
 DOCS_PACKAGE_JSON = Path(__file__).parent / "docs" / "package.json"
 
-PYPROJECT_TOML = Path(__file__).parent / "pyproject.toml"
-PYPROJECT_PATTERN = re.compile(r"^version\s\=\s\"(.+)\"$")
-
+# The one place the Python version is written. pyproject.toml reads it through
+# [tool.hatch.version], and uv.lock does not record it (#745).
 CONSTANTS = Path(__file__).parent / "hyperglass" / "constants.py"
 CONSTANT_PATTERN = re.compile(r"^__version__\s\=\s\"(.+)\"$")
 
@@ -39,7 +38,6 @@ UI_FIXTURE_SCRIPT = Path(__file__).parent / ".tests" / "ui-fixture" / "generate.
 UPGRADES = (
     ("package.json", PACKAGE_JSON, PACKAGE_JSON_PATTERN),
     ("docs/package.json", DOCS_PACKAGE_JSON, PACKAGE_JSON_PATTERN),
-    ("pyproject.toml", PYPROJECT_TOML, PYPROJECT_PATTERN),
     ("constants.py", CONSTANTS, CONSTANT_PATTERN),
     ("compose.yaml", COMPOSE, RELEASE_PIN_PATTERN),
     ("docker.mdx", DOCKER_GUIDE, RELEASE_PIN_PATTERN),
@@ -141,24 +139,34 @@ class Version:
         return (self.old_version, self.new_version)
 
 
-def update_versions(new_version: str) -> None:
-    """Update hyperglass version in all package files."""
+def release_form(version: str) -> str:
+    """Convert a version to the SemVer form that npm, container tags and releases use."""
     # Python uses PEP 440; npm versions and container tags use SemVer.
     # Third Party
     from packaging.version import Version as PackageVersion
 
-    parsed = PackageVersion(new_version)
+    parsed = PackageVersion(version)
     release_version = parsed.base_version
     if parsed.pre is not None:
         label, number = parsed.pre
         labels = {"a": "alpha", "b": "beta", "rc": "rc"}
         release_version += f"-{labels[label]}.{number}"
+    return release_version
+
+
+def update_versions(new_version: str) -> None:
+    """Update hyperglass version in all package files."""
+    # Third Party
+    from packaging.version import Version as PackageVersion
+
+    parsed = PackageVersion(new_version)
+    release_version = release_form(new_version)
     for name, file, pattern in UPGRADES:
         with Version(
             name=name,
             file=file,
             line_pattern=pattern,
-            new_version=str(parsed) if file in (PYPROJECT_TOML, CONSTANTS) else release_version,
+            new_version=str(parsed) if file == CONSTANTS else release_version,
         ) as version:
             version.upgrade()
             typer.echo(str(version))

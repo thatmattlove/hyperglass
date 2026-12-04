@@ -1,6 +1,7 @@
 [project]
 name = "hyperglass"
-version = "3.0.0rc3"
+# Hatch reads the version from hyperglass/constants.py (#745). version.py writes it.
+dynamic = ["version"]
 description = "hyperglass is the modern network looking glass that tries to make the internet better."
 authors = [
     { name = "Matt Love", email = "matt@hyperglass.dev" },
@@ -95,6 +96,9 @@ override-dependencies = [
     "pillow>=13.0.0",
     "psutil==7.1.0",
 ]
+
+[tool.hatch.version]
+path = "hyperglass/constants.py"
 
 [tool.hatch.metadata]
 allow-direct-references = true
