@@ -20,7 +20,7 @@ from hyperglass.util.validation import ALL_DEVICE_TYPES, validate_platform
 from hyperglass.execution.drivers import ssh_netmiko
 
 # The platforms each built-in input and output plugin matched before the families were shared.
-# The traceroute plugins are left out.
+# The traceroute plugins are pinned in TRACEROUTE_PLATFORMS.
 PLUGIN_PLATFORMS = {
     "BGPRoutePluginAOSCX": ("aruba_aoscx",),
     "BGPRoutePluginArcOS": ("arrcus_arcos",),
@@ -42,6 +42,12 @@ PLUGIN_PLATFORMS = {
     "MikrotikGarbageOutput": ("mikrotik_routeros", "mikrotik_switchos", "mikrotik"),
     "RemoveCommand": (),
     "ZBgpRouteEnrichment": (),
+}
+
+# The platforms the Huawei and MikroTik traceroute plugins matched before the families were shared.
+TRACEROUTE_PLATFORMS = {
+    "TraceroutePluginHuawei": ("huawei", "huawei_vrpv8"),
+    "TraceroutePluginMikrotik": ("mikrotik_routeros", "mikrotik_switchos", "mikrotik"),
 }
 
 CISCO_DIRECTIVES = tuple(
@@ -78,6 +84,13 @@ def test_builtin_plugin_platforms():
     assert set(plugins) == set(PLUGIN_PLATFORMS)
     for name, plugin in plugins.items():
         assert tuple(plugin.model_fields["platforms"].default) == PLUGIN_PLATFORMS[name], name
+
+
+@pytest.mark.parametrize(("name", "platforms"), TRACEROUTE_PLATFORMS.items())
+def test_traceroute_plugin_platforms(name, platforms):
+    """The Huawei and MikroTik traceroute plugins match the same platforms, in the same order."""
+    plugin = getattr(_builtin, name)
+    assert tuple(plugin.model_fields["platforms"].default) == platforms
 
 
 def test_cisco_plugin_directives():

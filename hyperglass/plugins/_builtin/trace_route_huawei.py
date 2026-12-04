@@ -6,6 +6,7 @@ import typing as t
 
 # Project
 from hyperglass.log import log
+from hyperglass.constants import HUAWEI_PLATFORMS
 from hyperglass.models.data.traceroute import TracerouteHop, TracerouteResult
 
 # Local
@@ -191,7 +192,7 @@ _parse_text = debug_parser("HUAWEI", HuaweiTracerouteTable.parse_text)
 class TraceroutePluginHuawei(TraceroutePlugin):
     """Parse Huawei traceroute output."""
 
-    platforms: t.Sequence[str] = ("huawei", "huawei_vrpv8")
+    platforms: t.Sequence[str] = HUAWEI_PLATFORMS
     directives: t.Sequence[str] = ("__hyperglass_huawei_traceroute__",)
     common: bool = False
 
