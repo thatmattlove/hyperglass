@@ -10,6 +10,7 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -61,7 +62,7 @@ def _path(block: str) -> dict:
         "weight": int(fields["Weight"]),
         "active": fields["Best"] == "Yes",
         "age": -1,
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 

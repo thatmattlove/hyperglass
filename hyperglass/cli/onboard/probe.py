@@ -4,6 +4,7 @@
 import typing as t
 
 # Project
+from hyperglass.constants import RPKIState
 from hyperglass.models.api import Query
 from hyperglass.execution.main import map_driver
 from hyperglass.models.directive import version_matches
@@ -42,7 +43,7 @@ def field_coverage(output: t.Any) -> dict:
         populated = sum(value is not None and value != "" and value != [] for value in values)
         result[field] = {"populated": populated, "empty": len(rows) - populated}
         if field == "rpki_state":
-            result[field]["unverified"] = values.count(3)
+            result[field]["unverified"] = values.count(RPKIState.UNVERIFIED)
     return {"rows": len(rows), "fields": result}
 
 

@@ -10,6 +10,7 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -48,7 +49,7 @@ def _path(prefix: str, path: str, block: str) -> dict:
         "weight": int(weight[1]) if weight else 0,
         "communities": parse_communities(communities[1]) if communities else [],
         "age": -1,
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 

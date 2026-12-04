@@ -7,6 +7,7 @@ import typing as t
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 ROUTE_HEADER = re.compile(
@@ -34,7 +35,7 @@ def _new_route(prefix: str, match: t.Match) -> t.Dict[str, t.Any]:
         "source_rid": "",
         "peer_rid": match.group("proto"),
         # BIRD does not print an origin validation state.
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 

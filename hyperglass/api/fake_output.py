@@ -4,6 +4,7 @@
 import typing as t
 
 # Project
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 BGP_PLAIN = r"""BGP routing table entry for 4.0.0.0/9, version 1017877672
@@ -101,7 +102,7 @@ BGP_ROUTES = [
         "source_as": 13335,
         "source_rid": "172.68.129.1",
         "peer_rid": "199.34.92.5",
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     },
     {
         "prefix": "1.1.1.0/24",
@@ -125,7 +126,7 @@ BGP_ROUTES = [
         "source_as": 13335,
         "source_rid": "172.68.129.1",
         "peer_rid": "199.34.92.6",
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     },
     {
         "prefix": "1.1.1.0/24",
@@ -154,7 +155,7 @@ BGP_ROUTES = [
         "source_as": 13335,
         "source_rid": "141.101.73.1",
         "peer_rid": "216.250.230.2",
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     },
 ]
 

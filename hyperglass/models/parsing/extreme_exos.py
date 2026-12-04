@@ -7,6 +7,7 @@ import typing as t
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 ROUTE = re.compile(r"^Route: (?P<prefix>\S+), Peer (?P<peer>[^,\s]+)(?P<flags>.*)$")
@@ -31,7 +32,7 @@ def _new_route(prefix: str, peer: str, flags: str) -> t.Dict[str, t.Any]:
         "next_hop": "",
         "source_rid": "",
         "peer_rid": peer,
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 
