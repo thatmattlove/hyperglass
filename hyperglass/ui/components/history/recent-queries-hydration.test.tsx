@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testConfig } from '~/__tests__/render';
-import { makeTheme } from '~/util';
+import { makeSystem } from '~/util';
 
 import type { HistoryEntry } from '~/hooks';
 
@@ -51,12 +51,12 @@ function entry(id: string, target: string): HistoryEntry {
 async function prerender(): Promise<string> {
   const { HyperglassContext } = await import('~/context');
   const { RecentQueries } = await import('./recent-queries');
-  const theme = makeTheme(testConfig.web.theme, testConfig.web.theme.defaultColorMode);
+  const system = makeSystem(testConfig.web.theme);
   // Chakra's `useLayoutEffect` calls warn when rendered on the server; silence them.
   const serverWarnings = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const html = renderToString(
     <HyperglassContext.Provider value={testConfig}>
-      <ChakraProvider theme={theme}>
+      <ChakraProvider value={system}>
         <RecentQueries />
       </ChakraProvider>
     </HyperglassContext.Provider>,
@@ -70,10 +70,10 @@ async function hydrate(html: string) {
   vi.resetModules();
   const { HyperglassContext } = await import('~/context');
   const { RecentQueries } = await import('./recent-queries');
-  const theme = makeTheme(testConfig.web.theme, testConfig.web.theme.defaultColorMode);
+  const system = makeSystem(testConfig.web.theme);
   const tree = (
     <HyperglassContext.Provider value={testConfig}>
-      <ChakraProvider theme={theme}>
+      <ChakraProvider value={system}>
         <RecentQueries />
       </ChakraProvider>
     </HyperglassContext.Provider>

@@ -124,9 +124,9 @@ async function renderLive(cfg: Config): Promise<void> {
     true,
   );
   renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <Result index={0} queryLocation="router_one" />
-    </Accordion>,
+    </Accordion.Root>,
     { config: cfg },
   );
   const button = await screen.findByRole('button', { name: text.shareResult }, IMPORT_WAIT);

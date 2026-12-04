@@ -51,7 +51,7 @@ describe('RequeryButton', () => {
   });
 
   it('is marked disabled while a query runs', async () => {
-    const { button } = await renderButton({ isDisabled: true });
+    const { button } = await renderButton({ disabled: true });
 
     expect(button).toHaveAttribute('disabled');
   });
@@ -59,7 +59,7 @@ describe('RequeryButton', () => {
   // #510: as an `<a>`, `disabled` had no effect and a click while a query ran still
   // called `requery`.
   it('ignores clicks while disabled', async () => {
-    const { button, requery } = await renderButton({ isDisabled: true });
+    const { button, requery } = await renderButton({ disabled: true });
 
     await userEvent.click(button);
 
@@ -92,7 +92,7 @@ describe('RequeryButton', () => {
   });
 
   it('keeps its name while disabled', async () => {
-    const { button } = await renderButton({ isDisabled: true });
+    const { button } = await renderButton({ disabled: true });
 
     expect(screen.getByRole('button', { name: 'Reload Query' })).toBe(button);
   });
@@ -110,7 +110,7 @@ describe('RequeryButton', () => {
 interface CooldownProps {
   requery(): Promise<RequeryOutcome>;
   refreshAt: number | null;
-  isDisabled?: boolean;
+  disabled?: boolean;
 }
 
 /** How many times `WithCooldown` has rendered. */
@@ -118,7 +118,7 @@ let renders = 0;
 
 /** The button with its cooldown, wired as `Result` wires them. */
 const WithCooldown = (props: CooldownProps): JSX.Element => {
-  const { requery, refreshAt, isDisabled } = props;
+  const { requery, refreshAt, disabled } = props;
   const cooldown = useRequeryCooldown(requery, refreshAt);
   renders += 1;
   return (
@@ -126,7 +126,7 @@ const WithCooldown = (props: CooldownProps): JSX.Element => {
       <RequeryButton
         requery={cooldown.requery}
         announcement={cooldown.announcement}
-        isDisabled={isDisabled}
+        disabled={disabled}
         data-testid="requery"
       />
       {cooldown.until !== null && (
@@ -393,7 +393,7 @@ describe('RequeryButton cooldown', () => {
   it('ignores clicks while disabled, even during the cooldown', async () => {
     const { button, requery } = await renderCooldown({
       refreshAt: start + 20_000,
-      isDisabled: true,
+      disabled: true,
     });
 
     click(button);

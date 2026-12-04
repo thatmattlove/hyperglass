@@ -37,6 +37,9 @@ describe('Document', () => {
     const meta = html.indexOf('<meta name="referrer" content="same-origin"/>');
     expect(meta).toBeGreaterThan(-1);
     expect(meta).toBeLessThan(html.indexOf('<link'));
-    expect(meta).toBeLessThan(html.indexOf('<script'));
+    // The color mode script (next-themes) is rendered by the app, not the document, so
+    // the document may have no script at all.
+    const script = html.indexOf('<script');
+    expect(script === -1 || meta < script).toBe(true);
   });
 });

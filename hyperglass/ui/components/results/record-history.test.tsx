@@ -51,11 +51,11 @@ function stubFetch(impl: ReturnType<typeof vi.fn>): ReturnType<typeof vi.fn> {
 
 function renderResults(locations: string[] = ['router_one'], config?: Config) {
   return renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       {locations.map((location, index) => (
         <Result key={location} index={index} queryLocation={location} />
       ))}
-    </Accordion>,
+    </Accordion.Root>,
     { config },
   );
 }

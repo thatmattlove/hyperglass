@@ -1,4 +1,4 @@
-import { ChakraProvider } from '@chakra-ui/react';
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import { render, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ASNField, HostnameField, LatencyField } from '~/components/output/traceroute-fields';
@@ -80,7 +80,9 @@ function copiedRows(): string[][] {
 }
 
 function shownText(element: JSX.Element): string {
-  const { container, unmount } = render(<ChakraProvider>{element}</ChakraProvider>);
+  const { container, unmount } = render(
+    <ChakraProvider value={defaultSystem}>{element}</ChakraProvider>,
+  );
   const text = container.textContent ?? '';
   unmount();
   return text;

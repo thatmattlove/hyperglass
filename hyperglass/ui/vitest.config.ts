@@ -10,6 +10,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
+    // Some tests import the app's modules themselves, and the first import of Chakra UI
+    // v3 in a test file can take more than the default 5 s when every worker starts at
+    // once.
+    testTimeout: 15_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'cobertura', 'json-summary'],

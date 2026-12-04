@@ -12,7 +12,8 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { HyperglassContext } from '~/context';
-import { makeTheme } from '~/util';
+import { Toaster } from '~/elements/toaster';
+import { makeSystem } from '~/util';
 import fixture from './fixtures/config.json';
 
 import type { RenderOptions, RenderResult } from '@testing-library/react';
@@ -86,11 +87,14 @@ export function renderWithProviders(
   options: ProviderOptions = {},
 ): ProviderResult {
   const { config = testConfig, queryClient = makeQueryClient(), ...renderOptions } = options;
-  const theme = makeTheme(config.web.theme, config.web.theme.defaultColorMode);
+  const system = makeSystem(config.web.theme);
   const Wrapper = ({ children }: { children: React.ReactNode }): JSX.Element => (
     <HyperglassContext.Provider value={config}>
-      <ChakraProvider theme={theme}>
+      {/* No color mode provider: its script would be the first element in the container.
+      Without it, the color mode is light. */}
+      <ChakraProvider value={system}>
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        <Toaster />
       </ChakraProvider>
     </HyperglassContext.Provider>
   );

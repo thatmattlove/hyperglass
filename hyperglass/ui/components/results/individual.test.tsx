@@ -116,9 +116,9 @@ interface RenderOptions {
 
 function renderResult({ queryLocation = 'router_one', config }: RenderOptions = {}) {
   return renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <Result index={0} queryLocation={queryLocation} />
-    </Accordion>,
+    </Accordion.Root>,
     { config },
   );
 }
