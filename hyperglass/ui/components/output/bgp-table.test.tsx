@@ -14,6 +14,8 @@ const config = {
   ],
   // The table formats its page count from `web.text`.
   web: { text: { pageCount: 'Page {page} of {pages}' } },
+  // The AS path links each ASN through `constants.asnLinkUrl`.
+  constants: { asnLinkUrl: 'https://bgp.tools/as/{asn}' },
 } as unknown as Config;
 
 const route = {

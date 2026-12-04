@@ -37,6 +37,21 @@ class RPKIState(IntEnum):
     UNVERIFIED = 3
 
 
+# Most ASNs one AS path enrichment request can carry. The UI sends at most this many,
+# and the backend refuses a longer list.
+AS_PATH_ENRICHMENT_MAX_ASNS = 64
+
+# Link the UI opens for an ASN. `{asn}` is replaced with the AS number.
+ASN_LINK_URL = "https://bgp.tools/as/{asn}"
+
+# Traceroute colour bands in the UI. A round-trip time in milliseconds below the first
+# value shows green, below the second yellow, and red otherwise.
+TRACEROUTE_RTT_THRESHOLDS = (50, 200)
+
+# Packet loss of 0% shows green, below this percentage yellow, and red otherwise.
+TRACEROUTE_LOSS_THRESHOLD = 50
+
+
 # Platform families: the device platform keys of one vendor's operating systems. Plugins,
 # drivers and checks reference these instead of repeating the keys.
 JUNIPER_PLATFORMS = ("juniper", "juniper_junos")

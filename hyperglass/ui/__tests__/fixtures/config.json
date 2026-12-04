@@ -6,6 +6,15 @@
     "showText": true,
     "timeout": 120
   },
+  "constants": {
+    "asPathEnrichmentMaxAsns": 64,
+    "asnLinkUrl": "https://bgp.tools/as/{asn}",
+    "tracerouteLossThreshold": 50,
+    "tracerouteRttThresholds": [
+      50,
+      200
+    ]
+  },
   "content": {
     "credit": "\nPowered by [**Hyperglass**](https://github.com/hyperglass-community/hyperglass), version 3.0.0rc3. Source code licensed [_BSD 3-Clause Clear_](https://github.com/hyperglass-community/hyperglass/blob/main/LICENSE).\n",
     "greeting": ""

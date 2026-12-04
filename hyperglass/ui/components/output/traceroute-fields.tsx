@@ -1,6 +1,13 @@
 import { Text, Tooltip, Badge, Link } from '@chakra-ui/react';
 import { useConfig } from '~/context';
-import { formatAsnOrg, formatHopASN, formatHopHostname, formatHopLoss, formatHopRTT } from '~/util';
+import {
+  formatAsnOrg,
+  formatHopASN,
+  formatHopHostname,
+  formatHopLoss,
+  formatHopRTT,
+  formatText,
+} from '~/util';
 
 import type { TextProps } from '@chakra-ui/react';
 
@@ -23,7 +30,7 @@ interface LossFieldProps extends TextProps {
 
 export const ASNField = (props: ASNFieldProps): JSX.Element => {
   const { asn, org, ...rest } = props;
-  const { web } = useConfig();
+  const { web, constants } = useConfig();
 
   // Shared with the copy-to-clipboard text: "12345" or "IXP", or null when missing.
   const asnDisplay = formatHopASN(asn);
@@ -42,7 +49,7 @@ export const ASNField = (props: ASNFieldProps): JSX.Element => {
   const isNumericAsn = /^\d+$/.test(asnDisplay);
   const content = isNumericAsn ? (
     <Link
-      href={`https://bgp.tools/as/${asnDisplay}`}
+      href={formatText(constants.asnLinkUrl, { asn: asnDisplay })}
       isExternal
       fontSize="sm"
       fontFamily="mono"
@@ -87,7 +94,7 @@ export const HostnameField = (props: HostnameFieldProps): JSX.Element => {
 
 export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
   const { rtt, ...rest } = props;
-  const { web } = useConfig();
+  const { web, constants } = useConfig();
   const rttDisplay = formatHopRTT(rtt);
 
   if (rtt === null || rtt === undefined || rttDisplay === null) {
@@ -98,10 +105,11 @@ export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
     );
   }
 
-  // Color-code latency: green < 50ms, yellow < 200ms, red >= 200ms
+  // Color-code latency: green below the first threshold, yellow below the second, red otherwise.
+  const [good, fair] = constants.tracerouteRttThresholds;
   const getLatencyColor = (latency: number) => {
-    if (latency < 50) return 'green.500';
-    if (latency < 200) return 'yellow.500';
+    if (latency < good) return 'green.500';
+    if (latency < fair) return 'yellow.500';
     return 'red.500';
   };
 
@@ -114,7 +122,7 @@ export const LatencyField = (props: LatencyFieldProps): JSX.Element => {
 
 export const LossField = (props: LossFieldProps): JSX.Element => {
   const { loss, ...rest } = props;
-  const { web } = useConfig();
+  const { web, constants } = useConfig();
   // Shared with the copy-to-clipboard text.
   const lossDisplay = formatHopLoss(loss);
 
@@ -126,19 +134,15 @@ export const LossField = (props: LossFieldProps): JSX.Element => {
     );
   }
 
-  // Color-code loss: green = 0%, yellow < 50%, red >= 50%
-  const getLossColor = (lossPercent: number) => {
-    if (lossPercent === 0) return 'green.500';
-    if (lossPercent < 50) return 'yellow.500';
-    return 'red.500';
-  };
+  // Color-code loss: green at 0%, yellow below the threshold, red otherwise.
+  const threshold = constants.tracerouteLossThreshold;
 
   return (
     <Badge
       fontSize="sm"
       fontFamily="mono"
       variant="solid"
-      colorScheme={loss === 0 ? 'green' : loss < 50 ? 'yellow' : 'red'}
+      colorScheme={loss === 0 ? 'green' : loss < threshold ? 'yellow' : 'red'}
       {...rest}
     >
       {lossDisplay}

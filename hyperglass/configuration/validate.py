@@ -150,7 +150,11 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
     # Project
     from hyperglass.defaults import CREDIT
     from hyperglass.constants import (
+        ASN_LINK_URL,
         PARSED_RESPONSE_FIELDS,
+        TRACEROUTE_LOSS_THRESHOLD,
+        TRACEROUTE_RTT_THRESHOLDS,
+        AS_PATH_ENRICHMENT_MAX_ASNS,
         __version__,
         __upstream_url__,
         __upstream_version__,
@@ -182,4 +186,10 @@ def init_ui_params(*, params: "Params", devices: "Devices") -> "UIParameters":
             for header, accessor, align in PARSED_RESPONSE_FIELDS
         ),
         content={"credit": content_credit, "greeting": content_greeting},
+        constants={
+            "as_path_enrichment_max_asns": AS_PATH_ENRICHMENT_MAX_ASNS,
+            "asn_link_url": ASN_LINK_URL,
+            "traceroute_rtt_thresholds": TRACEROUTE_RTT_THRESHOLDS,
+            "traceroute_loss_threshold": TRACEROUTE_LOSS_THRESHOLD,
+        },
     )

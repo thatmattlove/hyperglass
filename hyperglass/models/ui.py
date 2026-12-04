@@ -83,6 +83,15 @@ class UIShare(HyperglassModel):
     timeout_choices: t.List[int]
 
 
+class UIConstants(HyperglassModel):
+    """UI: Backend constants the UI reads instead of repeating them."""
+
+    as_path_enrichment_max_asns: int
+    asn_link_url: str
+    traceroute_rtt_thresholds: t.Tuple[int, int]
+    traceroute_loss_threshold: int
+
+
 class UIParameters(ParamsPublic, HyperglassModel):
     """UI Configuration Parameters."""
 
@@ -94,4 +103,5 @@ class UIParameters(ParamsPublic, HyperglassModel):
     devices: t.List[UIDevices] = []
     parsed_data_fields: t.Tuple[StructuredDataField, ...]
     content: UIContent
+    constants: UIConstants
     developer_mode: bool

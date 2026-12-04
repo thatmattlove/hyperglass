@@ -240,7 +240,7 @@ export const Weight = (props: WeightProps): JSX.Element => {
 
 export const ASPath = (props: ASPathProps): JSX.Element => {
   const { path, active, asnOrgs = {} } = props;
-  const { web } = useConfig();
+  const { web, constants } = useConfig();
   const color = useColorValue(
     // light: inactive, active
     ['blackAlpha.500', 'blackAlpha.500'],
@@ -276,7 +276,7 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
       // biome-ignore lint/suspicious/noArrayIndexKey: index makes sense in this case.
       <Tooltip hasArrow label={tooltipLabel} placement="top" key={`as-tooltip-${asnStr}-${i}`}>
         <Link
-          href={`https://bgp.tools/as/${asnStr}`}
+          href={formatText(constants.asnLinkUrl, { asn: asnStr })}
           isExternal
           fontSize="sm"
           whiteSpace="pre"
