@@ -6,6 +6,7 @@ import typing as t
 # Project
 from hyperglass.log import log
 from hyperglass.settings import Settings
+from hyperglass.constants import MIKROTIK_PLATFORMS
 from hyperglass.models.data.traceroute import TracerouteResult
 from hyperglass.models.parsing.mikrotik import MikrotikTracerouteTable
 
@@ -69,7 +70,7 @@ def parse_mikrotik_traceroute(
 class TraceroutePluginMikrotik(TraceroutePlugin):
     """Convert MikroTik traceroute output to structured format."""
 
-    platforms: t.Sequence[str] = ("mikrotik_routeros", "mikrotik_switchos", "mikrotik")
+    platforms: t.Sequence[str] = (*MIKROTIK_PLATFORMS, "mikrotik")
     directives: t.Sequence[str] = ("__hyperglass_mikrotik_traceroute__",)
 
     def clean(self, output: "OutputType") -> "OutputType":
