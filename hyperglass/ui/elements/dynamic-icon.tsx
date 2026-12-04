@@ -3,7 +3,8 @@ import dynamic from 'next/dynamic';
 import { type ComponentType, memo, useMemo } from 'react';
 import isEqual from 'react-fast-compare';
 
-import type { IconProps as ChakraIconProps, TooltipProps } from '@chakra-ui/react';
+import type { IconProps as ChakraIconProps } from '@chakra-ui/react';
+import type { TooltipProps } from './tooltip';
 
 interface IconMap {
   [library: string]: string;
@@ -146,9 +147,9 @@ function iconPath(iconObj: IconMap): [string, string] {
  * @param props Error message to be displayed.
  */
 const ErrorIcon = (props: ErrorIconProps): JSX.Element => {
-  const Tooltip = dynamic<TooltipProps>(() => import('@chakra-ui/react').then(m => m.Tooltip));
+  const Tooltip = dynamic<TooltipProps>(() => import('./tooltip').then(m => m.Tooltip));
   return (
-    <Tooltip hasArrow bg="red.500" label={props.message}>
+    <Tooltip showArrow bg="red.500" content={props.message}>
       <chakra.span boxSize={8} color="red.500" p={1} textAlign="center">
         &#9888;
       </chakra.span>

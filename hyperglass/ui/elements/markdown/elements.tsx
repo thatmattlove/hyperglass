@@ -2,23 +2,15 @@ import {
   Box,
   Checkbox as ChakraCheckbox,
   Code as ChakraCode,
-  Divider as ChakraDivider,
   Heading as ChakraHeading,
   Link as ChakraLink,
-  ListItem as ChakraListItem,
   Table as ChakraTable,
   Text as ChakraText,
-  OrderedList,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  UnorderedList,
-  useToken,
+  List,
+  Separator,
 } from '@chakra-ui/react';
 import { CodeBlock as CustomCodeBlock } from '~/elements';
-import { useColorValue } from '~/hooks';
+import { useColorValue, useToken } from '~/hooks';
 
 import type { HeadingProps as ChakraHeadingProps } from '@chakra-ui/react';
 import type { ExtraProps } from 'react-markdown';
@@ -54,22 +46,29 @@ function textOf(node: HastElement | HastContent | undefined): string {
 }
 
 export const Checkbox = (props: Props<'input'>): JSX.Element => (
-  <ChakraCheckbox isChecked={props.checked ?? false} isReadOnly mr={2} verticalAlign="middle" />
+  <ChakraCheckbox.Root checked={props.checked ?? false} readOnly mr={2} verticalAlign="middle">
+    <ChakraCheckbox.HiddenInput />
+    <ChakraCheckbox.Control />
+  </ChakraCheckbox.Root>
 );
 
 export const Input = (props: Props<'input'>): JSX.Element | null =>
   props.type === 'checkbox' ? <Checkbox {...props} /> : null;
 
 export const OrderedListElement = (props: Props<'ol'>): JSX.Element => (
-  <OrderedList>{props.children}</OrderedList>
+  <List.Root as="ol" ms="1em">
+    {props.children}
+  </List.Root>
 );
 
 export const UnorderedListElement = (props: Props<'ul'>): JSX.Element => (
-  <UnorderedList>{props.children}</UnorderedList>
+  <List.Root as="ul" ms="1em">
+    {props.children}
+  </List.Root>
 );
 
 export const ListItem = (props: Props<'li'>): JSX.Element => (
-  <ChakraListItem>{props.children}</ChakraListItem>
+  <List.Item _marker={{ color: 'inherit' }}>{props.children}</List.Item>
 );
 
 export const heading =
@@ -81,7 +80,13 @@ export const heading =
 export const Link = (props: Props<'a'>): JSX.Element => {
   const color = useColorValue('blue.500', 'blue.300');
   return (
-    <ChakraLink isExternal color={color} href={props.href} title={props.title}>
+    <ChakraLink
+      target="_blank"
+      rel="noopener noreferrer"
+      color={color}
+      href={props.href}
+      title={props.title}
+    >
       {props.children}
     </ChakraLink>
   );
@@ -95,7 +100,7 @@ export const Paragraph = (props: Props<'p'>): JSX.Element => (
   <ChakraText
     my={4}
     css={{
-      '&:first-of-type': { marginTop: useToken('space', 2) },
+      '&:first-of-type': { marginTop: useToken('spacing', '2') },
       '&:last-of-type': { marginBottom: 0 },
     }}
   >
@@ -109,22 +114,32 @@ export const InlineCode = (props: Props<'code'>): JSX.Element => (
   </ChakraCode>
 );
 
-export const Divider = (): JSX.Element => <ChakraDivider my={2} />;
+export const Divider = (): JSX.Element => <Separator my={2} />;
 
 export const Table = (props: Props<'table'>): JSX.Element => (
-  <ChakraTable my={4} variant="simple" size="md">
+  <ChakraTable.Root my={4} variant="line" size="md">
     {props.children}
-  </ChakraTable>
+  </ChakraTable.Root>
 );
 
-export const TableRow = (props: Props<'tr'>): JSX.Element => <Tr>{props.children}</Tr>;
+export const TableRow = (props: Props<'tr'>): JSX.Element => (
+  <ChakraTable.Row>{props.children}</ChakraTable.Row>
+);
 
-export const TableBody = (props: Props<'tbody'>): JSX.Element => <Tbody>{props.children}</Tbody>;
+export const TableBody = (props: Props<'tbody'>): JSX.Element => (
+  <ChakraTable.Body>{props.children}</ChakraTable.Body>
+);
 
-export const TableHead = (props: Props<'thead'>): JSX.Element => <Thead>{props.children}</Thead>;
+export const TableHead = (props: Props<'thead'>): JSX.Element => (
+  <ChakraTable.Header>{props.children}</ChakraTable.Header>
+);
 
-export const TableHeaderCell = (props: Props<'th'>): JSX.Element => <Th>{props.children}</Th>;
+export const TableHeaderCell = (props: Props<'th'>): JSX.Element => (
+  <ChakraTable.ColumnHeader>{props.children}</ChakraTable.ColumnHeader>
+);
 
-export const TableCell = (props: Props<'td'>): JSX.Element => <Td>{props.children}</Td>;
+export const TableCell = (props: Props<'td'>): JSX.Element => (
+  <ChakraTable.Cell>{props.children}</ChakraTable.Cell>
+);
 
 export const Br = (): JSX.Element => <Box as="br" m={16} />;
