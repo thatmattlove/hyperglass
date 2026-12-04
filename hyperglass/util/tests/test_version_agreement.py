@@ -1,5 +1,8 @@
 """The version is written once in constants.py, and every remaining copy agrees with it (#745)."""
 
+# The release pins in compose.yaml, docker.mdx and upgrading.mdx are not checked here:
+# they name the published release users should pull, not this commit's version.
+
 # Standard Library
 import json
 import tomllib
