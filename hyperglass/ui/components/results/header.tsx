@@ -1,7 +1,7 @@
-import { AccordionIcon, Box, HStack, Spinner, Text, Tooltip } from '@chakra-ui/react';
+import { Accordion, Box, HStack, Spinner, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import { useColorValue, useOpposingColor, useStrf } from '~/hooks';
 
 import type { ErrorLevels } from '~/types';
@@ -40,16 +40,19 @@ export const ResultHeader = (props: ResultHeaderProps): JSX.Element => {
   return (
     <HStack alignItems="center" w="100%">
       <Tooltip
-        hasArrow
-        placement="top"
-        isDisabled={loading}
-        label={isError ? errorMsg : label}
+        showArrow
+        positioning={{ placement: 'top' }}
+        disabled={loading}
+        content={isError ? errorMsg : label}
         bg={isError ? warning : defaultStatus}
         color={color}
       >
         <Box boxSize={6} flexShrink={0}>
           {loading ? (
-            <Spinner size="sm" mr={4} color={status} />
+            // Named as Chakra UI v2's spinner was.
+            <Spinner size="sm" mr={4} color={status}>
+              <VisuallyHidden>Loading...</VisuallyHidden>
+            </Spinner>
           ) : (
             <DynamicIcon
               icon={isError ? { bi: 'BiError' } : { fa: 'FaCheckCircle' }}
@@ -65,7 +68,7 @@ export const ResultHeader = (props: ResultHeaderProps): JSX.Element => {
       <Text fontSize="lg" overflowWrap="anywhere">
         {title}
       </Text>
-      <AccordionIcon ml="auto" />
+      <Accordion.ItemIndicator ml="auto" color="inherit" />
     </HStack>
   );
 };

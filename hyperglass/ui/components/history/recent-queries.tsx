@@ -190,7 +190,7 @@ export const RecentQueries = (): JSX.Element | null => {
             )}
           </Box>
           <HStack>
-            <Button size="sm" colorScheme="red" onClick={handleClear}>
+            <Button size="sm" colorPalette="red" onClick={handleClear}>
               {web.text.historyClearAll}
             </Button>
             <Button ref={cancelRef} size="sm" onClick={cancel}>
@@ -199,7 +199,7 @@ export const RecentQueries = (): JSX.Element | null => {
           </HStack>
         </Flex>
       )}
-      <List borderWidth="1px" rounded="lg">
+      <List.Root borderWidth="1px" rounded="lg" gap={0} listStyle="none">
         {entries.map(entry => (
           <HistoryEntryRow
             key={entry.id}
@@ -209,7 +209,7 @@ export const RecentQueries = (): JSX.Element | null => {
             onDelete={handleDelete}
           />
         ))}
-      </List>
+      </List.Root>
     </Box>
   );
 };

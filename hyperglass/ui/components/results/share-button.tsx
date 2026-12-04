@@ -2,26 +2,19 @@ import {
   Alert,
   Box,
   Button,
+  Field,
   Flex,
-  FormControl,
-  FormLabel,
   Input,
+  NativeSelect,
   Popover,
-  PopoverArrow,
-  PopoverBody,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTrigger,
   Portal,
-  Select,
   Spinner,
   Text,
-  Tooltip,
   useDisclosure,
 } from '@chakra-ui/react';
-import { type RefObject, forwardRef, useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import {
   createShare,
   deleteShare,
@@ -53,7 +46,7 @@ export interface ShareButtonProps {
   onAdd(link: ShareLink): void;
   /** Forget a link: deleted, gone, or expired. */
   onRemove(id: string): void;
-  isDisabled?: boolean;
+  disabled?: boolean;
   /**
    * Shown under the message when the server no longer holds the result: for a saved
    * result, a button that runs its query again.
@@ -81,25 +74,25 @@ function selectAll(input: HTMLInputElement): void {
 /**
  * The icon button that opens the popover. A component of its own so the tooltip and the
  * popover can both attach to the one `<button>`: the tooltip passes its handlers and ref
- * here, and `PopoverTrigger` merges its own into them.
+ * here, and `Popover.Trigger` merges its own into them.
  */
 const _ShareTrigger: React.ForwardRefRenderFunction<HTMLButtonElement, ButtonProps> = (
   props: ButtonProps,
   ref,
 ) => (
-  <PopoverTrigger>
+  <Popover.Trigger asChild>
     <Button
       ref={ref}
       mx={{ base: 0, sm: 1 }}
       size="sm"
       zIndex="1"
       variant="ghost"
-      colorScheme="secondary"
+      colorPalette="secondary"
       {...props}
     >
       <DynamicIcon icon={{ fi: 'FiShare2' }} boxSize="16px" />
     </Button>
-  </PopoverTrigger>
+  </Popover.Trigger>
 );
 
 const ShareTrigger = forwardRef<HTMLButtonElement, ButtonProps>(_ShareTrigger);
@@ -145,28 +138,24 @@ const LinkView = (props: LinkViewProps): JSX.Element => {
     // A group named by the link's label, so its Copy and Delete buttons are told apart
     // from those of another link.
     <Flex role="group" aria-labelledby={labelId} direction="column" gap={2}>
-      <FormControl>
-        <FormLabel id={labelId} fontSize="sm">
+      <Field.Root>
+        <Field.Label id={labelId} fontSize="sm">
           {label}
-        </FormLabel>
+        </Field.Label>
         <Input
           ref={element => {
             field.current = element;
             fieldRef(element);
           }}
           size="sm"
-          isReadOnly
+          readOnly
           value={url}
           fontFamily="mono"
           onFocus={e => selectAll(e.currentTarget)}
         />
-      </FormControl>
-      <Button
-        size="sm"
-        colorScheme="primary"
-        onClick={handleCopy}
-        leftIcon={<DynamicIcon icon={{ fi: copied ? 'FiCheck' : 'FiLink' }} boxSize="16px" />}
-      >
+      </Field.Root>
+      <Button size="sm" colorPalette="primary" onClick={handleCopy}>
+        <DynamicIcon icon={{ fi: copied ? 'FiCheck' : 'FiLink' }} boxSize="16px" />
         {web.text.copyLink}
       </Button>
       <Text fontSize="sm" color={muted}>
@@ -180,14 +169,14 @@ const LinkView = (props: LinkViewProps): JSX.Element => {
         <Button
           size="sm"
           variant="outline"
-          colorScheme="red"
+          colorPalette="red"
           onClick={onDelete}
-          // Not `isLoading`: its spinner has a fixed English label and hides the button's
-          // name. Not `isDisabled`, which would drop the focus.
+          // Not `loading`: its spinner hides the button's name. Not `disabled`, which
+          // would drop the focus.
           aria-disabled={disabled}
           aria-busy={busy}
-          leftIcon={busy ? <Spinner size="xs" aria-hidden="true" label="" /> : undefined}
         >
+          {busy && <Spinner size="xs" aria-hidden="true" />}
           {web.text.shareDelete}
         </Button>
       )}
@@ -204,10 +193,10 @@ const LinkView = (props: LinkViewProps): JSX.Element => {
  * link or the address.
  */
 export const ShareButton = (props: ShareButtonProps): JSX.Element => {
-  const { queryId, timestamp, links, onAdd, onRemove, isDisabled, resultExpiredAction } = props;
+  const { queryId, timestamp, links, onAdd, onRemove, disabled, resultExpiredAction } = props;
   const { share: config, web, messages, requestTimeout } = useConfig();
   const strF = useStrf();
-  const { isOpen, onOpen, onClose } = useDisclosure();
+  const { open: isOpen, onOpen, onClose } = useDisclosure();
 
   const [expiresIn, setExpiresIn] = useState(config.timeout);
   const [busy, setBusy] = useState<'create' | string | null>(null);
@@ -216,7 +205,7 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
   const [focusNext, setFocusNext] = useState<FocusNext>(null);
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const keepForRef = useRef<HTMLSelectElement>(null);
-  const contentRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const currentFieldRef = useRef<HTMLInputElement | null>(null);
   const fields = useRef(new Map<string, HTMLInputElement>());
   // Guards against a second request from a press made before the re-render disables.
@@ -401,24 +390,26 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
   };
 
   return (
-    <Popover
-      isLazy
-      isOpen={isOpen}
-      onOpen={onOpen}
-      onClose={handleClose}
-      placement="bottom-end"
+    <Popover.Root
+      lazyMount
+      unmountOnExit
+      open={isOpen}
+      onOpenChange={e => (e.open ? onOpen() : handleClose())}
+      positioning={{ placement: 'bottom-end' }}
       // Returned by `handleClose`, which knows whether the tooltip should follow.
-      returnFocusOnClose={false}
-      initialFocusRef={
-        (current === null ? keepForRef : currentFieldRef) as RefObject<{ focus(): void }>
-      }
+      restoreFocus={false}
+      initialFocusEl={() => (current === null ? keepForRef.current : currentFieldRef.current)}
     >
       <Tooltip
-        hasArrow
-        label={label}
-        placement="top"
-        isOpen={tooltipOpen && !isOpen}
-        onOpen={() => {
+        showArrow
+        content={label}
+        positioning={{ placement: 'top' }}
+        open={tooltipOpen && !isOpen}
+        onOpenChange={e => {
+          if (!e.open) {
+            setTooltipOpen(false);
+            return;
+          }
           if (openRef.current) {
             return;
           }
@@ -428,12 +419,11 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
           }
           setTooltipOpen(true);
         }}
-        onClose={() => setTooltipOpen(false)}
       >
         <ShareTrigger
           ref={triggerRef}
           aria-label={label}
-          isDisabled={isDisabled}
+          disabled={disabled}
           // A pointer coming over the button wants the tooltip, after a close too.
           onPointerEnter={() => {
             skipTooltip.current = false;
@@ -445,100 +435,106 @@ export const ShareButton = (props: ShareButtonProps): JSX.Element => {
       </Tooltip>
       {/* In a portal: the results box clips its overflow. */}
       <Portal>
-        <PopoverContent ref={contentRef} w="sm" maxW="calc(100vw - 2rem)">
-          <PopoverArrow />
-          <PopoverHeader fontWeight="semibold">{label}</PopoverHeader>
-          <PopoverBody>
-            <Flex direction="column" gap={3}>
-              {current === null ? (
-                <>
-                  <FormControl>
-                    <FormLabel fontSize="sm">{web.text.shareKeepFor}</FormLabel>
-                    <Select
-                      ref={keepForRef}
+        <Popover.Positioner>
+          <Popover.Content ref={contentRef} w="sm" maxW="calc(100vw - 2rem)">
+            <Popover.Arrow>
+              <Popover.ArrowTip />
+            </Popover.Arrow>
+            <Popover.Header px={3} py={2} borderBottomWidth="1px">
+              <Popover.Title fontWeight="semibold">{label}</Popover.Title>
+            </Popover.Header>
+            <Popover.Body px={3} py={2}>
+              <Flex direction="column" gap={3}>
+                {current === null ? (
+                  <>
+                    <Field.Root>
+                      <Field.Label fontSize="sm">{web.text.shareKeepFor}</Field.Label>
+                      <NativeSelect.Root size="sm">
+                        <NativeSelect.Field
+                          ref={keepForRef}
+                          value={expiresIn}
+                          onChange={e => {
+                            setExpiresIn(Number(e.target.value));
+                            setFailure(null);
+                          }}
+                        >
+                          {config.timeoutChoices.map(seconds => (
+                            <option key={seconds} value={seconds}>
+                              {keepForLabel(seconds, web.text)}
+                            </option>
+                          ))}
+                        </NativeSelect.Field>
+                        <NativeSelect.Indicator />
+                      </NativeSelect.Root>
+                    </Field.Root>
+                    <Button
                       size="sm"
-                      value={expiresIn}
-                      onChange={e => {
-                        setExpiresIn(Number(e.target.value));
-                        setFailure(null);
-                      }}
+                      colorPalette="primary"
+                      onClick={handleCreate}
+                      // Not `loading`: its spinner hides the button's name. Not `disabled`,
+                      // which would drop the focus.
+                      aria-disabled={busy !== null}
+                      aria-busy={busy === 'create'}
                     >
-                      {config.timeoutChoices.map(seconds => (
-                        <option key={seconds} value={seconds}>
-                          {keepForLabel(seconds, web.text)}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <Button
-                    size="sm"
-                    colorScheme="primary"
-                    onClick={handleCreate}
-                    // Not `isLoading`: its spinner has a fixed English label and hides
-                    // the button's name. Not `isDisabled`, which would drop the focus.
-                    aria-disabled={busy !== null}
-                    aria-busy={busy === 'create'}
-                    leftIcon={
-                      busy === 'create' ? (
-                        <Spinner size="xs" aria-hidden="true" label="" />
-                      ) : undefined
-                    }
-                  >
-                    {web.text.shareCreate}
-                  </Button>
-                </>
-              ) : (
-                <LinkView
-                  link={current}
-                  label={web.text.shareLink}
-                  fieldRef={registerField(current.id, true)}
-                  busy={busy === current.id}
-                  disabled={busy !== null}
-                  onCopied={() => setAnnouncement('copied')}
-                  onDelete={() => handleDelete(current)}
-                />
-              )}
-              {earlier.map(link => (
-                <LinkView
-                  key={link.id}
-                  link={link}
-                  label={strF(web.text.shareEarlierLink, { time: formatTimestamp(link.timestamp) })}
-                  fieldRef={registerField(link.id, false)}
-                  busy={busy === link.id}
-                  disabled={busy !== null}
-                  onCopied={() => setAnnouncement('copied')}
-                  onDelete={() => handleDelete(link)}
-                />
-              ))}
-              {live.length > 0 && <Text fontSize="sm">{web.text.shareNotice}</Text>}
-              {live.some(l => l.deleteToken !== null) && (
-                <Text fontSize="sm">
-                  {config.rememberLinks
-                    ? strF(web.text.shareDeleteScope, { shares: web.text.sharesTitle })
-                    : web.text.shareDeleteScopePage}
+                      {busy === 'create' && <Spinner size="xs" aria-hidden="true" />}
+                      {web.text.shareCreate}
+                    </Button>
+                  </>
+                ) : (
+                  <LinkView
+                    link={current}
+                    label={web.text.shareLink}
+                    fieldRef={registerField(current.id, true)}
+                    busy={busy === current.id}
+                    disabled={busy !== null}
+                    onCopied={() => setAnnouncement('copied')}
+                    onDelete={() => handleDelete(current)}
+                  />
+                )}
+                {earlier.map(link => (
+                  <LinkView
+                    key={link.id}
+                    link={link}
+                    label={strF(web.text.shareEarlierLink, {
+                      time: formatTimestamp(link.timestamp),
+                    })}
+                    fieldRef={registerField(link.id, false)}
+                    busy={busy === link.id}
+                    disabled={busy !== null}
+                    onCopied={() => setAnnouncement('copied')}
+                    onDelete={() => handleDelete(link)}
+                  />
+                ))}
+                {live.length > 0 && <Text fontSize="sm">{web.text.shareNotice}</Text>}
+                {live.some(l => l.deleteToken !== null) && (
+                  <Text fontSize="sm">
+                    {config.rememberLinks
+                      ? strF(web.text.shareDeleteScope, { shares: web.text.sharesTitle })
+                      : web.text.shareDeleteScopePage}
+                  </Text>
+                )}
+                {failure !== null && (
+                  <Alert.Root role="alert" status="warning" rounded="md" fontSize="sm">
+                    {shareFailureMessage(failure, messages)}
+                  </Alert.Root>
+                )}
+                {failure === 'resultExpired' && resultExpiredAction}
+                {/* Always rendered, so a screen reader announces the change. */}
+                <Text role="status" aria-atomic="true" fontSize="sm">
+                  {announcement === 'copied'
+                    ? web.text.linkCopied
+                    : announcement === 'deleted'
+                      ? web.text.shareDeleted
+                      : announcement === 'expired'
+                        ? web.text.shareLinkExpired
+                        : ''}
                 </Text>
-              )}
-              {failure !== null && (
-                <Alert status="warning" rounded="md" fontSize="sm">
-                  {shareFailureMessage(failure, messages)}
-                </Alert>
-              )}
-              {failure === 'resultExpired' && resultExpiredAction}
-              {/* Always rendered, so a screen reader announces the change. */}
-              <Text role="status" aria-atomic="true" fontSize="sm">
-                {announcement === 'copied'
-                  ? web.text.linkCopied
-                  : announcement === 'deleted'
-                    ? web.text.shareDeleted
-                    : announcement === 'expired'
-                      ? web.text.shareLinkExpired
-                      : ''}
-              </Text>
-            </Flex>
-          </PopoverBody>
-        </PopoverContent>
+              </Flex>
+            </Popover.Body>
+          </Popover.Content>
+        </Popover.Positioner>
       </Portal>
-    </Popover>
+    </Popover.Root>
   );
 };
 
@@ -549,12 +545,12 @@ interface ResultShareButtonProps {
   timestamp: string;
   /** How "Your shared links" names a link created here. */
   labels: SavedShareLabels;
-  isDisabled?: boolean;
+  disabled?: boolean;
 }
 
 /** The Share button of a live result, whose links are kept in this browser's store. */
 export const ResultShareButton = (props: ResultShareButtonProps): JSX.Element => {
-  const { queryId, timestamp, labels, isDisabled } = props;
+  const { queryId, timestamp, labels, disabled } = props;
   const { links, onAdd, onRemove } = useSavedShareLinks(queryId, labels);
   return (
     <ShareButton
@@ -563,7 +559,7 @@ export const ResultShareButton = (props: ResultShareButtonProps): JSX.Element =>
       links={links}
       onAdd={onAdd}
       onRemove={onRemove}
-      isDisabled={isDisabled}
+      disabled={disabled}
     />
   );
 };

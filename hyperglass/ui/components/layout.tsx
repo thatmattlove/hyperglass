@@ -11,7 +11,7 @@ import { useFormState, useHistoryView, useRememberLinks } from '~/hooks';
 import type { FlexProps } from '@chakra-ui/react';
 
 const Main = motionChakra('main', {
-  baseStyle: {
+  base: {
     px: 4,
     py: 0,
     w: '100%',

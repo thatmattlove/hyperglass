@@ -5,7 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig } from '~/__tests__/render';
-import { makeTheme } from '~/util';
+import { makeSystem } from '~/util';
 
 // The UI is a static export, so `Greeting` is prerendered with the store's defaults and
 // then hydrated in the browser. During hydration, zustand 5 renders the store's initial
@@ -21,10 +21,10 @@ async function hydrateGreeting() {
   const { HyperglassContext } = await import('~/context');
   const { Greeting } = await import('./greeting');
   const { useGreeting } = await import('~/hooks');
-  const theme = makeTheme(config.web.theme, config.web.theme.defaultColorMode);
+  const system = makeSystem(config.web.theme);
   const tree = (
     <HyperglassContext.Provider value={config}>
-      <ChakraProvider theme={theme}>
+      <ChakraProvider value={system}>
         <Greeting />
       </ChakraProvider>
     </HyperglassContext.Provider>

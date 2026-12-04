@@ -1,14 +1,13 @@
-import { Flex, HStack, useToken } from '@chakra-ui/react';
+import { Flex, HStack } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useConfig } from '~/context';
 import { DynamicIcon } from '~/elements';
-import { useBreakpointValue, useColorValue, useMobile } from '~/hooks';
+import { useBreakpointValue, useColorValue, useMobile, useToken } from '~/hooks';
 import { isLink, isMenu } from '~/types';
 import { FooterButton } from './button';
 import { ColorModeToggle } from './color-mode';
 import { FooterLink } from './link';
 
-import type { ButtonProps, LinkProps } from '@chakra-ui/react';
 import type { Link, Menu } from '~/types';
 
 type MenuItems = (Link | Menu)[];
@@ -27,12 +26,8 @@ function buildItems(links: Link[], menus: Menu[]): [MenuItems, MenuItems] {
 const LinkOnSide = (props: { item: ArrayElement<MenuItems>; side: 'left' | 'right' }) => {
   const { item, side } = props;
   if (isLink(item)) {
-    const icon: Partial<ButtonProps & LinkProps> = {};
-
-    if (item.showIcon) {
-      icon.rightIcon = <DynamicIcon icon={{ go: 'GoLinkExternal' }} />;
-    }
-    return <FooterLink key={item.title} href={item.url} title={item.title} {...icon} />;
+    const icon = item.showIcon ? <DynamicIcon icon={{ go: 'GoLinkExternal' }} /> : undefined;
+    return <FooterLink key={item.title} href={item.url} title={item.title} icon={icon} />;
   }
   if (isMenu(item)) {
     return <FooterButton key={item.title} side={side} content={item.content} title={item.title} />;
@@ -45,7 +40,7 @@ export const Footer = (): JSX.Element => {
   const footerBg = useColorValue('blackAlpha.50', 'whiteAlpha.100');
   const footerColor = useColorValue('black', 'white');
 
-  const size = useBreakpointValue({ base: useToken('sizes', 4), lg: useToken('sizes', 6) });
+  const size = useBreakpointValue({ base: useToken('sizes', '4'), lg: useToken('sizes', '6') });
 
   const isMobile = useMobile();
 
@@ -61,7 +56,7 @@ export const Footer = (): JSX.Element => {
       bg={footerBg}
       whiteSpace="nowrap"
       color={footerColor}
-      spacing={{ base: 8, lg: 6 }}
+      gap={{ base: 8, lg: 6 }}
       display={{ base: 'inline-block', lg: 'flex' }}
       overflowY={{ base: 'auto', lg: 'unset' }}
       justifyContent={{ base: 'center', lg: 'space-between' }}

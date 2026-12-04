@@ -184,12 +184,8 @@ export const SharedResult = (): JSX.Element | null => {
   }
 
   const newQuery = (
-    <Button
-      size="sm"
-      variant="ghost"
-      onClick={handleNew}
-      leftIcon={<DynamicIcon icon={{ fi: 'FiPlus' }} boxSize="16px" />}
-    >
+    <Button size="sm" variant="ghost" onClick={handleNew}>
+      <DynamicIcon icon={{ fi: 'FiPlus' }} boxSize="16px" />
       {web.text.shareNewQuery}
     </Button>
   );
@@ -246,15 +242,15 @@ export const SharedResult = (): JSX.Element | null => {
             </>
           )}
         </Box>
-        <HStack spacing={2} flexWrap="wrap">
+        <HStack gap={2} flexWrap="wrap">
           {outcome.status === 'found' && !renderFailed && (
             <Button
               size="sm"
               variant="ghost"
-              colorScheme="secondary"
+              colorPalette="secondary"
               onClick={() => handleRun(outcome.snapshot)}
-              leftIcon={<DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />}
             >
+              <DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />
               {web.text.shareRunQuery}
             </Button>
           )}
@@ -262,9 +258,9 @@ export const SharedResult = (): JSX.Element | null => {
         </HStack>
       </Flex>
       {outcome.status === 'loading' && (
-        <HStack justify="center" spacing={3} my={8}>
-          {/* The text says it: no label of the spinner's own, which isn't configurable. */}
-          <Spinner size="sm" label="" aria-hidden />
+        <HStack justify="center" gap={3} my={8}>
+          {/* The text says it: the spinner is hidden from screen readers. */}
+          <Spinner size="sm" aria-hidden />
           <Text role="status">{announce ? web.text.shareLoading : null}</Text>
         </HStack>
       )}
@@ -274,7 +270,8 @@ export const SharedResult = (): JSX.Element | null => {
         </ShareErrorBoundary>
       )}
       {outcome.status !== 'loading' && outcome.status !== 'found' && (
-        <Alert
+        <Alert.Root
+          role="alert"
           status="warning"
           rounded="lg"
           my={4}
@@ -283,7 +280,7 @@ export const SharedResult = (): JSX.Element | null => {
           maxW={{ base: '100%', md: '75%' }}
         >
           {errorText}
-        </Alert>
+        </Alert.Root>
       )}
     </chakra.section>
   );

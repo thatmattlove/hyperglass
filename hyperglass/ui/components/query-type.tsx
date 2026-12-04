@@ -1,4 +1,4 @@
-import { Box, Button, HStack, useRadio, useRadioGroup } from '@chakra-ui/react';
+import { Box, Button, HStack, VisuallyHidden } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { components } from 'react-select';
@@ -7,7 +7,6 @@ import { Select } from '~/components';
 import { isSingleValue } from '~/components/select';
 import { useFormSelections, useFormState } from '~/hooks';
 
-import type { UseRadioProps } from '@chakra-ui/react';
 import type { MenuListProps } from 'react-select';
 import type { SelectOnChange } from '~/components/select';
 import type { OnChangeArgs, OptionGroup, OptionsOrGroup, SingleOption } from '~/types';
@@ -82,27 +81,36 @@ function useOptions() {
   }, [filtered.types]);
 }
 
-const GroupFilter = (props: React.PropsWithChildren<UseRadioProps>): JSX.Element => {
-  const { children, ...rest } = props;
-  const {
-    getInputProps,
-    getRadioProps,
-    getLabelProps,
-    htmlProps,
-    state: { isChecked },
-  } = useRadio(rest);
-  const label = getLabelProps();
-  const input = getInputProps();
-  const checkbox = getRadioProps();
+interface GroupFilterProps {
+  value: string;
+  checked: boolean;
+  onSelect(value: string): void;
+  children: React.ReactNode;
+}
 
+/**
+ * One group filter: a radio input, visually hidden, and the button that shows it, hidden
+ * from assistive technology, as Chakra UI v2's `useRadio` built them.
+ */
+const GroupFilter = (props: GroupFilterProps): JSX.Element => {
+  const { value, checked, onSelect, children } = props;
   return (
-    <Box as="label" {...label}>
-      <input {...input} />
+    <Box as="label">
+      <VisuallyHidden
+        as="input"
+        // @ts-expect-error `VisuallyHidden` is typed as a span, but renders `as`.
+        type="radio"
+        name="queryGroup"
+        value={value}
+        checked={checked}
+        onChange={() => onSelect(value)}
+      />
       <Button
-        {...checkbox}
-        {...htmlProps}
-        variant={isChecked ? 'solid' : 'outline'}
-        colorScheme="gray"
+        aria-hidden
+        data-checked={checked ? '' : undefined}
+        onClick={() => onSelect(value)}
+        variant={checked ? 'solid' : 'outline'}
+        colorPalette="gray"
         size="sm"
       >
         {children}
@@ -117,26 +125,20 @@ const MenuList = (props: MenuListProps<QueryTypeOption, boolean>): JSX.Element =
   const selected = useFilter(state => state.selected);
   const setSelected = useFilter(state => state.setSelected);
 
-  const { getRadioProps, getRootProps } = useRadioGroup({
-    name: 'queryGroup',
-    value: selected,
-  });
-
-  function handleClick(value: string): void {
-    setSelected(value);
-  }
   return (
     <components.MenuList {...rest}>
       {filtered.groups.length > 0 && (
-        <HStack pt={4} px={2} zIndex={2} {...getRootProps()}>
-          <GroupFilter {...getRadioProps({ value: '', onClick: () => handleClick('') })}>
+        <HStack pt={4} px={2} zIndex={2} role="radiogroup">
+          <GroupFilter value="" checked={selected === ''} onSelect={setSelected}>
             None
           </GroupFilter>
           {filtered.groups.map(value => {
             return (
               <GroupFilter
                 key={value}
-                {...getRadioProps({ value, onClick: () => handleClick(value) })}
+                value={value}
+                checked={selected === value}
+                onSelect={setSelected}
               >
                 {value}
               </GroupFilter>

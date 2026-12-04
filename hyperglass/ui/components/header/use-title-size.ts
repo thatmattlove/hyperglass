@@ -1,6 +1,5 @@
-import { useToken } from '@chakra-ui/react';
 import { useMemo, useState } from 'react';
-import { useMobile } from '~/hooks';
+import { useMobile, useToken } from '~/hooks';
 
 // Mobile:
 // xs: 32
@@ -16,7 +15,7 @@ type Sizes = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl';
 
 export function useTitleSize(title: string, defaultSize: Sizes, deps: unknown[] = []): string {
   const [size, setSize] = useState<Sizes>(defaultSize);
-  const realSize = useToken('fontSizes', size) as string;
+  const realSize = useToken('fontSizes', size);
   const isMobile = useMobile();
   function getSize(l: number): void {
     switch (true) {

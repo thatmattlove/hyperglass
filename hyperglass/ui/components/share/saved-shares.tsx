@@ -2,14 +2,12 @@ import {
   Alert,
   Box,
   Button,
+  Field,
   Flex,
-  FormControl,
-  FormLabel,
   HStack,
   Heading,
   Input,
   List,
-  ListItem,
   Spinner,
   Text,
 } from '@chakra-ui/react';
@@ -98,7 +96,7 @@ const SavedShareRow = (props: SavedShareRowProps): JSX.Element => {
   }
 
   return (
-    <ListItem px={3} py={2} borderTopWidth="1px" _first={{ borderTopWidth: 0 }}>
+    <List.Item px={3} py={2} borderTopWidth="1px" _first={{ borderTopWidth: 0 }}>
       <Text fontSize="sm" overflowWrap="anywhere">
         <Text as="span" fontWeight="bold" id={typeId}>
           {labels.type}
@@ -130,26 +128,22 @@ const SavedShareRow = (props: SavedShareRowProps): JSX.Element => {
           align={{ base: 'stretch', sm: 'flex-end' }}
           gap={2}
         >
-          <FormControl flex="1 1 auto" minW={0}>
-            <FormLabel fontSize="xs" mb={1}>
+          <Field.Root flex="1 1 auto" minW={0}>
+            <Field.Label fontSize="xs" mb={1}>
               {web.text.shareLink}
-            </FormLabel>
+            </Field.Label>
             <Input
               ref={field}
               size="sm"
-              isReadOnly
+              readOnly
               value={url}
               fontFamily="mono"
               onFocus={e => selectAll(e.currentTarget)}
             />
-          </FormControl>
-          <HStack spacing={2} flex="0 0 auto" flexWrap="wrap">
-            <Button
-              size="sm"
-              colorScheme="primary"
-              onClick={handleCopy}
-              leftIcon={<DynamicIcon icon={{ fi: copied ? 'FiCheck' : 'FiLink' }} boxSize="16px" />}
-            >
+          </Field.Root>
+          <HStack gap={2} flex="0 0 auto" flexWrap="wrap">
+            <Button size="sm" colorPalette="primary" onClick={handleCopy}>
+              <DynamicIcon icon={{ fi: copied ? 'FiCheck' : 'FiLink' }} boxSize="16px" />
               {web.text.copyLink}
             </Button>
             {/* Which row was copied; the list's status region announces it. */}
@@ -162,14 +156,14 @@ const SavedShareRow = (props: SavedShareRowProps): JSX.Element => {
               <Button
                 size="sm"
                 variant="outline"
-                colorScheme="red"
+                colorPalette="red"
                 onClick={() => onDelete(share)}
-                // Not `isLoading`: its spinner has a fixed English label and hides the
-                // button's name. Not `isDisabled`, which would drop the focus.
+                // Not `loading`: its spinner hides the button's name. Not `disabled`,
+                // which would drop the focus.
                 aria-disabled={busy}
                 aria-busy={deleting}
-                leftIcon={deleting ? <Spinner size="xs" aria-hidden="true" label="" /> : undefined}
               >
+                {deleting && <Spinner size="xs" aria-hidden="true" />}
                 {web.text.shareDelete}
               </Button>
             ) : (
@@ -186,11 +180,11 @@ const SavedShareRow = (props: SavedShareRowProps): JSX.Element => {
         </Box>
       </Flex>
       {failure !== null && (
-        <Alert status="warning" rounded="md" fontSize="sm" mt={2}>
+        <Alert.Root role="alert" status="warning" rounded="md" fontSize="sm" mt={2}>
           {shareFailureMessage(failure, messages)}
-        </Alert>
+        </Alert.Root>
       )}
-    </ListItem>
+    </List.Item>
   );
 };
 
@@ -360,7 +354,7 @@ export const SavedShares = (): JSX.Element | null => {
                 {web.text.sharesClearConfirm}
               </Text>
               <HStack>
-                <Button size="sm" colorScheme="red" onClick={handleClear}>
+                <Button size="sm" colorPalette="red" onClick={handleClear}>
                   {web.text.sharesClearAll}
                 </Button>
                 <Button ref={cancelRef} size="sm" onClick={cancel}>
@@ -369,7 +363,7 @@ export const SavedShares = (): JSX.Element | null => {
               </HStack>
             </Flex>
           )}
-          <List borderWidth="1px" rounded="lg">
+          <List.Root borderWidth="1px" rounded="lg" gap={0} listStyle="none">
             {links.map(share => (
               <SavedShareRow
                 key={share.id}
@@ -382,16 +376,16 @@ export const SavedShares = (): JSX.Element | null => {
                 onForget={handleForget}
               />
             ))}
-          </List>
+          </List.Root>
         </Box>
       )}
       {/* Kept while the list is on, also once its last link has gone, so what happened
           to that link is still shown and announced. */}
       <Box w="100%" mx="auto" mb={4} textAlign="left" maxW={{ base: '100%', lg: '75%' }}>
         {gone !== null && (
-          <Alert status="warning" rounded="md" fontSize="sm" mt={2}>
+          <Alert.Root role="alert" status="warning" rounded="md" fontSize="sm" mt={2}>
             {shareFailureMessage(gone.failure, messages)}
-          </Alert>
+          </Alert.Root>
         )}
         <Text role="status" aria-atomic="true" fontSize="sm" mt={1}>
           {announcement === 'copied'

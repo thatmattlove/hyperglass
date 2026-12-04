@@ -1,4 +1,4 @@
-import { useDisclosure, useFormControlContext } from '@chakra-ui/react';
+import { useDisclosure, useFieldContext } from '@chakra-ui/react';
 import { forwardRef } from 'react';
 import ReactSelect from 'react-select';
 import { useColorMode } from '~/hooks';
@@ -37,14 +37,14 @@ export const Select = forwardRef(
   ): JSX.Element => {
     const { options, isMulti, onSelect, isError = false, components, ...rest } = props;
 
-    const { isOpen, onOpen, onClose } = useDisclosure();
+    const { open: isOpen, onOpen, onClose } = useDisclosure();
 
     const { colorMode } = useColorMode();
 
     // The field's error message, which Chakra renders (with this ID) only while the field
     // is invalid.
-    const field = useFormControlContext();
-    const errorMessage = isError && field?.isInvalid ? field.feedbackId : undefined;
+    const field = useFieldContext();
+    const errorMessage = isError && field?.invalid ? field.ids.errorText : undefined;
 
     const defaultOnChange: ReactSelectProps<Opt, IsMulti>['onChange'] = changed => {
       if (isSingleValue<Opt>(changed)) {

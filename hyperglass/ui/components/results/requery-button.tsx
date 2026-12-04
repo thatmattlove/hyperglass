@@ -1,7 +1,7 @@
-import { Button, Text, Tooltip, VisuallyHidden } from '@chakra-ui/react';
+import { Button, Text, VisuallyHidden } from '@chakra-ui/react';
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import { useStrf } from '~/hooks';
 
 import type { ButtonProps, TextProps } from '@chakra-ui/react';
@@ -137,7 +137,7 @@ const _RequeryButton: React.ForwardRefRenderFunction<HTMLButtonElement, RequeryB
 
   return (
     <>
-      <Tooltip hasArrow label={label} placement="top">
+      <Tooltip showArrow content={label} positioning={{ placement: 'top' }}>
         <Button
           mx={{ base: 0, sm: 1 }}
           ref={ref}
@@ -146,7 +146,7 @@ const _RequeryButton: React.ForwardRefRenderFunction<HTMLButtonElement, RequeryB
           variant="ghost"
           onClick={() => void requery()}
           aria-label={label}
-          colorScheme="secondary"
+          colorPalette="secondary"
           {...rest}
         >
           <DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />

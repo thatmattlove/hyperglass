@@ -19,7 +19,13 @@ export const Option = <Opt extends SingleOption, IsMulti extends boolean>(
           display={{ base: 'flex', lg: 'inline-flex' }}
         >
           {tags.map(tag => (
-            <Badge fontSize="xs" variant="subtle" key={tag} colorScheme="gray" textTransform="none">
+            <Badge
+              fontSize="xs"
+              variant="subtle"
+              key={tag}
+              colorPalette="gray"
+              textTransform="none"
+            >
               {tag}
             </Badge>
           ))}

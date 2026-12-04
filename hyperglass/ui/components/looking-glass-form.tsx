@@ -1,4 +1,4 @@
-import { Flex, ScaleFade, SlideFade, chakra } from '@chakra-ui/react';
+import { Flex, chakra } from '@chakra-ui/react';
 import { vestResolver } from '@hookform/resolvers/vest';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import {
   SubmitButton,
 } from '~/components';
 import { useConfig } from '~/context';
-import { FormRow } from '~/elements';
+import { FormRow, ScaleFade, SlideFade } from '~/elements';
 import {
   historyPrefill,
   parsePrefill,

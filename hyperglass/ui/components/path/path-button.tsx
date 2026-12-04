@@ -1,6 +1,6 @@
-import { Button, Tooltip } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 
 interface PathButtonProps {
   onOpen(): void;
@@ -11,14 +11,14 @@ export const PathButton = (props: PathButtonProps): JSX.Element => {
   const { web } = useConfig();
   const label = web.text.viewAsPath;
   return (
-    <Tooltip hasArrow label={label} placement="top">
+    <Tooltip showArrow content={label} positioning={{ placement: 'top' }}>
       <Button
         mx={{ base: 0, sm: 1 }}
         size="sm"
         variant="ghost"
         onClick={onOpen}
         aria-label={label}
-        colorScheme="secondary"
+        colorPalette="secondary"
       >
         <DynamicIcon icon={{ bi: 'BiNetworkChart' }} boxSize="16px" />
       </Button>

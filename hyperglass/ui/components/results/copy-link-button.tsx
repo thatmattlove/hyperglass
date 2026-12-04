@@ -1,7 +1,7 @@
-import { Button, Flex, FormControl, FormLabel, Input, Text, Tooltip } from '@chakra-ui/react';
+import { Button, Field, Flex, Input, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 
 interface CopyLinkButtonProps {
   /** The link to copy. */
@@ -59,30 +59,30 @@ export const CopyLinkButton = (props: CopyLinkButtonProps): JSX.Element => {
         <Text role="status" fontSize="sm" aria-atomic="true">
           {state === 'copied' ? web.text.linkCopied : ''}
         </Text>
-        <Tooltip hasArrow label={label} placement="top">
+        <Tooltip showArrow content={label} positioning={{ placement: 'top' }}>
           <Button
             size="sm"
             variant="ghost"
             onClick={copy}
             aria-label={label}
-            colorScheme="secondary"
+            colorPalette="secondary"
           >
             <DynamicIcon icon={{ fi: state === 'copied' ? 'FiCheck' : 'FiLink' }} boxSize="16px" />
           </Button>
         </Tooltip>
       </Flex>
       {state === 'failed' && (
-        <FormControl>
-          <FormLabel fontSize="sm">{web.text.queryLink}</FormLabel>
+        <Field.Root>
+          <Field.Label fontSize="sm">{web.text.queryLink}</Field.Label>
           <Input
             ref={field}
             size="sm"
-            isReadOnly
+            readOnly
             value={link}
             fontFamily="mono"
             onFocus={e => selectAll(e.currentTarget)}
           />
-        </FormControl>
+        </Field.Root>
       )}
     </Flex>
   );

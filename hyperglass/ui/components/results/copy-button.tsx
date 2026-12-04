@@ -1,6 +1,6 @@
-import { Button, Tooltip, useClipboard } from '@chakra-ui/react';
+import { Button, useClipboard } from '@chakra-ui/react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 
 import type { ButtonProps } from '@chakra-ui/react';
 
@@ -10,21 +10,22 @@ interface CopyButtonProps extends ButtonProps {
 
 export const CopyButton = (props: CopyButtonProps): JSX.Element => {
   const { copyValue, ...rest } = props;
-  const { onCopy, hasCopied } = useClipboard(copyValue);
+  // Shows the check mark for 1.5 seconds, as Chakra UI v2's `useClipboard` did.
+  const { copy, copied } = useClipboard({ value: copyValue, timeout: 1500 });
   const { web } = useConfig();
   const label = web.text.copyOutput;
   return (
-    <Tooltip hasArrow label={label} placement="top">
+    <Tooltip showArrow content={label} positioning={{ placement: 'top' }}>
       <Button
         mx={{ base: 0, sm: 1 }}
         size="sm"
         variant="ghost"
-        onClick={onCopy}
+        onClick={copy}
         aria-label={label}
-        colorScheme="secondary"
+        colorPalette="secondary"
         {...rest}
       >
-        <DynamicIcon icon={{ fi: hasCopied ? 'FiCheck' : 'FiCopy' }} boxSize="16px" />
+        <DynamicIcon icon={{ fi: copied ? 'FiCheck' : 'FiCopy' }} boxSize="16px" />
       </Button>
     </Tooltip>
   );

@@ -60,38 +60,38 @@ export const UserIP = (props: UserIPProps): JSX.Element => {
       {...disclosure}
     >
       {!confirmed ? (
-        <VStack w="100%" spacing={4} justify="center">
+        <VStack w="100%" gap={4} justify="center">
           <Text fontSize="sm" textAlign="center">
             {web.text.ipLookupNotice}
           </Text>
-          <Button size="sm" colorScheme="primary" onClick={handleConfirm}>
+          <Button size="sm" colorPalette="primary" onClick={handleConfirm}>
             {web.text.ipLookupConfirm}
           </Button>
         </VStack>
       ) : (
-        <VStack w="100%" spacing={4} justify="center">
+        <VStack w="100%" gap={4} justify="center">
           {hasResult && (
             <Text fontSize="sm" textAlign="center">
               {web.text.ipSelect}
             </Text>
           )}
-          <Stack spacing={2}>
+          <Stack gap={2}>
             {show4 && (
               <Button
                 size="sm"
                 fontSize="xs"
                 fontFamily="mono"
-                colorScheme="primary"
-                isDisabled={ipv4.isError}
-                isLoading={ipv4.isLoading}
+                colorPalette="primary"
+                disabled={ipv4.isError}
+                loading={ipv4.isLoading}
                 justifyContent="space-between"
                 onClick={() => {
                   ipv4?.data?.ip && setTarget(ipv4.data.ip);
                   disclosure.onClose();
                 }}
-                rightIcon={<DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />}
               >
                 {ipv4?.data?.ip ?? noIPv4}
+                <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
               </Button>
             )}
             {show6 && (
@@ -99,17 +99,17 @@ export const UserIP = (props: UserIPProps): JSX.Element => {
                 size="sm"
                 fontSize="xs"
                 fontFamily="mono"
-                colorScheme="secondary"
-                isDisabled={ipv6.isError}
-                isLoading={ipv6.isLoading}
+                colorPalette="secondary"
+                disabled={ipv6.isError}
+                loading={ipv6.isLoading}
                 justifyContent="space-between"
                 onClick={() => {
                   ipv6?.data?.ip && setTarget(ipv6.data.ip);
                   disclosure.onClose();
                 }}
-                rightIcon={<DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />}
               >
                 {ipv6?.data?.ip ?? noIPv6}
+                <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
               </Button>
             )}
             {!hasResult && (

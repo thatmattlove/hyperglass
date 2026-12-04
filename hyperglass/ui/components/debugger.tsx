@@ -1,15 +1,4 @@
-import {
-  Button,
-  HStack,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalHeader,
-  ModalOverlay,
-  Tag,
-  useDisclosure,
-} from '@chakra-ui/react';
+import { Button, CloseButton, Dialog, HStack, Portal, Tag, useDisclosure } from '@chakra-ui/react';
 import { useConfig } from '~/context';
 import { CodeBlock, DynamicIcon } from '~/elements';
 import {
@@ -22,40 +11,53 @@ import {
 
 import type { UseDisclosureReturn } from '@chakra-ui/react';
 
-interface TViewer extends Pick<UseDisclosureReturn, 'isOpen' | 'onClose'> {
+interface TViewer extends Pick<UseDisclosureReturn, 'open' | 'onClose'> {
   title: string;
   children: React.ReactNode;
 }
 
 const Viewer = (props: TViewer): JSX.Element => {
-  const { title, isOpen, onClose, children } = props;
+  const { title, open, onClose, children } = props;
   const bg = useColorValue('white', 'blackSolid.700');
   const color = useColorValue('black', 'white');
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="full" scrollBehavior="inside">
-      <ModalOverlay />
-      <ModalContent bg={bg} color={color} py={4} borderRadius="md" maxW="90%" minH="90vh">
-        <ModalHeader>{title}</ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <CodeBlock>{children}</CodeBlock>
-        </ModalBody>
-      </ModalContent>
-    </Modal>
+    <Dialog.Root
+      open={open}
+      onOpenChange={e => !e.open && onClose()}
+      size="full"
+      scrollBehavior="inside"
+    >
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content bg={bg} color={color} py={4} borderRadius="md" maxW="90%" minH="90vh">
+            <Dialog.Header>
+              <Dialog.Title>{title}</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" aria-label="Close" />
+            </Dialog.CloseTrigger>
+            <Dialog.Body>
+              <CodeBlock>{children}</CodeBlock>
+            </Dialog.Body>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
   );
 };
 
 export const Debugger = (): JSX.Element => {
-  const { isOpen: configOpen, onOpen: onConfigOpen, onClose: configClose } = useDisclosure();
-  const { isOpen: themeOpen, onOpen: onThemeOpen, onClose: themeClose } = useDisclosure();
+  const { open: configOpen, onOpen: onConfigOpen, onClose: configClose } = useDisclosure();
+  const { open: themeOpen, onOpen: onThemeOpen, onClose: themeClose } = useDisclosure();
   const { colorMode } = useColorMode();
   const config = useConfig();
   const theme = useTheme();
   const borderColor = useColorValue('gray.100', 'gray.600');
   const mediaSize =
     useBreakpointValue({ base: 'SMALL', md: 'MEDIUM', lg: 'LARGE', xl: 'X-LARGE' }) ?? 'UNKNOWN';
-  const tagSize = useBreakpointValue({ base: 'sm', lg: 'lg' }) ?? 'lg';
-  const btnSize = useBreakpointValue({ base: 'xs', lg: 'sm' }) ?? 'sm';
+  const tagSize = useBreakpointValue<'sm' | 'lg'>({ base: 'sm', lg: 'lg' }) ?? 'lg';
+  const btnSize = useBreakpointValue<'xs' | 'sm'>({ base: 'xs', lg: 'sm' }) ?? 'sm';
   // const { refetch } = useHyperglassConfig();
   return (
     <>
@@ -71,44 +73,36 @@ export const Debugger = (): JSX.Element => {
         position="relative"
         justifyContent="center"
         borderColor={borderColor}
-        spacing={{ base: 2, lg: 8 }}
+        gap={{ base: 2, lg: 8 }}
       >
-        <Tag size={tagSize} colorScheme="gray">
-          {colorMode.toUpperCase()}
-        </Tag>
-        <Button
-          size={btnSize}
-          colorScheme="cyan"
-          onClick={onConfigOpen}
-          leftIcon={<DynamicIcon icon={{ bs: 'BsBraces' }} />}
-        >
+        <Tag.Root size={tagSize} colorPalette="gray">
+          <Tag.Label>{colorMode.toUpperCase()}</Tag.Label>
+        </Tag.Root>
+        <Button size={btnSize} colorPalette="cyan" onClick={onConfigOpen}>
+          <DynamicIcon icon={{ bs: 'BsBraces' }} />
           View Config
         </Button>
-        <Button
-          size={btnSize}
-          leftIcon={<DynamicIcon icon={{ io: 'IoIosColorPalette' }} />}
-          colorScheme="blue"
-          onClick={onThemeOpen}
-        >
+        <Button size={btnSize} colorPalette="blue" onClick={onThemeOpen}>
+          <DynamicIcon icon={{ io: 'IoIosColorPalette' }} />
           View Theme
         </Button>
         {/* <Button
           size={btnSize}
-          colorScheme="purple"
-          leftIcon={<DynamicIcon icon={{ hi: 'HiOutlineDownload' }} />}
+          colorPalette="purple"
           onClick={() => refetch()}
         >
+          <DynamicIcon icon={{ hi: 'HiOutlineDownload' }} />
           Reload Config
         </Button> */}
-        <Tag size={tagSize} colorScheme="teal">
-          {mediaSize}
-        </Tag>
+        <Tag.Root size={tagSize} colorPalette="teal">
+          <Tag.Label>{mediaSize}</Tag.Label>
+        </Tag.Root>
       </HStack>
-      <Viewer isOpen={configOpen} onClose={configClose} title="Config">
+      <Viewer open={configOpen} onClose={configClose} title="Config">
         {JSON.stringify(config, null, 4)}
       </Viewer>
-      <Viewer isOpen={themeOpen} onClose={themeClose} title="Theme">
-        {JSON.stringify(theme, null, 4)}
+      <Viewer open={themeOpen} onClose={themeClose} title="Theme">
+        {JSON.stringify(theme._config.theme, null, 4)}
       </Viewer>
     </>
   );

@@ -1,13 +1,4 @@
-import {
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalHeader,
-  ModalOverlay,
-  Skeleton,
-  useDisclosure,
-} from '@chakra-ui/react';
+import { CloseButton, Dialog, Portal, Skeleton, useDisclosure } from '@chakra-ui/react';
 import 'reactflow/dist/style.css';
 import { useConfig } from '~/context';
 import { useBreakpointValue, useColorValue, useStrf } from '~/hooks';
@@ -34,7 +25,7 @@ export const Path = (props: PathProps): JSX.Element => {
   const { response, displayTarget, onEnriched } = props;
   const { web, constants } = useConfig();
   const strF = useStrf();
-  const { isOpen, onClose, onOpen } = useDisclosure();
+  const { open, onClose, onOpen } = useDisclosure();
   const output = response?.output as AllStructuredResponses;
   const bg = useColorValue('light.50', 'dark.900');
   const centered = useBreakpointValue({ base: false, lg: true }) ?? true;
@@ -85,23 +76,36 @@ export const Path = (props: PathProps): JSX.Element => {
           }
         }}
       />
-      <Modal isOpen={isOpen} onClose={onClose} size="full" isCentered={centered}>
-        <ModalOverlay />
-        <ModalContent
-          bg={bg}
-          minH={{ lg: '80vh' }}
-          maxH={{ base: '80%', lg: '60%' }}
-          maxW={{ base: '100%', lg: '80%' }}
-        >
-          <ModalHeader>{strF(web.text.asPathTitle, { target: displayTarget })}</ModalHeader>
-          <ModalCloseButton />
-          <ModalBody>
-            <Skeleton isLoaded={response != null}>
-              <Chart data={output} />
-            </Skeleton>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
+      <Dialog.Root
+        open={open}
+        onOpenChange={e => !e.open && onClose()}
+        size="full"
+        placement={centered ? 'center' : 'top'}
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content
+              bg={bg}
+              minH={{ lg: '80vh' }}
+              maxH={{ base: '80%', lg: '60%' }}
+              maxW={{ base: '100%', lg: '80%' }}
+            >
+              <Dialog.Header>
+                <Dialog.Title>{strF(web.text.asPathTitle, { target: displayTarget })}</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton size="sm" aria-label="Close" />
+              </Dialog.CloseTrigger>
+              <Dialog.Body>
+                <Skeleton loading={response == null}>
+                  <Chart data={output} />
+                </Skeleton>
+              </Dialog.Body>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
     </>
   );
 };

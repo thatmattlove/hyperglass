@@ -15,7 +15,7 @@ interface LocationCardProps {
 }
 
 const LocationCardWrapper = motionChakra('div', {
-  baseStyle: {
+  base: {
     py: 4,
     px: 6,
     minW: 'xs',
@@ -104,17 +104,20 @@ export const LocationCard = (props: LocationCardProps): JSX.Element => {
           >
             {label}
           </chakra.div>
-          <Avatar
+          <Avatar.Root
             color={fg}
-            name={label}
             boxSize={12}
             rounded="full"
             borderWidth={1}
             bg="whiteAlpha.300"
             borderStyle="solid"
             borderColor={imageBorder}
-            src={(option.data?.avatar as string) ?? undefined}
-          />
+            // Initials at Chakra UI v2's size, two fifths of the avatar's.
+            css={{ '--avatar-font-size': 'calc(var(--chakra-sizes-12) / 2.5)' }}
+          >
+            <Avatar.Fallback name={label} />
+            <Avatar.Image src={(option.data?.avatar as string) ?? undefined} />
+          </Avatar.Root>
         </Flex>
 
         {description && (
