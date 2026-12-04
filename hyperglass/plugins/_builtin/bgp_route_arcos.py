@@ -131,10 +131,15 @@ def _as_members(node: dict) -> t.Tuple[t.List[int], bool]:
     return [], False
 
 
-def _communities(node: dict) -> t.List[str]:
+def _communities(node: dict, *names: str) -> t.List[str]:
+    """Read the values of the `community` leaves, or of the leaves in `names`.
+
+    OpenConfig keeps extended communities in separate `ext-community` leaves.
+    """
+    names = names or ("community", "communities")
     found: t.List[str] = []
     for candidate in _walk(node):
-        value = _first_key(candidate, "community", "communities")
+        value = _first_key(candidate, *names)
         if isinstance(value, list):
             found.extend(parse_communities(item for item in value if not isinstance(item, dict)))
         elif isinstance(value, str):
@@ -237,6 +242,7 @@ def _path(node: dict) -> dict:
         "as_path": as_path,
         "as_set_origin": as_set_origin,
         "communities": _communities(node),
+        "ext_communities": _communities(node, "ext-community", "ext-communities"),
         "med": _int_field(node, 0, "med", "metric"),
         "local_preference": _int_field(node, 100, "local-pref", "local_pref", "local-preference"),
         "weight": 0,

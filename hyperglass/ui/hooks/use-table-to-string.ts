@@ -29,6 +29,7 @@ interface TableToStringFormatted {
   active: (v: boolean) => string;
   as_path: (v: number[]) => string;
   communities: (v: string[]) => string;
+  ext_communities: (v: string[] | null | undefined) => string;
   rpki_state: (v: number) => string;
 }
 
@@ -91,6 +92,14 @@ export function useTableToString(
     return `\n${commsStr.join('\n')}`;
   }
 
+  /** The extended communities as the route table lists them, or its no-extended-communities label. */
+  function formatExtCommunities(comms: string[] | null | undefined): string {
+    if (!comms || comms.length === 0) {
+      return web.text.noExtCommunities;
+    }
+    return formatCommunities(comms);
+  }
+
   /** A plain value as the route table shows it, with `web.text.no_value` if it's missing. */
   function formatValue(val: unknown): string {
     return isBlankValue(val) ? web.text.noValue : String(val);
@@ -101,6 +110,7 @@ export function useTableToString(
     active: formatBool,
     as_path: formatAsPath,
     communities: formatCommunities,
+    ext_communities: formatExtCommunities,
     rpki_state: formatRpkiState,
   };
 

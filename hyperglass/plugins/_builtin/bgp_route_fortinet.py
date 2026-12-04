@@ -36,6 +36,7 @@ def _path(prefix: str, path: str, block: str) -> dict:
     metric = re.search(r"\bmetric (\d+)\b", origin[1])
     weight = re.search(r"\bweight (\d+)\b", origin[1])
     communities = re.search(r"^      Community: ([^\n]*)", block, re.MULTILINE)
+    ext_communities = re.search(r"^      Extended Community: ([^\n]*)", block, re.MULTILINE)
     return {
         "prefix": prefix,
         "next_hop": str(ip_address(hop[1])),
@@ -48,6 +49,7 @@ def _path(prefix: str, path: str, block: str) -> dict:
         "med": int(metric[1]) if metric else 0,
         "weight": int(weight[1]) if weight else 0,
         "communities": parse_communities(communities[1]) if communities else [],
+        "ext_communities": parse_communities(ext_communities[1]) if ext_communities else [],
         "age": -1,
         "rpki_state": RPKIState.UNVERIFIED,
     }

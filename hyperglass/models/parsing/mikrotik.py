@@ -108,8 +108,8 @@ class MikrotikRouteEntry(MikrotikBase):
 
     @property
     def all_communities(self) -> t.List[str]:
-        """Combine all community formats."""
-        return self.communities + self.large_communities + self.ext_communities
+        """Combine standard and large communities; extended ones stay in `ext_communities`."""
+        return self.communities + self.large_communities
 
     @property
     def source_rid(self) -> str:
@@ -365,6 +365,7 @@ class MikrotikBGPTable(MikrotikBase):
                 "as_path": route.as_path,
                 "as_set_origin": route.as_set_origin,
                 "communities": route.all_communities,
+                "ext_communities": route.ext_communities,
                 "next_hop": route.next_hop,
                 "source_rid": route.source_rid,
                 "peer_rid": route.peer_rid,

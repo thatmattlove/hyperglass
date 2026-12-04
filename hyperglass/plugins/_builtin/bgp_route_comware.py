@@ -52,6 +52,8 @@ def _route(prefix: str, block: str) -> dict:
         "as_path": as_path,
         "as_set_origin": as_path_ends_in_set(path),
         "communities": communities,
+        # Comware prints extended communities as `<RT: 100:1>`.
+        "ext_communities": parse_communities(fields.get("ext-community")),
         "next_hop": str(ip_address(fields["original nexthop"])),
         "source_rid": peer[2] if peer else "",
         "peer_rid": peer[1] if peer else "",

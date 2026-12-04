@@ -65,6 +65,7 @@ class FRRPath(_FRRBase):
     last_update: t.Optional[int] = None
     bestpath: bool
     community: t.List[str]
+    ext_community: t.List[str] = []
     nexthops: t.List[FRRNextHop]
     peer: FRRPeer
 
@@ -93,6 +94,8 @@ class FRRPath(_FRRBase):
         community = values.get("community", {"list": []})
         large_community = values.get("largeCommunity", {"list": []})
         new["community"] = parse_communities([*community["list"], *large_community["list"]])
+        # FRR's JSON gives extended communities only as text, such as `RT:65000:1 SoO:65000:2`.
+        new["extCommunity"] = parse_communities(values.get("extendedCommunity", {}).get("string"))
         if "lastUpdate" in values:
             new["lastUpdate"] = values["lastUpdate"]["epoch"]
         bestpath = values.get("bestpath", {})
@@ -132,6 +135,7 @@ class FRRBGPTable(_FRRBase):
                     "as_path": route.aspath,
                     "as_set_origin": route.as_set_origin,
                     "communities": route.community,
+                    "ext_communities": route.ext_community,
                     "next_hop": route.nexthops[0].ip,
                     # Aggregator AS: used as the origin only when the AS path is empty.
                     "source_as": route.aggregator_as,

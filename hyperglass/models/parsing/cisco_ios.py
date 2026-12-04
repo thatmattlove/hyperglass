@@ -27,6 +27,9 @@ RPKI_STATES = {
     "I": RPKIState.INVALID,
     "N": RPKIState.UNKNOWN,
 }
+# IOS and IOS XE print `Extended Community:`, IOS-XR `Extended community:` and NX-OS
+# `Extcommunity:`.
+EXT_COMMUNITY = re.compile(r"^(?:Extended [Cc]ommunity|Extcommunity):(?P<values>.*)$")
 # NX-OS starts each path of a detail entry with its type and prints the AS path below it.
 NXOS_PATH = re.compile(r"^ {2}Path type: ")
 NXOS_AS_PATH = re.compile(r"^ {2}AS-Path: (?P<path>[^,]*)")
@@ -57,6 +60,7 @@ def _new_route(prefix: str) -> t.Dict[str, t.Any]:
         "local_preference": 100,
         "as_path": [],
         "communities": [],
+        "ext_communities": [],
         "next_hop": "",
         "source_rid": "",
         "peer_rid": "",
@@ -115,6 +119,8 @@ def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> None:
         route["communities"].extend(parse_communities(stripped.removeprefix("Community: ")))
     elif stripped.startswith("Large Community: "):
         route["communities"].extend(parse_communities(stripped.removeprefix("Large Community: ")))
+    elif match := EXT_COMMUNITY.match(stripped):
+        route["ext_communities"].extend(parse_communities(match.group("values")))
     if match := UPDATED.search(stripped):
         route["age"] = _age(match)
     if match := RPKI_DETAIL.search(stripped):

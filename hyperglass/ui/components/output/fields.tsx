@@ -61,6 +61,8 @@ interface NextHopProps extends TextProps {
 
 interface CommunitiesProps {
   communities: string[];
+  /** The list holds extended communities, so an empty list shows `web.text.noExtCommunities`. */
+  extended?: boolean;
 }
 
 interface RPKIStateProps {
@@ -329,7 +331,7 @@ export const NextHop = (props: NextHopProps): JSX.Element => {
 };
 
 export const Communities = (props: CommunitiesProps): JSX.Element => {
-  const { communities } = props;
+  const { communities, extended = false } = props;
   const { web } = useConfig();
   const bg = useColorValue('white', 'gray.900');
   const color = useOpposingColor(bg);
@@ -337,7 +339,10 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
   return (
     <If condition={communities.length === 0}>
       <Then>
-        <Marker label={web.text.noCommunities} icon={{ bs: 'BsQuestionCircleFill' }} />
+        <Marker
+          label={extended ? web.text.noExtCommunities : web.text.noCommunities}
+          icon={{ bs: 'BsQuestionCircleFill' }}
+        />
       </Then>
       <Else>
         {/* Rendered while closed too, as Chakra UI v2's menu was. */}

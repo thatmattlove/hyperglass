@@ -19,18 +19,20 @@ from .._structured_bgp import StructuredBGPPlugin
 PEER = re.compile(r"^[ \t]*([\da-fA-F:.]+)[ \t]*\(([\d.]+)\)([^\n]*)", re.MULTILINE)
 
 
-def _communities(block: str) -> t.List[str]:
-    """Read the community list, which wraps onto indented lines below its label.
+def _communities(block: str, label: str = "Communities") -> t.List[str]:
+    """Read a community list, which wraps onto indented lines below its label.
+
+    `label` is `Communities` or `Extended Communities`.
 
     A wrapped line continues the list only while every value on it is a community,
     so a following `Path Id 3` or `Last update:Mon` line is not read as one.
     """
     lines = block.splitlines()
     for index, line in enumerate(lines):
-        label = re.match(r"^[ \t]*Communities[ \t]*:[ \t]*(.*)$", line)
-        if not label:
+        match = re.match(rf"^[ \t]*{label}[ \t]*:[ \t]*(.*)$", line)
+        if not match:
             continue
-        communities = parse_communities(label[1])
+        communities = parse_communities(match[1])
         for wrapped in lines[index + 1 :]:
             values = parse_communities(wrapped)
             if not wrapped[:1].isspace() or not values or not all(map(is_community, values)):
@@ -63,6 +65,7 @@ def _path(prefix: str, block: str, peer: re.Match) -> dict:
         "local_preference": int(attrs[2]),
         "weight": int(attrs[3]),
         "communities": _communities(block),
+        "ext_communities": _communities(block, "Extended Communities"),
         "age": -1,
         "rpki_state": RPKIState.UNVERIFIED,
     }

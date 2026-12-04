@@ -37,6 +37,7 @@ const route: Route = {
   as_path: [65000, 64999, 13335, 64512],
   as_set_origin: false,
   communities: [],
+  ext_communities: [],
   next_hop: '198.51.100.1',
   source_as: 64512,
   source_rid: '',

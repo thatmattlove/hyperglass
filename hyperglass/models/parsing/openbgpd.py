@@ -44,6 +44,8 @@ class OpenBGPDRoute(_OpenBGPDBase):
     last_update_sec: int = 0
     communities: t.List[str] = []
     large_communities: t.List[str] = []
+    # bgpctl prints each one as `<type> <value>`, such as `rt 65000:1` or `ovs valid`.
+    extended_communities: t.List[str] = []
     aggregator_as: int = 0
     aggregator_id: str = ""
 
@@ -79,6 +81,7 @@ class OpenBGPDRib(_OpenBGPDBase):
                 "as_path": route.aspath,
                 "as_set_origin": route.as_set_origin,
                 "communities": parse_communities([*route.communities, *route.large_communities]),
+                "ext_communities": parse_communities(route.extended_communities),
                 "next_hop": route.exit_nexthop,
                 # Aggregator AS: used as the origin only when the AS path is empty.
                 "source_as": route.aggregator_as,

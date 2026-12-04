@@ -168,6 +168,7 @@ class Text(HyperglassModel):
     rpki_unknown: str = "No ROAs Exist"
     rpki_unverified: str = "Not Verified"
     no_communities: str = "No Communities"
+    no_ext_communities: str = "No Extended Communities"
     # Route table: an empty cell, and the tooltip of the weight column, which depends on
     # whether the platform prefers the lower or the higher weight.
     no_value: str = "N/A"
@@ -182,6 +183,7 @@ class Text(HyperglassModel):
     route_local_preference: str = "Local Preference"
     route_med: str = "MED"
     route_communities: str = "Communities"
+    route_ext_communities: str = "Extended Communities"
     route_originator: str = "Originator"
     route_peer: str = "Peer"
     route_age: str = "Age"

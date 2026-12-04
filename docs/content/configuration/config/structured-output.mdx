@@ -17,7 +17,7 @@ For external validation, Hyperglass supports two backends:
 - **Cloudflare**: Uses [Cloudflare's public RPKI service](https://rpki.cloudflare.com/) via GraphQL API
 - **Routinator**: Connects to your own [Routinator](https://github.com/NLnetLabs/routinator) RPKI validator instance
 
-Hyperglass can also control which BGP communities are shown to the end user.
+Hyperglass can also control which BGP communities are shown to the end user. A structured BGP route lists standard and large communities in `communities`, and extended communities, such as route targets, in `ext_communities`. The route table shows them in separate columns. The `structured.communities` settings apply to `communities` only.
 
 For structured traceroute, Hyperglass can add ASN, organisation, prefix and IXP details using BGP.tools. Enabled traceroute enrichment also fills missing hostnames through bounded PTR lookups after the initial response. Router-provided hostnames stay unchanged. Disabled traceroute enrichment performs no additional lookups.
 

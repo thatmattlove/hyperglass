@@ -137,6 +137,8 @@ const ROUTE_FIELDS: Record<string, (v: unknown) => boolean> = {
   local_preference: isNumber,
   as_path: v => Array.isArray(v) && v.every(isInteger),
   communities: v => Array.isArray(v) && v.every(isString),
+  // Absent from routes shared before the field existed.
+  ext_communities: orNull(v => Array.isArray(v) && v.every(isString)),
   next_hop: isString,
   source_as: isInteger,
   // Absent from routes shared before the field existed.

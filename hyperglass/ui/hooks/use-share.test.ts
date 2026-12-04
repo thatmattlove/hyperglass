@@ -232,6 +232,10 @@ describe('isSnapshot with structured output', () => {
     ['an empty route', bgp({ routes: [{}] })],
     ['a route without communities', bgp({ routes: [{ ...route, communities: undefined }] })],
     ['an object in the communities', bgp({ routes: [{ ...route, communities: [{}] }] })],
+    [
+      'an object in the extended communities',
+      bgp({ routes: [{ ...route, ext_communities: [{}] }] }),
+    ],
     ['an object in the AS path', bgp({ routes: [{ ...route, as_path: [{}] }] })],
     ['an AS path that is not a list', bgp({ routes: [{ ...route, as_path: '65000' }] })],
     ['an object as the prefix', bgp({ routes: [{ ...route, prefix: {} }] })],

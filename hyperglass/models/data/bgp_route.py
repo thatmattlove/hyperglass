@@ -86,7 +86,10 @@ class BGPRoute(HyperglassModel):
     as_path: t.List[int]
     # The AS path ends in an AS_SET, so the route has no single origin AS.
     as_set_origin: bool = False
+    # Standard and large communities. `structured.communities` filters these.
     communities: t.List[str]
+    # Extended communities (RFC 4360), such as route targets, as the device prints them.
+    ext_communities: t.List[str] = []
     next_hop: str
     source_as: int = 0
     source_rid: str
@@ -142,6 +145,11 @@ class BGPRoute(HyperglassModel):
         func = func_map[structured.communities.mode]
 
         return [c for c in value if func(c)]
+
+    @field_validator("ext_communities")
+    def validate_ext_communities(cls, value: t.List[str]) -> t.List[str]:
+        """List each extended community once, in first-seen order."""
+        return list(dict.fromkeys(value))
 
     @field_validator("source_as", mode="before")
     def validate_source_as(cls, value: t.Optional[int], info: ValidationInfo) -> int:

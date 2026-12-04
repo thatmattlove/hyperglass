@@ -80,6 +80,17 @@ describe('Communities', () => {
     expect(tooltip).toHaveTextContent('Aucune communauté');
   });
 
+  it('names the no extended communities marker with web.text.no_ext_communities (#653)', async () => {
+    renderWithProviders(<Communities communities={[]} extended />, {
+      config: makeConfig({ web: { text: { noExtCommunities: 'Aucune communauté étendue' } } }),
+    });
+
+    const tooltip = await tooltipOnFocus();
+
+    expect(screen.getByRole('img', { name: 'Aucune communauté étendue' })).toHaveFocus();
+    expect(tooltip).toHaveTextContent('Aucune communauté étendue');
+  });
+
   it('lists a repeated community once, without a duplicate React key (#654)', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
