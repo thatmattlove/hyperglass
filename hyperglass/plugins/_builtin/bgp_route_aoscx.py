@@ -57,6 +57,7 @@ def _path(block: str) -> dict:
         "as_path": as_path,
         "as_set_origin": as_path_ends_in_set(fields["AS-Path"]),
         "communities": communities,
+        "ext_communities": parse_communities(fields["Extd. Communities"]),
         "med": int(fields["Metric"]),
         "local_preference": int(fields["Local Pref"]),
         "weight": int(fields["Weight"]),

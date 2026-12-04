@@ -140,7 +140,9 @@ class AristaBGPTable(_AristaBase):
                 # BGP AS Path and BGP Community queries do not include the routeDetail
                 # block. Therefore, we must verify it exists before including its data.
                 communities = []
+                ext_communities = []
                 if route.route_detail is not None:
+                    ext_communities = parse_communities(route.route_detail.ext_community_list)
                     communities = parse_communities(
                         [
                             *route.route_detail.community_list,
@@ -159,6 +161,7 @@ class AristaBGPTable(_AristaBase):
                         "as_path": as_path,
                         "as_set_origin": as_path_ends_in_set(route.as_path_entry.as_path),
                         "communities": communities,
+                        "ext_communities": ext_communities,
                         "next_hop": route.next_hop,
                         # Origin for an empty (iBGP or local) AS path; BGPRoute uses
                         # the last ASN in the path otherwise.

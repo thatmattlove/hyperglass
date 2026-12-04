@@ -39,6 +39,7 @@ def _path(prefix: re.Match, block: str) -> dict:
         "med": int(fields["MED"]),
         "weight": int(fields["Weight"]),
         "communities": parse_communities(fields.get("Community")),
+        "ext_communities": parse_communities(fields.get("Extended Community")),
         "age": -1,
         "rpki_state": RPKIState.UNVERIFIED,
     }

@@ -29,6 +29,7 @@ def _new_route(prefix: str, peer: str, flags: str) -> t.Dict[str, t.Any]:
         "local_preference": 100,
         "as_path": [],
         "communities": [],
+        "ext_communities": [],
         "next_hop": "",
         "source_rid": "",
         "peer_rid": peer,
@@ -63,8 +64,10 @@ def parse_extreme_exos_routes(output: str) -> t.List[t.Dict[str, t.Any]]:
         elif line.startswith("As-PATH:"):
             route["as_path"] = parse_as_path(line.split(":", 1)[1])
             route["as_set_origin"] = as_path_ends_in_set(line.split(":", 1)[1])
-        elif line.startswith("Community:"):
-            route["communities"] = parse_communities(line.split(":", 1)[1])
+        elif line.startswith(("Community:", "Extended Community:")):
+            label, values = line.split(":", 1)
+            key = "communities" if label == "Community" else "ext_communities"
+            route[key] = parse_communities(values)
         elif line.startswith("BGP Route Statistics"):
             route = None
     return routes

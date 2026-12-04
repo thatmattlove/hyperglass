@@ -38,6 +38,7 @@ const config = makeConfig({
       noValue: 'n. d.',
       asPathInternal: 'Interne',
       noCommunities: 'Aucune communauté',
+      noExtCommunities: 'Aucune communauté étendue',
       rpkiInvalid: 'Invalide',
       rpkiValid: 'Valide',
       rpkiUnknown: 'Aucun ROA',
@@ -153,6 +154,7 @@ describe('copied BGP routes match the table', () => {
       local_preference: 100,
       as_path: [64496, 64497],
       communities: ['64496:100', '64496:200,customer'],
+      ext_communities: ['RT:64496:1', 'SoO:64496:2'],
       next_hop: '2001:db8::1',
       next_hop_asn: 'AS64496',
       next_hop_org: 'Example Networks',
@@ -332,6 +334,25 @@ describe('copied BGP routes match the table', () => {
     expect(copied[1].Communities).toBe(
       within(second.Communities).getByRole('img', { hidden: true }).getAttribute('aria-label'),
     );
+  });
+
+  it('copies the extended communities the table lists, or its no-extended-communities label (#653)', () => {
+    renderWithProviders(<BGPTable>{output}</BGPTable>, { config });
+    const copied = copiedRoutes(output);
+    const [first, second] = tableRoutes();
+    const header = 'Extended Communities';
+
+    const listed = Array.from(
+      within(first[header]).getByRole('menu', { hidden: true }).children,
+    ).map(item => item.textContent);
+    expect(listed).toEqual(['RT:64496:1', 'SoO:64496:2']);
+    expect(copied[0][header].split('\n')).toEqual(listed);
+
+    // The second route has no `ext_communities`, as in a result shared before the field existed.
+    expect(copied[1][header]).toBe('Aucune communauté étendue');
+    expect(
+      within(second[header]).getByRole('img', { hidden: true }).getAttribute('aria-label'),
+    ).toBe('Aucune communauté étendue');
   });
 });
 

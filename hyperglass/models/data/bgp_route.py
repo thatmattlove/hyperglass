@@ -74,6 +74,23 @@ def _origin_state(state: int, as_set_origin: bool) -> int:
     return state
 
 
+def _apply_community_policy(value: t.List[str]) -> t.List[str]:
+    """Apply `structured.communities` to a community list, without repeats."""
+    value = list(dict.fromkeys(value))
+    policy = use_state("params").structured.communities
+
+    if policy.mode == "name":
+        names = policy.names
+        return [f"{comm},{names[comm]}" if comm in names else comm for comm in value]
+
+    def _matches(comm: str) -> bool:
+        return any(re.match(pattern, comm) for pattern in policy.items)
+
+    if policy.mode == "permit":
+        return [c for c in value if _matches(c)]
+    return [c for c in value if not _matches(c)]
+
+
 class BGPRoute(HyperglassModel):
     """Post-parsed BGP route."""
 
@@ -86,7 +103,11 @@ class BGPRoute(HyperglassModel):
     as_path: t.List[int]
     # The AS path ends in an AS_SET, so the route has no single origin AS.
     as_set_origin: bool = False
+    # Standard and large communities.
     communities: t.List[str]
+    # Extended communities (RFC 4360), such as route targets, as the device prints them.
+    # `structured.communities` filters both lists.
+    ext_communities: t.List[str] = []
     next_hop: str
     source_as: int = 0
     source_rid: str
@@ -99,9 +120,12 @@ class BGPRoute(HyperglassModel):
     next_hop_org: t.Optional[str] = None
     next_hop_country: t.Optional[str] = None
 
-    @field_validator("communities")
-    def validate_communities(cls, value):
-        """Filter returned communities against configured policy.
+    @field_validator("communities", "ext_communities")
+    def validate_communities(cls, value: t.List[str]) -> t.List[str]:
+        """Filter communities and extended communities against configured policy.
+
+        `structured.communities` applies to both fields, so a `deny` item such
+        as `^(RT|target):` keeps route targets out of a public result.
 
         A repeated community is listed once, in first-seen order: the attribute
         is a set (RFC 1997, RFC 4360, RFC 8092), and parsers that join several
@@ -112,36 +136,7 @@ class BGPRoute(HyperglassModel):
             deny: only deny matches
             name: append configured names without dropping unmatched communities
         """
-
-        value = list(dict.fromkeys(value))
-        (structured := use_state("params").structured)
-
-        def _permit(comm):
-            """Only allow matching patterns."""
-            valid = False
-            for pattern in structured.communities.items:
-                if re.match(pattern, comm):
-                    valid = True
-                    break
-            return valid
-
-        def _deny(comm):
-            """Allow any except matching patterns."""
-            valid = True
-            for pattern in structured.communities.items:
-                if re.match(pattern, comm):
-                    valid = False
-                    break
-            return valid
-
-        if structured.communities.mode == "name":
-            names = structured.communities.names
-            return [f"{comm},{names[comm]}" if comm in names else comm for comm in value]
-
-        func_map = {"permit": _permit, "deny": _deny}
-        func = func_map[structured.communities.mode]
-
-        return [c for c in value if func(c)]
+        return _apply_community_policy(value)
 
     @field_validator("source_as", mode="before")
     def validate_source_as(cls, value: t.Optional[int], info: ValidationInfo) -> int:

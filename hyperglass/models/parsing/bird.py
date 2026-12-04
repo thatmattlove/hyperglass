@@ -16,6 +16,9 @@ ROUTE_HEADER = re.compile(
 )
 COMMUNITY = re.compile(r"\((\d+),\s*(\d+)\)")
 LARGE_COMMUNITY = re.compile(r"\((\d+),\s*(\d+),\s*(\d+)\)")
+# BIRD prints an extended community as `(rt, 65000, 1)`, `(ro, 192.0.2.1, 100)` or
+# `(generic, 0x43000000, 0x1)`.
+EXT_COMMUNITY = re.compile(r"\(([^,()]+),\s*([^,()]+),\s*([^,()]+)\)")
 AGGREGATOR = re.compile(r"^(?P<rid>\S+)\s+AS(?P<asn>\S+)$")
 
 
@@ -30,6 +33,7 @@ def _new_route(prefix: str, match: t.Match) -> t.Dict[str, t.Any]:
         "local_preference": 100,
         "as_path": [],
         "communities": [],
+        "ext_communities": [],
         "next_hop": "",
         "source_as": 0,
         "source_rid": "",
@@ -53,6 +57,10 @@ def _apply_attribute(route: t.Dict[str, t.Any], key: str, value: str) -> None:
         route["communities"].extend(f"{a}:{b}" for a, b in COMMUNITY.findall(value))
     elif key == "BGP.large_community":
         route["communities"].extend(f"{a}:{b}:{c}" for a, b, c in LARGE_COMMUNITY.findall(value))
+    elif key == "BGP.ext_community":
+        route["ext_communities"].extend(
+            ":".join(part.strip() for part in parts) for parts in EXT_COMMUNITY.findall(value)
+        )
     elif key == "BGP.aggregator":
         match = AGGREGATOR.match(value)
         if match:

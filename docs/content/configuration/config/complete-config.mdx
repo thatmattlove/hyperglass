@@ -332,7 +332,7 @@ Controls how Hyperglass processes and displays structured data from network devi
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `structured.communities.mode` | String | `deny` | How to handle communities: `permit`, `deny`, or `name`. |
-| `structured.communities.items` | Array | `[]` | List of community strings to permit/deny. |
+| `structured.communities.items` | Array | `[]` | Regular expressions of the communities and extended communities to permit or deny. |
 | `structured.communities.names` | Object | `{}` | Map community values to human-readable names. Required, with at least one entry, when `mode` is `name`. |
 
 ### RPKI Validation
@@ -657,6 +657,7 @@ Text of "Your shared links", the share links created in this browser, and of the
 | `web.text.rpki_unknown` | String | `No ROAs Exist` | Text for RPKI unknown routes. |
 | `web.text.rpki_unverified` | String | `Not Verified` | Text for RPKI unverified routes. |
 | `web.text.no_communities` | String | `No Communities` | Text when route has no BGP communities. |
+| `web.text.no_ext_communities` | String | `No Extended Communities` | Text when route has no BGP extended communities. |
 | `web.text.no_value` | String | `N/A` | Text in a route table cell that has no value. |
 | `web.text.weight_low_preferred` | String | `Lower Weight is Preferred` | Tooltip of a route's weight when the device prefers the lower weight. |
 | `web.text.weight_high_preferred` | String | `Higher Weight is Preferred` | Tooltip of a route's weight when the device prefers the higher weight. |
@@ -668,6 +669,7 @@ Text of "Your shared links", the share links created in this browser, and of the
 | `web.text.route_local_preference` | String | `Local Preference` | Header of the route table's local preference column, and its label in the copied text. |
 | `web.text.route_med` | String | `MED` | Header of the route table's MED column, and its label in the copied text. |
 | `web.text.route_communities` | String | `Communities` | Header of the route table's communities column, and its label in the copied text. |
+| `web.text.route_ext_communities` | String | `Extended Communities` | Header of the route table's extended communities column, and its label in the copied text. |
 | `web.text.route_originator` | String | `Originator` | Header of the route table's originator column, and its label in the copied text. |
 | `web.text.route_peer` | String | `Peer` | Header of the route table's peer column, and its label in the copied text. |
 | `web.text.route_age` | String | `Age` | Header of the route table's age column, and its label in the copied text. |
@@ -1553,6 +1555,7 @@ web:
     rpki_unknown: "No ROAs Exist"
     rpki_unverified: "Not Verified"
     no_communities: "No Communities"
+    no_ext_communities: "No Extended Communities"
     # Route table: an empty cell, and the weight column's tooltip.
     no_value: "N/A"
     weight_low_preferred: "Lower Weight is Preferred"
@@ -1566,6 +1569,7 @@ web:
     route_local_preference: "Local Preference"
     route_med: "MED"
     route_communities: "Communities"
+    route_ext_communities: "Extended Communities"
     route_originator: "Originator"
     route_peer: "Peer"
     route_age: "Age"

@@ -383,6 +383,7 @@ export interface Text {
   nextPage: string;
   noCommonQueryTypes: string;
   noCommunities: string;
+  noExtCommunities: string;
   noIp: string;
   noValue: string;
   pageCount: string;
@@ -400,6 +401,7 @@ export interface Text {
   routeAge: string;
   routeAsPath: string;
   routeCommunities: string;
+  routeExtCommunities: string;
   routeLocalPreference: string;
   routeMed: string;
   routeNextHop: string;
@@ -577,6 +579,7 @@ export interface BGPRoute {
   as_path: number[];
   as_set_origin: boolean;
   communities: string[];
+  ext_communities: string[];
   filtered: boolean;
   local_preference: number;
   med: number;

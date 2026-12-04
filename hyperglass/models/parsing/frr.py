@@ -1,6 +1,7 @@
 """Data Models for Parsing FRRouting JSON Response."""
 
 # Standard Library
+import re
 import typing as t
 from datetime import UTC, datetime
 
@@ -15,6 +16,38 @@ from hyperglass.models.data import BGPRouteTable
 
 # Local
 from ..main import HyperglassModel
+
+# An FRR extended community starts with a type label and a colon, such as `RT:`,
+# `LB:`, `Rmac:` or `FS:`, or is the label-only `Default Gateway`.
+_FRR_ECOM_START = re.compile(r"[A-Za-z][A-Za-z0-9-]*:")
+
+
+def split_frr_ext_communities(text: t.Optional[str]) -> t.List[str]:
+    """Split FRR's `extendedCommunity.string` into one value per community.
+
+    FRR joins the values with a space, and some values hold spaces themselves
+    (bgpd/bgp_ecommunity.c): `LB:65001:125000000 (1000.000 Mbps)`, `MM:5, sticky MAC`,
+    `ND:Router Flag`, `DF: (alg: 0, pref: 32767)`, `FS:redirect VRF 65000:1`. A
+    word starts a new value only when it begins with a type label outside
+    parentheses; every other word continues the current value.
+    """
+    if not text:
+        return []
+    values: t.List[t.List[str]] = []
+    depth = 0
+    words = text.split()
+    for index, word in enumerate(words):
+        starts = depth == 0 and (
+            _FRR_ECOM_START.match(word) is not None
+            or (word == "Default" and words[index + 1 : index + 2] == ["Gateway"])
+        )
+        if starts or not values:
+            values.append([word])
+        else:
+            values[-1].append(word)
+        depth = max(depth + word.count("(") - word.count(")"), 0)
+    return list(dict.fromkeys(" ".join(value) for value in values))
+
 
 FRRPeerType = t.Literal["internal", "external", "confed-internal", "confed-external"]
 
@@ -65,6 +98,7 @@ class FRRPath(_FRRBase):
     last_update: t.Optional[int] = None
     bestpath: bool
     community: t.List[str]
+    ext_community: t.List[str] = []
     nexthops: t.List[FRRNextHop]
     peer: FRRPeer
 
@@ -93,6 +127,10 @@ class FRRPath(_FRRBase):
         community = values.get("community", {"list": []})
         large_community = values.get("largeCommunity", {"list": []})
         new["community"] = parse_communities([*community["list"], *large_community["list"]])
+        # FRR's JSON gives extended communities only as text, such as `RT:65000:1 SoO:65000:2`.
+        new["extCommunity"] = split_frr_ext_communities(
+            values.get("extendedCommunity", {}).get("string")
+        )
         if "lastUpdate" in values:
             new["lastUpdate"] = values["lastUpdate"]["epoch"]
         bestpath = values.get("bestpath", {})
@@ -132,6 +170,7 @@ class FRRBGPTable(_FRRBase):
                     "as_path": route.aspath,
                     "as_set_origin": route.as_set_origin,
                     "communities": route.community,
+                    "ext_communities": route.ext_community,
                     "next_hop": route.nexthops[0].ip,
                     # Aggregator AS: used as the origin only when the AS path is empty.
                     "source_as": route.aggregator_as,

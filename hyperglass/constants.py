@@ -120,6 +120,7 @@ PARSED_RESPONSE_FIELDS = (
     ("route_local_preference", "local_preference", "center"),
     ("route_med", "med", "center"),
     ("route_communities", "communities", "center"),
+    ("route_ext_communities", "ext_communities", "center"),
     ("route_originator", "source_rid", "right"),
     ("route_peer", "peer_rid", "right"),
     ("route_age", "age", "right"),

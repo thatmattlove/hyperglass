@@ -72,6 +72,7 @@ function route(overrides: Partial<Route> = {}): Route {
     as_path: [65000, 64999],
     as_set_origin: false,
     communities: ['65000:1'],
+    ext_communities: [],
     next_hop: '2001:db8::1',
     source_as: 64999,
     source_rid: '192.0.2.10',

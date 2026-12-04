@@ -13,6 +13,7 @@ from hyperglass.util import (
     parse_as_path,
     deep_convert_keys,
     parse_communities,
+    split_communities,
     as_path_ends_in_set,
 )
 from hyperglass.constants import RPKIState
@@ -170,7 +171,11 @@ class JuniperRouteTableEntry(JuniperBase):
 
     @field_validator("communities", mode="before")
     def validate_communities(cls, value):
-        """Flatten the community list; `parse_communities` drops Junos' `large:` prefix."""
+        """Flatten the community list; `parse_communities` drops Junos' `large:` prefix.
+
+        Junos lists extended communities (`target:65000:1`) in the same list;
+        `bgp_table` moves them to `ext_communities`.
+        """
         flat = []
         blocks = value if isinstance(value, t.List) else [value]
         for block in blocks:
@@ -222,6 +227,7 @@ class JuniperBGPTable(JuniperBase):
             count += table.rt_entry_count
             prefix = "/".join(str(i) for i in (table.rt_destination, table.rt_prefix_length))
             for route in table.rt_entry:
+                communities, ext_communities = split_communities(route.communities)
                 routes.append(
                     {
                         "prefix": prefix,
@@ -232,7 +238,8 @@ class JuniperBGPTable(JuniperBase):
                         "local_preference": route.local_preference,
                         "as_path": route.as_path,
                         "as_set_origin": route.as_set_origin,
-                        "communities": route.communities,
+                        "communities": communities,
+                        "ext_communities": ext_communities,
                         "next_hop": route.next_hop,
                         "source_as": route.source_as,
                         "source_rid": route.source_rid,

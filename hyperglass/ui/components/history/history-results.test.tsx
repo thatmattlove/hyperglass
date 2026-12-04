@@ -47,6 +47,7 @@ const bgpOutput: StructuredResponse = {
       as_path: [65001, 64496],
       as_set_origin: false,
       communities: ['65001:100'],
+      ext_communities: [],
       next_hop: '2001:db8:ffff::1',
       source_as: 64496,
       source_rid: '198.51.100.1',

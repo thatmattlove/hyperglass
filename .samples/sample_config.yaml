@@ -621,6 +621,7 @@ web:
     rpki_unknown: "No ROAs Exist"
     rpki_unverified: "Not Verified"
     no_communities: "No Communities"
+    no_ext_communities: "No Extended Communities"
     # Route table: an empty cell, and the weight column's tooltip.
     no_value: "N/A"
     weight_low_preferred: "Lower Weight is Preferred"
@@ -634,6 +635,7 @@ web:
     route_local_preference: "Local Preference"
     route_med: "MED"
     route_communities: "Communities"
+    route_ext_communities: "Extended Communities"
     route_originator: "Originator"
     route_peer: "Peer"
     route_age: "Age"

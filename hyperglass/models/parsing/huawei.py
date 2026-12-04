@@ -115,8 +115,8 @@ class HuaweiRouteEntry(HuaweiBase):
     def all_communities(self) -> t.List[str]:
         """Get standard and large communities.
 
-        Extended communities (route targets that VRP prints as `RT <64501 : 1>`,
-        kept in `ext_communities` as `RT:64501:1`) stay out of the community list.
+        Extended communities (route targets that VRP prints as `RT <64501 : 1>`)
+        are reported separately as `ext_communities`, such as `RT:64501:1`.
         """
         return self.communities + self.large_communities
 
@@ -465,6 +465,7 @@ class HuaweiBGPTable(HuaweiBase):
                 # AS path in the output, the origin is unknown.
                 "source_as": self.local_as_number if route.as_path_known else None,
                 "communities": route.all_communities,
+                "ext_communities": route.ext_communities,
                 "next_hop": route.next_hop,
                 "source_rid": route.source_rid,
                 "peer_rid": route.peer_rid,

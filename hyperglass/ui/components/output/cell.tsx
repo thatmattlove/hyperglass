@@ -39,6 +39,8 @@ export const Cell = (props: CellProps): JSX.Element | null => {
     source_rid: <HideableField v={data.value} />,
     local_preference: <MonoField v={data.value} />,
     communities: <Communities communities={data.value} />,
+    // Absent from routes shared before the field existed.
+    ext_communities: <Communities communities={data.value ?? []} extended />,
     as_path: (
       <ASPath
         path={data.value}

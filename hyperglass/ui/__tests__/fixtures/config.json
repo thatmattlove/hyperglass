@@ -342,6 +342,11 @@
       "center"
     ],
     [
+      "Extended Communities",
+      "ext_communities",
+      "center"
+    ],
+    [
       "Originator",
       "source_rid",
       "right"
@@ -484,6 +489,7 @@
       "nextPage": "Next Page",
       "noCommonQueryTypes": "{query_location_plural} {locations} have no {query_type_plural} in common.",
       "noCommunities": "No Communities",
+      "noExtCommunities": "No Extended Communities",
       "noIp": "No {protocol} Address",
       "noValue": "N/A",
       "pageCount": "Page {page} of {pages}",
@@ -501,6 +507,7 @@
       "routeAge": "Age",
       "routeAsPath": "AS Path",
       "routeCommunities": "Communities",
+      "routeExtCommunities": "Extended Communities",
       "routeLocalPreference": "Local Preference",
       "routeMed": "MED",
       "routeNextHop": "Next Hop",

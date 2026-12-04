@@ -292,6 +292,25 @@ def parse_communities(
     return list(dict.fromkeys(c for c in communities if c))
 
 
+def split_communities(values: t.Iterable[str]) -> t.Tuple[t.List[str], t.List[str]]:
+    """Split parsed communities into standard and large, and extended.
+
+    Standard (`65000:1`), large (`65000:1:2`), 32-bit numeric and well-known
+    named communities stay in the first list. Every other value, such as Junos'
+    `target:65000:1` or `origin:192.0.2.1:100`, is an extended community (RFC 4360).
+    """
+    communities: t.List[str] = []
+    extended: t.List[str] = []
+    for value in values:
+        if re.fullmatch(r"\d+(?::\d+){0,2}", value) or (
+            value.lower().replace("_", "-") in _WELL_KNOWN_COMMUNITIES
+        ):
+            communities.append(value)
+        else:
+            extended.append(value)
+    return communities, extended
+
+
 def parse_as_path(
     value: t.Union[str, t.Sequence[t.Union[int, str]]], *, strict: bool = False
 ) -> t.List[int]:

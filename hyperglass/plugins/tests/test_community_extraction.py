@@ -28,10 +28,11 @@ def test_dell_keeps_well_known_communities_and_wrapped_lines():
     text = (FIXTURES / "dell-os9-live" / "default-route4.txt").read_text()
     text = text.replace(
         "  65000:777",
-        "  65000:777 no-export\n  no-advertise RT:65000:1\n Extended Communities : 65000:999",
+        "  65000:777 no-export\n  no-advertise\n Extended Communities : RT:65000:1",
     )
     (route,) = parse_dell(text).routes
-    assert route.communities == ["65000:777", "no-export", "no-advertise", "RT:65000:1"]
+    assert route.communities == ["65000:777", "no-export", "no-advertise"]
+    assert route.ext_communities == ["RT:65000:1"]
 
 
 def test_dell_wrapped_list_ends_at_a_line_of_other_values():
@@ -95,7 +96,8 @@ def test_juniper_keeps_well_known_extended_and_large_communities():
         "<community>target:65000:1</community><community>large:65000:1:2</community>",
     )
     route = parse_juniper([text]).routes[0]
-    assert route.communities == ["37195:302", "no-export", "target:65000:1", "65000:1:2"]
+    assert route.communities == ["37195:302", "no-export", "65000:1:2"]
+    assert route.ext_communities == ["target:65000:1"]
 
 
 def _frr_with_well_known():

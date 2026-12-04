@@ -27,6 +27,12 @@ RPKI_STATES = {
     "I": RPKIState.INVALID,
     "N": RPKIState.UNKNOWN,
 }
+# IOS and IOS XE print `Extended Community:`, IOS-XR `Extended community:` and NX-OS
+# `Extcommunity:`.
+EXT_COMMUNITY = re.compile(r"^(?:Extended [Cc]ommunity|Extcommunity):(?P<values>.*)$")
+# A detail line that starts with its own label, such as `Last update: `. A wrapped
+# community value has no space after its colon, such as `65000:1` or `RT:65000:1`.
+LABEL = re.compile(r"^[A-Za-z][\w -]*:(?:\s|$)")
 # NX-OS starts each path of a detail entry with its type and prints the AS path below it.
 NXOS_PATH = re.compile(r"^ {2}Path type: ")
 NXOS_AS_PATH = re.compile(r"^ {2}AS-Path: (?P<path>[^,]*)")
@@ -57,6 +63,7 @@ def _new_route(prefix: str) -> t.Dict[str, t.Any]:
         "local_preference": 100,
         "as_path": [],
         "communities": [],
+        "ext_communities": [],
         "next_hop": "",
         "source_rid": "",
         "peer_rid": "",
@@ -102,8 +109,14 @@ def _apply_attributes(route: t.Dict[str, t.Any], line: str) -> None:
             route["active"] = True
 
 
-def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> None:
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
+def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> t.Optional[str]:
+    """Apply one path detail line, and return the community field it fills, if any."""
     stripped = line.strip()
+    field = None
     next_hop = NEXT_HOP.match(line)
     if next_hop:
         route["next_hop"] = next_hop.group("next_hop")
@@ -112,13 +125,19 @@ def _apply_path_line(route: t.Dict[str, t.Any], line: str) -> None:
     elif stripped.startswith("Origin "):
         _apply_attributes(route, stripped)
     elif stripped.startswith("Community: "):
-        route["communities"].extend(parse_communities(stripped.removeprefix("Community: ")))
+        field = "communities"
+        route[field].extend(parse_communities(stripped.removeprefix("Community: ")))
     elif stripped.startswith("Large Community: "):
-        route["communities"].extend(parse_communities(stripped.removeprefix("Large Community: ")))
+        field = "communities"
+        route[field].extend(parse_communities(stripped.removeprefix("Large Community: ")))
+    elif match := EXT_COMMUNITY.match(stripped):
+        field = "ext_communities"
+        route[field].extend(parse_communities(match.group("values")))
     if match := UPDATED.search(stripped):
         route["age"] = _age(match)
     if match := RPKI_DETAIL.search(stripped):
         route["rpki_state"] = RPKI_STATES[match.group("state")]
+    return field
 
 
 def parse_detail(output: str) -> t.List[t.Dict[str, t.Any]]:
@@ -126,6 +145,7 @@ def parse_detail(output: str) -> t.List[t.Dict[str, t.Any]]:
     routes = []
     prefix = ""
     route = None
+    wrap: t.Optional[t.Tuple[str, int]] = None
     for line in output.splitlines():
         entry = ENTRY.match(line)
         if entry:
@@ -136,20 +156,28 @@ def parse_detail(output: str) -> t.List[t.Dict[str, t.Any]]:
             continue
         # Each path starts with its AS path, or `Local`, indented by two spaces.
         if re.match(r"^ {2}(Local|[\d({\[])", line):
-            route = _new_route(prefix)
+            route, wrap = _new_route(prefix), None
             routes.append(route)
             _set_as_path(route, line.split(", ")[0])
             continue
         if NXOS_PATH.match(line):
-            route = _new_route(prefix)
+            route, wrap = _new_route(prefix), None
             routes.append(route)
             route["active"] = "is best path" in line
             continue
         if route is not None and (match := NXOS_AS_PATH.match(line)):
             _set_as_path(route, match.group("path"))
             continue
-        if route is not None:
-            _apply_path_line(route, line)
+        if route is None:
+            wrap = None
+        else:
+            stripped = line.strip()
+            # IOS and NX-OS wrap a long community list onto further, deeper-indented lines.
+            if wrap and stripped and _indent(line) > wrap[1] and not LABEL.match(stripped):
+                route[wrap[0]].extend(parse_communities(stripped))
+                continue
+            field = _apply_path_line(route, line)
+            wrap = (field, _indent(line)) if field else None
     return routes
 
 
