@@ -9,7 +9,7 @@ const onCopy = vi.fn();
 // jsdom has no clipboard, so record the copy instead of performing it.
 vi.mock('@chakra-ui/react', async importOriginal => ({
   ...(await importOriginal<typeof import('@chakra-ui/react')>()),
-  useClipboard: () => ({ onCopy, hasCopied: false, value: '', setValue: vi.fn() }),
+  useClipboard: () => ({ copy: onCopy, copied: false, value: '', setValue: vi.fn() }),
 }));
 
 afterEach(() => {
@@ -47,7 +47,7 @@ describe('CopyButton', () => {
   // #510: as an `<a>`, `disabled` had no effect, so a click while a query ran still
   // copied.
   it('ignores clicks while disabled', async () => {
-    const { button } = await renderButton({ isDisabled: true });
+    const { button } = await renderButton({ disabled: true });
 
     await userEvent.click(button);
 
@@ -73,7 +73,7 @@ describe('CopyButton', () => {
   });
 
   it('keeps its name while disabled', async () => {
-    const { button } = await renderButton({ isDisabled: true });
+    const { button } = await renderButton({ disabled: true });
 
     expect(screen.getByRole('button', { name: 'Copy Output' })).toBe(button);
   });

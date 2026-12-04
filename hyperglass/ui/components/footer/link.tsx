@@ -1,16 +1,24 @@
-import { Button, Link } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { useBreakpointValue } from '~/hooks';
 
-import type { ButtonProps, LinkProps } from '@chakra-ui/react';
+import type { ButtonProps } from '@chakra-ui/react';
 
-type FooterLinkProps = ButtonProps & LinkProps & { title: string };
+interface FooterLinkProps extends ButtonProps {
+  href: string;
+  title: string;
+  /** Shown after the title. */
+  icon?: React.ReactNode;
+}
 
 export const FooterLink = (props: FooterLinkProps): JSX.Element => {
-  const { title } = props;
-  const btnSize = useBreakpointValue({ base: 'xs', lg: 'sm' });
+  const { title, href, icon, ...rest } = props;
+  const btnSize = useBreakpointValue<'xs' | 'sm'>({ base: 'xs', lg: 'sm' });
   return (
-    <Button as={Link} isExternal size={btnSize} variant="ghost" aria-label={title} {...props}>
-      {title}
+    <Button asChild size={btnSize} variant="ghost" {...rest}>
+      <a href={href} target="_blank" rel="noopener noreferrer" aria-label={title} title={title}>
+        {title}
+        {icon}
+      </a>
     </Button>
   );
 };

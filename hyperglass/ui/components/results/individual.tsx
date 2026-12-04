@@ -1,16 +1,4 @@
-import {
-  AccordionButton,
-  AccordionItem,
-  AccordionPanel,
-  Alert,
-  Box,
-  chakra,
-  Flex,
-  HStack,
-  Tooltip,
-  useAccordionContext,
-  useToast,
-} from '@chakra-ui/react';
+import { Accordion, Alert, Box, chakra, Flex, HStack, useAccordionContext } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
 import startCase from 'lodash/startCase';
 import { forwardRef, memo, useEffect, useMemo, useState } from 'react';
@@ -18,7 +6,7 @@ import isEqual from 'react-fast-compare';
 import { Else, If, Then } from 'react-if';
 import { BGPTable, Path, TextOutput, TracerouteTable } from '~/components';
 import { useConfig } from '~/context';
-import { Countdown, DynamicIcon } from '~/elements';
+import { Countdown, DynamicIcon, Tooltip, toaster } from '~/elements';
 import {
   directiveRetains,
   useColorValue,
@@ -94,10 +82,10 @@ export interface ResultPanelProps {
   notice?: React.ReactNode;
 }
 
-const AnimatedAccordionItem = motion(AccordionItem);
+const AnimatedAccordionItem = motion(Accordion.Item);
 
 const AccordionHeaderWrapper = chakra('div', {
-  baseStyle: {
+  base: {
     display: 'flex',
     justifyContent: 'space-between',
     _hover: { bg: 'blackAlpha.50' },
@@ -110,7 +98,6 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
   ref,
 ) => {
   const { index, queryLocation } = props;
-  const toast = useToast();
   const { messages, share } = useConfig();
   const getDevice = useDevice();
   const device = getDevice(queryLocation);
@@ -188,17 +175,25 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
     query.data !== undefined &&
     query.data.enrichment !== 'pending';
 
-  if (device === null) {
+  // Chakra UI v3's toaster is a store that the `Toaster` renders, so a toast is created
+  // after the render, not during it.
+  useEffect(() => {
+    if (device !== null) {
+      return;
+    }
     const id = `toast-queryLocation-${index}-${queryLocation}`;
-    if (!toast.isActive(id)) {
-      toast({
+    if (!toaster.isVisible(id)) {
+      toaster.create({
         id,
         title: messages.general,
         description: `Configuration for device with ID '${queryLocation}' not found.`,
-        status: 'error',
-        isClosable: true,
+        type: 'error',
+        closable: true,
       });
     }
+  }, [device, index, queryLocation, messages.general]);
+
+  if (device === null) {
     return <></>;
   }
 
@@ -218,11 +213,11 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
       buttons={({ data, copyValue, isQuerying, showPath }) => (
         <>
           {showPath && <FormPath device={device.id} />}
-          <CopyButton copyValue={copyValue} isDisabled={isQuerying} />
+          <CopyButton copyValue={copyValue} disabled={isQuerying} />
           <RequeryButton
             requery={cooldown.requery}
             announcement={cooldown.announcement}
-            isDisabled={isQuerying}
+            disabled={isQuerying}
           />
           {shareable && data !== undefined && (
             <ResultShareButton
@@ -236,7 +231,7 @@ const _Result: React.ForwardRefRenderFunction<HTMLDivElement, ResultProps> = (
                   form.queryType,
                 target: form.queryTarget.join(', '),
               }}
-              isDisabled={isQuerying}
+              disabled={isQuerying}
             />
           )}
         </>
@@ -251,7 +246,7 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
 ) => {
   const { index, location, queryTarget, query, errorLevel, buttons, notice } = props;
   const { web, cache, messages } = useConfig();
-  const { index: indices, setIndex } = useAccordionContext();
+  const { value: indices, setValue } = useAccordionContext();
 
   const isMobile = useMobile();
   const color = useColorValue('black', 'white');
@@ -336,16 +331,17 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
     if (Array.isArray(indices) && indices.length === 0 && !isQuerying) {
       // Only set the index if the response has data or an error.
       if (data || isError) {
-        setIndex([index]);
+        setValue([String(index)]);
       }
     }
-  }, [data, index, indices, isQuerying, isError, setIndex]);
+  }, [data, index, indices, isQuerying, isError, setValue]);
 
   return (
     <AnimatedAccordionItem
       ref={ref}
       id={location.id}
-      isDisabled={isQuerying}
+      value={String(index)}
+      disabled={isQuerying}
       exit={{ opacity: 0, y: 300 }}
       animate={{ opacity: 1, y: 0 }}
       initial={{ opacity: 0, y: 300 }}
@@ -361,7 +357,7 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
         {/* Tighter on a phone, with the buttons closer together below: with four buttons
         (AS path, copy, requery, share) a long name otherwise gets too little width to wrap
         between words at 360px. */}
-        <AccordionButton
+        <Accordion.ItemTrigger
           py={2}
           px={{ base: 2, sm: 4 }}
           w="unset"
@@ -378,8 +374,8 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
             runtime={data?.runtime ?? 0}
             title={location.name}
           />
-        </AccordionButton>
-        <HStack py={2} pr={{ base: 1, sm: 0 }} spacing={{ base: 0, sm: 1 }}>
+        </Accordion.ItemTrigger>
+        <HStack py={2} pr={{ base: 1, sm: 0 }} gap={{ base: 0, sm: 1 }}>
           {buttons({
             data,
             copyValue,
@@ -393,89 +389,117 @@ const _ResultPanel: React.ForwardRefRenderFunction<HTMLDivElement, ResultPanelPr
           {notice}
         </Flex>
       )}
-      <AccordionPanel
-        pb={4}
-        overflowX="auto"
-        css={{
-          WebkitOverflowScrolling: 'touch',
-          '&::-webkit-scrollbar': { height: '5px' },
-          '&::-webkit-scrollbar-track': {
-            backgroundColor: scrollbarBg,
-          },
-          '&::-webkit-scrollbar-thumb': {
-            backgroundColor: scrollbar,
-          },
-          '&::-webkit-scrollbar-thumb:hover': {
-            backgroundColor: scrollbarHover,
-          },
+      <Accordion.ItemContent>
+        <Accordion.ItemBody
+          pt={2}
+          px={4}
+          pb={4}
+          overflowX="auto"
+          css={{
+            WebkitOverflowScrolling: 'touch',
+            '&::-webkit-scrollbar': { height: '5px' },
+            '&::-webkit-scrollbar-track': {
+              backgroundColor: scrollbarBg,
+            },
+            '&::-webkit-scrollbar-thumb': {
+              backgroundColor: scrollbar,
+            },
+            '&::-webkit-scrollbar-thumb:hover': {
+              backgroundColor: scrollbarHover,
+            },
 
-          '-ms-overflow-style': { display: 'none' },
-        }}
-      >
-        <Box>
-          <Flex direction="column" flex="1 0 auto" maxW={error ? '100%' : undefined}>
-            <If condition={!isError && typeof data !== 'undefined'}>
-              <Then>
-                {isBGPStructuredOutput(data) && data.level === 'success' && tableComponent ? (
-                  <BGPTable>{data.output}</BGPTable>
-                ) : isTracerouteStructuredOutput(data) &&
-                  data.level === 'success' &&
-                  tableComponent ? (
-                  <TracerouteTable>{data.output}</TracerouteTable>
-                ) : isStringOutput(data) && data.level === 'success' && !tableComponent ? (
-                  <TextOutput>{data.output}</TextOutput>
-                ) : isStringOutput(data) && data.level !== 'success' ? (
-                  <Alert rounded="lg" my={2} py={4} status={errorLevel} variant="solid">
-                    <FormattedError message={data.output} keywords={errorKeywords} />
-                  </Alert>
-                ) : (
-                  <Alert rounded="lg" my={2} py={4} status={errorLevel} variant="solid">
+            '-ms-overflow-style': { display: 'none' },
+          }}
+        >
+          <Box>
+            <Flex direction="column" flex="1 0 auto" maxW={error ? '100%' : undefined}>
+              <If condition={!isError && typeof data !== 'undefined'}>
+                <Then>
+                  {isBGPStructuredOutput(data) && data.level === 'success' && tableComponent ? (
+                    <BGPTable>{data.output}</BGPTable>
+                  ) : isTracerouteStructuredOutput(data) &&
+                    data.level === 'success' &&
+                    tableComponent ? (
+                    <TracerouteTable>{data.output}</TracerouteTable>
+                  ) : isStringOutput(data) && data.level === 'success' && !tableComponent ? (
+                    <TextOutput>{data.output}</TextOutput>
+                  ) : isStringOutput(data) && data.level !== 'success' ? (
+                    <Alert.Root
+                      role="alert"
+                      data-status={errorLevel}
+                      rounded="lg"
+                      my={2}
+                      py={4}
+                      status={errorLevel}
+                      variant="solid"
+                    >
+                      <FormattedError message={data.output} keywords={errorKeywords} />
+                    </Alert.Root>
+                  ) : (
+                    <Alert.Root
+                      role="alert"
+                      data-status={errorLevel}
+                      rounded="lg"
+                      my={2}
+                      py={4}
+                      status={errorLevel}
+                      variant="solid"
+                    >
+                      <FormattedError message={errorMsg} keywords={errorKeywords} />
+                    </Alert.Root>
+                  )}
+                </Then>
+                <Else>
+                  <Alert.Root
+                    role="alert"
+                    data-status={errorLevel}
+                    rounded="lg"
+                    my={2}
+                    py={4}
+                    status={errorLevel}
+                    variant="solid"
+                  >
                     <FormattedError message={errorMsg} keywords={errorKeywords} />
-                  </Alert>
-                )}
-              </Then>
-              <Else>
-                <Alert rounded="lg" my={2} py={4} status={errorLevel} variant="solid">
-                  <FormattedError message={errorMsg} keywords={errorKeywords} />
-                </Alert>
-              </Else>
-            </If>
-          </Flex>
-        </Box>
+                  </Alert.Root>
+                </Else>
+              </If>
+            </Flex>
+          </Box>
 
-        <Flex direction="row" flexWrap="wrap">
-          <HStack
-            px={3}
-            mt={2}
-            spacing={1}
-            flex="1 0 auto"
-            justifyContent={{ base: 'flex-start', lg: 'flex-end' }}
-          >
-            <If condition={cache.showText && !isError && isCached}>
-              <Then>
-                <If condition={isMobile}>
-                  <Then>
-                    <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
-                    <Tooltip hasArrow label={cacheLabel} placement="top">
-                      <Box>
-                        <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
-                      </Box>
-                    </Tooltip>
-                  </Then>
-                  <Else>
-                    <Tooltip hasArrow label={cacheLabel} placement="top">
-                      <Box>
-                        <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
-                      </Box>
-                    </Tooltip>
-                    <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
-                  </Else>
-                </If>
-              </Then>
-            </If>
-          </HStack>
-        </Flex>
-      </AccordionPanel>
+          <Flex direction="row" flexWrap="wrap">
+            <HStack
+              px={3}
+              mt={2}
+              gap={1}
+              flex="1 0 auto"
+              justifyContent={{ base: 'flex-start', lg: 'flex-end' }}
+            >
+              <If condition={cache.showText && !isError && isCached}>
+                <Then>
+                  <If condition={isMobile}>
+                    <Then>
+                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                      <Tooltip showArrow content={cacheLabel} positioning={{ placement: 'top' }}>
+                        <Box>
+                          <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
+                        </Box>
+                      </Tooltip>
+                    </Then>
+                    <Else>
+                      <Tooltip showArrow content={cacheLabel} positioning={{ placement: 'top' }}>
+                        <Box>
+                          <DynamicIcon icon={{ bs: 'BsLightningFill' }} color={color} />
+                        </Box>
+                      </Tooltip>
+                      <Countdown timeout={cache.timeout} text={web.text.cachePrefix} />
+                    </Else>
+                  </If>
+                </Then>
+              </If>
+            </HStack>
+          </Flex>
+        </Accordion.ItemBody>
+      </Accordion.ItemContent>
     </AnimatedAccordionItem>
   );
 };

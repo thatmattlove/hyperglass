@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { ColorModeScript } from '@chakra-ui/react';
 import Document, { Html, Head, Main, NextScript } from 'next/document';
 import { CustomHtml, CustomJavascript, Favicon } from '~/elements';
 import { googleFontUrl } from '~/util';
@@ -55,7 +54,7 @@ class MyDocument extends Document<DocumentExtra> {
 
   render(): JSX.Element {
     return (
-      <Html lang="en">
+      <Html lang="en" suppressHydrationWarning>
         <Head>
           <meta name="language" content="en" />
           <meta httpEquiv="Content-Type" content="text/html" />
@@ -83,7 +82,6 @@ class MyDocument extends Document<DocumentExtra> {
           <CustomJavascript>{this.props.customJs}</CustomJavascript>
         </Head>
         <body>
-          <ColorModeScript initialColorMode={this.props.defaultColorMode ?? 'system'} />
           <Main />
           <CustomHtml>{this.props.customHtml}</CustomHtml>
           <NextScript />

@@ -1,18 +1,8 @@
-import {
-  Box,
-  Flex,
-  Link,
-  Menu,
-  MenuButton,
-  MenuList,
-  Text,
-  Tooltip,
-  VisuallyHidden,
-} from '@chakra-ui/react';
+import { Box, Flex, Link, Menu, Text, VisuallyHidden } from '@chakra-ui/react';
 import { forwardRef, useId } from 'react';
 import { Else, If, Then } from 'react-if';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import { useColorValue, useDayjsLocale, useOpposingColor } from '~/hooks';
 import {
   formatAge,
@@ -103,7 +93,7 @@ const FocusableTooltip = (props: FocusableTooltipProps): JSX.Element => {
   const { label, children, ...rest } = props;
   const descriptionId = useId();
   return (
-    <Tooltip hasArrow label={label} placement="right" closeOnClick={false}>
+    <Tooltip showArrow content={label} positioning={{ placement: 'right' }} closeOnClick={false}>
       <Box as="span" display="inline-block">
         <Text
           as="span"
@@ -129,7 +119,7 @@ const FocusableTooltip = (props: FocusableTooltipProps): JSX.Element => {
 const Marker = (props: MarkerProps): JSX.Element => {
   const { label, icon } = props;
   return (
-    <Tooltip hasArrow label={label} placement="right" closeOnClick={false}>
+    <Tooltip showArrow content={label} positioning={{ placement: 'right' }} closeOnClick={false}>
       <Box
         as="span"
         role="img"
@@ -273,11 +263,17 @@ export const ASPath = (props: ASPathProps): JSX.Element => {
         />,
       );
     paths.push(
-      // biome-ignore lint/suspicious/noArrayIndexKey: index makes sense in this case.
-      <Tooltip hasArrow label={tooltipLabel} placement="top" key={`as-tooltip-${asnStr}-${i}`}>
+      <Tooltip
+        showArrow
+        content={tooltipLabel}
+        positioning={{ placement: 'top' }}
+        // biome-ignore lint/suspicious/noArrayIndexKey: index makes sense in this case.
+        key={`as-tooltip-${asnStr}-${i}`}
+      >
         <Link
           href={formatText(constants.asnLinkUrl, { asn: asnStr })}
-          isExternal
+          target="_blank"
+          rel="noopener noreferrer"
           fontSize="sm"
           whiteSpace="pre"
           fontFamily="mono"
@@ -318,7 +314,7 @@ export const NextHop = (props: NextHopProps): JSX.Element => {
 
   // Show tooltip with ASN - ORG format
   return (
-    <Tooltip hasArrow label={tooltipLabel} placement="top">
+    <Tooltip showArrow content={tooltipLabel} positioning={{ placement: 'top' }}>
       <Text
         as="span"
         fontSize="sm"
@@ -344,30 +340,33 @@ export const Communities = (props: CommunitiesProps): JSX.Element => {
         <Marker label={web.text.noCommunities} icon={{ bs: 'BsQuestionCircleFill' }} />
       </Then>
       <Else>
-        <Menu preventOverflow>
-          <MenuButton>
+        {/* Rendered while closed too, as Chakra UI v2's menu was. */}
+        <Menu.Root lazyMount={false} unmountOnExit={false}>
+          <Menu.Trigger>
             <DynamicIcon icon={{ cg: 'CgMoreO' }} />
-          </MenuButton>
-          <MenuList
-            p={3}
-            bg={bg}
-            minW={32}
-            width="unset"
-            color={color}
-            boxShadow="2xl"
-            textAlign="left"
-            fontFamily="mono"
-            fontWeight="normal"
-            whiteSpace="pre-wrap"
-          >
-            {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
-            {[...new Set(communities)].map(community => (
-              <Text key={community} as="div">
-                {formatCommunity(community)}
-              </Text>
-            ))}
-          </MenuList>
-        </Menu>
+          </Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Content
+              p={3}
+              bg={bg}
+              minW={32}
+              width="unset"
+              color={color}
+              boxShadow="2xl"
+              textAlign="left"
+              fontFamily="mono"
+              fontWeight="normal"
+              whiteSpace="pre-wrap"
+            >
+              {/* A community is listed once, so each key is unique even if a route repeats one (#654). */}
+              {[...new Set(communities)].map(community => (
+                <Text key={community} as="div">
+                  {formatCommunity(community)}
+                </Text>
+              ))}
+            </Menu.Content>
+          </Menu.Positioner>
+        </Menu.Root>
       </Else>
     </If>
   );
@@ -401,9 +400,9 @@ const _RPKIState: React.ForwardRefRenderFunction<HTMLDivElement, RPKIStateProps>
 
   return (
     <Tooltip
-      hasArrow
-      placement="right"
-      label={formatRPKIState(state, web.text)}
+      showArrow
+      positioning={{ placement: 'right' }}
+      content={formatRPKIState(state, web.text)}
       bg={bg[+active][state]}
       color={color}
     >

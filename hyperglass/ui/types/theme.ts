@@ -1,19 +1,9 @@
-import type { ChakraTheme } from '@chakra-ui/theme';
-
 export namespace Theme {
-  export type Colors = ChakraTheme['colors'];
-
-  export type ColorNames = keyof Colors;
+  /** A color palette name: one of the configured colors or a Chakra UI palette. */
+  export type ColorNames = string;
 
   export type Fonts = {
     body: string;
     mono: string;
   };
-
-  export type FontWeights = Partial<ChakraTheme['fontWeights']>;
-
-  export interface Full extends Omit<ChakraTheme, 'colors' | 'fonts'> {
-    colors: Colors;
-    fonts: Fonts;
-  }
 }

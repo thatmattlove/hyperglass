@@ -1,7 +1,7 @@
-import { Box, Button, Flex, HStack, ListItem, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, List, Text } from '@chakra-ui/react';
 import { useId } from 'react';
 import { useConfig } from '~/context';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import { useColorValue, useSavedShares, useStrf } from '~/hooks';
 import { formatTimestamp } from '~/util';
 import { HistoryShareButton, hasSavedLink, useHistoryShareable } from './history-share-button';
@@ -26,12 +26,12 @@ const ActionButton = (props: {
 }): JSX.Element => {
   const { label, icon, onClick, openId } = props;
   return (
-    <Tooltip hasArrow label={label} placement="top">
+    <Tooltip showArrow content={label} positioning={{ placement: 'top' }}>
       <Button
         mx={1}
         size="sm"
         variant="ghost"
-        colorScheme="secondary"
+        colorPalette="secondary"
         aria-label={label}
         data-history-open={openId}
         onClick={onClick}
@@ -62,7 +62,7 @@ export const HistoryEntryRow = (props: HistoryEntryRowProps): JSX.Element => {
   const shareId = deviceIds.length === 1 && shareable(entry, deviceIds[0]) ? deviceIds[0] : null;
 
   return (
-    <ListItem
+    <List.Item
       px={3}
       py={2}
       display="flex"
@@ -106,7 +106,7 @@ export const HistoryEntryRow = (props: HistoryEntryRowProps): JSX.Element => {
       <HStack
         role="group"
         aria-labelledby={`${targetId} ${locationsId}`}
-        spacing={0}
+        gap={0}
         flex="0 0 auto"
         ml="auto"
       >
@@ -139,6 +139,6 @@ export const HistoryEntryRow = (props: HistoryEntryRowProps): JSX.Element => {
           onClick={() => onDelete(entry.id)}
         />
       </HStack>
-    </ListItem>
+    </List.Item>
   );
 };

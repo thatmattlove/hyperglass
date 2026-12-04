@@ -92,9 +92,9 @@ function actionButtons(): HTMLElement[] {
 
 async function renderResult(cfg: Config = config()): Promise<void> {
   renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <Result index={0} queryLocation="router_one" />
-    </Accordion>,
+    </Accordion.Root>,
     { config: cfg },
   );
   await waitFor(() => expect(header()).toBeEnabled(), IMPORT_WAIT);

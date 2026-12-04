@@ -1,4 +1,4 @@
-import { InputGroup, InputRightElement } from '@chakra-ui/react';
+import { Input, InputGroup } from '@chakra-ui/react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,10 +19,8 @@ const { text } = testConfig.web;
 function renderInForm(setTarget = vi.fn()) {
   const result = renderWithProviders(
     <form data-testid="form">
-      <InputGroup>
-        <InputRightElement>
-          <UserIP setTarget={setTarget} />
-        </InputRightElement>
+      <InputGroup endElement={<UserIP setTarget={setTarget} />}>
+        <Input aria-label="Target" />
       </InputGroup>
       <button type="submit">Submit Query</button>
     </form>,

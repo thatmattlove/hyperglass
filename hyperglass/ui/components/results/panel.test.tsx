@@ -73,7 +73,7 @@ function storedButtons(displayTarget: string) {
   return ({ data, copyValue, isQuerying, showPath }: ResultButtonsState) => (
     <>
       {showPath && <Path response={data ?? null} displayTarget={displayTarget} />}
-      <CopyButton copyValue={copyValue} isDisabled={isQuerying} />
+      <CopyButton copyValue={copyValue} disabled={isQuerying} />
     </>
   );
 }
@@ -86,7 +86,7 @@ function renderStored(
   location: { id: string; name: string } = routerOne,
 ) {
   return renderWithProviders(
-    <Accordion allowMultiple>
+    <Accordion.Root multiple>
       <ResultPanel
         index={0}
         location={location}
@@ -95,7 +95,7 @@ function renderStored(
         errorLevel={data.level === 'warning' ? 'warning' : 'error'}
         buttons={storedButtons(displayTarget)}
       />
-    </Accordion>,
+    </Accordion.Root>,
     { config },
   );
 }
@@ -246,9 +246,9 @@ describe('Result', () => {
       target: { display: '2001:db8::/32' },
     });
     renderWithProviders(
-      <Accordion allowMultiple>
+      <Accordion.Root multiple>
         <Result index={0} queryLocation="router_one" />
-      </Accordion>,
+      </Accordion.Root>,
       { config },
     );
     await settled();

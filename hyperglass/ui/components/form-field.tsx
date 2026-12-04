@@ -1,14 +1,14 @@
-import { Flex, FormControl, FormErrorMessage, FormLabel } from '@chakra-ui/react';
+import { Field, Flex } from '@chakra-ui/react';
 import { useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { If, Then } from 'react-if';
 import { useBooleanValue, useColorValue } from '~/hooks';
 
-import type { FormControlProps } from '@chakra-ui/react';
+import type { FieldRootProps } from '@chakra-ui/react';
 import type { FieldError } from 'react-hook-form';
 import type { FormData } from '~/types';
 
-interface FormFieldProps extends FormControlProps {
+interface FormFieldProps extends FieldRootProps {
   name: string;
   label: string;
   hiddenLabels?: boolean;
@@ -35,19 +35,19 @@ export const FormField = (props: FormFieldProps): JSX.Element => {
   }, [formState, label, name]);
 
   return (
-    <FormControl
+    <Field.Root
       mx={2}
       w="100%"
       maxW="100%"
       flexDir="column"
       alignItems="center"
       my={{ base: 2, lg: 4 }}
-      isInvalid={error !== null}
+      invalid={error !== null}
       {...rest}
     >
-      <FormLabel
+      <Field.Label
         pr={0}
-        mb={{ lg: 4 }}
+        mb={{ base: 0, lg: 4 }}
         htmlFor={name}
         display="flex"
         opacity={opacity}
@@ -60,7 +60,7 @@ export const FormField = (props: FormFieldProps): JSX.Element => {
         <If condition={typeof labelAddOn !== 'undefined'}>
           <Then>{labelAddOn}</Then>
         </If>
-      </FormLabel>
+      </Field.Label>
       {children}
       <If condition={typeof fieldAddOn !== 'undefined'}>
         <Then>
@@ -69,7 +69,7 @@ export const FormField = (props: FormFieldProps): JSX.Element => {
           </Flex>
         </Then>
       </If>
-      <FormErrorMessage opacity={opacity}>{error?.message}</FormErrorMessage>
-    </FormControl>
+      <Field.ErrorText opacity={opacity}>{error?.message}</Field.ErrorText>
+    </Field.Root>
   );
 };

@@ -1,16 +1,29 @@
-import {
-  Popover,
-  PopoverArrow,
-  PopoverBody,
-  PopoverCloseButton,
-  PopoverContent,
-  PopoverTrigger,
-  Portal,
-} from '@chakra-ui/react';
-import { getAllTabbable } from '@chakra-ui/utils';
+import { CloseButton, Popover, Portal } from '@chakra-ui/react';
+import { useRef } from 'react';
 import { useColorValue } from '~/hooks';
 
 import type { PromptProps } from './types';
+
+const TABBABLE = [
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'button:not([disabled])',
+  'a[href]',
+  'area[href]',
+  'iframe',
+  'object',
+  'embed',
+  '[tabindex]',
+  '[contenteditable]',
+].join(', ');
+
+/** The elements in `container` that Tab reaches, in document order. */
+function getAllTabbable(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    el => el.tabIndex >= 0,
+  );
+}
 
 /** Whether `element` is shown: neither it nor an ancestor is `display: none` or hidden. */
 function isShown(element: HTMLElement): boolean {
@@ -24,9 +37,25 @@ function isShown(element: HTMLElement): boolean {
 }
 
 export const DesktopPrompt = (props: PromptProps): JSX.Element => {
-  const { trigger, children, ...disclosure } = props;
-  const { onClose } = disclosure;
+  const { trigger, children, open, onOpen, onClose } = props;
   const bg = useColorValue('white', 'gray.900');
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Where focus goes once the popover closes: where `handleKeyDown` moved it, outside the
+   * popover, or else the trigger.
+   */
+  function finalFocus(): HTMLElement | null {
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !contentRef.current?.contains(active)
+    ) {
+      return active;
+    }
+    return null;
+  }
 
   /**
    * The popover is rendered at the end of the page (see below), so the browser's own
@@ -69,18 +98,36 @@ export const DesktopPrompt = (props: PromptProps): JSX.Element => {
   }
 
   return (
-    <Popover closeOnBlur={false} {...disclosure}>
-      <PopoverTrigger>{trigger}</PopoverTrigger>
+    <Popover.Root
+      closeOnInteractOutside={false}
+      open={open}
+      onOpenChange={e => (e.open ? onOpen?.() : onClose())}
+      finalFocusEl={finalFocus}
+      // `handleKeyDown` keeps the Tab order and closes the popover: Chakra UI's own Tab
+      // handling for a popover in a portal would move focus first.
+      portalled={false}
+    >
+      <Popover.Trigger asChild>{trigger}</Popover.Trigger>
       {/* Render the popover in the page's body. The trigger sits in the target field's
           input group, which is a stacking context (`isolation: isolate`): a popover
           inside it is painted under the submit button that follows it in the form. */}
       <Portal>
-        <PopoverContent bg={bg} onKeyDown={handleKeyDown}>
-          <PopoverArrow bg={bg} />
-          <PopoverCloseButton />
-          <PopoverBody p={6}>{children}</PopoverBody>
-        </PopoverContent>
+        <Popover.Positioner>
+          <Popover.Content
+            ref={contentRef}
+            css={{ '--popover-bg': `colors.${bg}` }}
+            onKeyDown={handleKeyDown}
+          >
+            <Popover.Arrow>
+              <Popover.ArrowTip />
+            </Popover.Arrow>
+            <Popover.CloseTrigger asChild>
+              <CloseButton size="sm" aria-label="Close" />
+            </Popover.CloseTrigger>
+            <Popover.Body p={6}>{children}</Popover.Body>
+          </Popover.Content>
+        </Popover.Positioner>
       </Portal>
-    </Popover>
+    </Popover.Root>
   );
 };

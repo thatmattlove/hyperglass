@@ -1,20 +1,10 @@
-import {
-  IconButton,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalHeader,
-  ModalOverlay,
-  ScaleFade,
-  useDisclosure,
-} from '@chakra-ui/react';
-import { DynamicIcon, Markdown } from '~/elements';
+import { CloseButton, Dialog, IconButton, Portal, useDisclosure } from '@chakra-ui/react';
+import { DynamicIcon, Markdown, ScaleFade } from '~/elements';
 import { useColorValue } from '~/hooks';
 
-import type { ModalContentProps } from '@chakra-ui/react';
+import type { DialogContentProps } from '@chakra-ui/react';
 
-interface DirectiveInfoModalProps extends Omit<ModalContentProps, 'title'> {
+interface DirectiveInfoModalProps extends Omit<DialogContentProps, 'title'> {
   title: string | null;
   item: string | null;
   name: string;
@@ -23,7 +13,7 @@ interface DirectiveInfoModalProps extends Omit<ModalContentProps, 'title'> {
 
 export const DirectiveInfoModal = (props: DirectiveInfoModalProps): JSX.Element => {
   const { visible, item, name, title, ...rest } = props;
-  const { isOpen, onOpen, onClose } = useDisclosure();
+  const { open, onOpen, onClose } = useDisclosure();
   const bg = useColorValue('whiteSolid.50', 'blackSolid.700');
   const color = useColorValue('black', 'white');
   if (item === null) {
@@ -35,26 +25,41 @@ export const DirectiveInfoModal = (props: DirectiveInfoModalProps): JSX.Element 
         <IconButton
           mb={1}
           ml={1}
+          h="auto"
           minH={3}
           minW={3}
           size="md"
-          variant="link"
+          variant="plain"
           onClick={onOpen}
-          colorScheme="blue"
+          colorPalette="blue"
           aria-label={`${title} Details`}
-          icon={<DynamicIcon icon={{ fa: 'InfoCircle' }} />}
-        />
+        >
+          <DynamicIcon icon={{ fa: 'InfoCircle' }} />
+        </IconButton>
       </ScaleFade>
-      <Modal isOpen={isOpen} onClose={onClose} size="xl" motionPreset="scale">
-        <ModalOverlay />
-        <ModalContent bg={bg} color={color} py={4} borderRadius="md" {...rest}>
-          <ModalHeader>{title}</ModalHeader>
-          <ModalCloseButton />
-          <ModalBody>
-            <Markdown content={item} />
-          </ModalBody>
-        </ModalContent>
-      </Modal>
+      <Dialog.Root
+        open={open}
+        onOpenChange={e => !e.open && onClose()}
+        size="xl"
+        motionPreset="scale"
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content bg={bg} color={color} py={4} borderRadius="md" {...rest}>
+              <Dialog.Header>
+                <Dialog.Title>{title}</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton size="sm" aria-label="Close" />
+              </Dialog.CloseTrigger>
+              <Dialog.Body>
+                <Markdown content={item} />
+              </Dialog.Body>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
     </>
   );
 };

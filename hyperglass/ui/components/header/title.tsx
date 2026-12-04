@@ -26,7 +26,7 @@ const MWrapper = (props: MWrapperProps): JSX.Element => {
   return (
     <AnimatedVStack
       layout
-      spacing={1}
+      gap={1}
       alignItems={formInteractive ? 'center' : 'flex-start'}
       {...props}
     />
@@ -40,7 +40,7 @@ const DWrapper = (props: DWrapperProps): JSX.Element => {
   const formInteractive = useFormInteractive();
   return (
     <AnimatedVStack
-      spacing={1}
+      gap={1}
       initial="main"
       alignItems="center"
       animate={formInteractive}
@@ -142,7 +142,8 @@ export const Title = (props: Omit<FlexProps, keyof MotionProps>): JSX.Element =>
     >
       <Button
         px={0}
-        variant="link"
+        h="auto"
+        variant="plain"
         flexWrap="wrap"
         flexDir="column"
         onClick={async () => {

@@ -1,10 +1,6 @@
 import type * as ReactSelect from 'react-select';
 
-import type { CSSObjectWithLabel } from 'react-select';
-import type { StylesProps } from 'react-select/dist/declarations/src/styles';
 import type { SingleOption, Theme } from '~/types';
-
-type StylesConfigFunction<Props> = (base: CSSObjectWithLabel, props: Props) => CSSObjectWithLabel;
 
 export type SelectOnChange<
   Opt extends SingleOption = SingleOption,
@@ -39,7 +35,7 @@ export type RSStyleFunction<
   K extends StyleConfigKeys,
   Opt extends SingleOption,
   IsMulti extends boolean,
-> = StylesConfigFunction<StylesProps<Opt, IsMulti, ReactSelect.GroupBase<Opt>>[K]>;
+> = NonNullable<ReactSelect.StylesConfig<Opt, IsMulti, ReactSelect.GroupBase<Opt>>[K]>;
 
 export type RSThemeFunction = (theme: ReactSelect.Theme) => ReactSelect.Theme;
 

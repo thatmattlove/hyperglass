@@ -77,12 +77,8 @@ export const HistoryShareButton = (props: HistoryShareButtonProps): JSX.Element 
       onAdd={onAdd}
       onRemove={onRemove}
       resultExpiredAction={
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onRerun}
-          leftIcon={<DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />}
-        >
+        <Button size="sm" variant="outline" onClick={onRerun}>
+          <DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />
           {web.text.historyRerun}
         </Button>
       }

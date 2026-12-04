@@ -1,30 +1,37 @@
-import { Modal, ModalBody, ModalCloseButton, ModalContent, ModalOverlay } from '@chakra-ui/react';
+import { CloseButton, Dialog, Portal } from '@chakra-ui/react';
 import { useColorValue } from '~/hooks';
 
 import type { PromptProps } from './types';
 
 export const MobilePrompt = (props: PromptProps): JSX.Element => {
-  const { children, trigger, ...disclosure } = props;
+  const { children, trigger, open, onClose } = props;
   const bg = useColorValue('white', 'gray.900');
   return (
     <>
       {trigger}
-      <Modal
+      <Dialog.Root
         size="xs"
-        isCentered
-        closeOnEsc={false}
-        closeOnOverlayClick={false}
-        motionPreset="slideInBottom"
-        {...disclosure}
+        placement="center"
+        closeOnEscape={false}
+        closeOnInteractOutside={false}
+        motionPreset="slide-in-bottom"
+        open={open}
+        onOpenChange={e => !e.open && onClose()}
       >
-        <ModalOverlay />
-        <ModalContent bg={bg}>
-          <ModalCloseButton />
-          <ModalBody px={4} py={10}>
-            {children}
-          </ModalBody>
-        </ModalContent>
-      </Modal>
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content bg={bg}>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton size="sm" aria-label="Close" />
+              </Dialog.CloseTrigger>
+              <Dialog.Body px={4} py={10}>
+                {children}
+              </Dialog.Body>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
     </>
   );
 };

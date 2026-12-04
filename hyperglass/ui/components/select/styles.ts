@@ -1,5 +1,5 @@
-import { useToken } from '@chakra-ui/react';
-import { mergeWith } from '@chakra-ui/utils';
+// Chakra UI v2's `mergeWith` was lodash's, used here without a customizer: `merge`.
+import mergeWith from 'lodash/merge';
 import { useCallback } from 'react';
 import {
   useColorToken,
@@ -7,6 +7,7 @@ import {
   useMobile,
   useOpposingColor,
   useOpposingColorCallback,
+  useToken,
 } from '~/hooks';
 
 import type * as ReactSelect from 'react-select';
@@ -26,7 +27,7 @@ export const useControlStyle = <Opt extends SingleOption, IsMulti extends boolea
 ): RSStyleFunction<'control', Opt, IsMulti> => {
   const { colorMode, isError = false } = props;
 
-  const minHeight = useToken('space', 12);
+  const minHeight = useToken('spacing', '12');
   const borderRadius = useToken('radii', 'md');
   const color = useColorToken('colors', 'black', 'whiteAlpha.800');
   const focusBorder = useColorToken('colors', 'blue.500', 'blue.300');

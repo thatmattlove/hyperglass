@@ -1,5 +1,5 @@
 import { Image, Skeleton } from '@chakra-ui/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConfig } from '~/context';
 import { useColorValue } from '~/hooks';
 
@@ -36,6 +36,37 @@ export const Logo = (props: ImageProps): JSX.Element => {
 
   const [source, setFallback] = useLogo();
 
+  // Chakra UI v3's `Image` has no `fallback`. Load the logo first, as Chakra UI v2's
+  // `Image` did, and show the skeleton until it has loaded.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    setLoaded(false);
+    const image = new window.Image();
+    image.onload = () => setLoaded(true);
+    image.onerror = setFallback;
+    image.src = source;
+    return () => {
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [source, setFallback]);
+
+  if (!loaded) {
+    // Stands in for the logo while it loads, or if it fails to, so it carries the
+    // logo's text alternative.
+    return (
+      <Skeleton
+        role="img"
+        aria-label={web.text.title}
+        loading
+        borderRadius="md"
+        css={{ '--start-color': `colors.${skeletonA}`, '--end-color': `colors.${skeletonB}` }}
+        width={{ base: 64, lg: 80 }}
+        height={{ base: 12, lg: 16 }}
+      />
+    );
+  }
+
   return (
     <Image
       src={source}
@@ -51,20 +82,6 @@ export const Logo = (props: ImageProps): JSX.Element => {
         WebkitUserDrag: 'none',
         WebkitUserSelect: 'none',
       }}
-      fallback={
-        // Stands in for the logo while it loads, or if it fails to, so it carries the
-        // logo's text alternative.
-        <Skeleton
-          role="img"
-          aria-label={web.text.title}
-          isLoaded={false}
-          borderRadius="md"
-          endColor={skeletonB}
-          startColor={skeletonA}
-          width={{ base: 64, lg: 80 }}
-          height={{ base: 12, lg: 16 }}
-        />
-      }
       {...props}
     />
   );

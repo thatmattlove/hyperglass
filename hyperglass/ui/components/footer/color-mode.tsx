@@ -1,7 +1,7 @@
-import { Button, Tooltip } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { forwardRef } from 'react';
 import { Case, Switch } from 'react-if';
-import { DynamicIcon } from '~/elements';
+import { DynamicIcon, Tooltip } from '~/elements';
 import { useBreakpointValue, useColorMode, useColorValue, useOpposingColor } from '~/hooks';
 
 import type { ButtonProps } from '@chakra-ui/react';
@@ -18,10 +18,16 @@ export const ColorModeToggle = forwardRef<HTMLButtonElement, ColorModeToggleProp
     const bg = useColorValue('primary.500', 'yellow.300');
     const color = useOpposingColor(bg);
     const label = useColorValue('Switch to dark mode', 'Switch to light mode');
-    const btnSize = useBreakpointValue({ base: 'xs', lg: 'sm' });
+    const btnSize = useBreakpointValue<'xs' | 'sm'>({ base: 'xs', lg: 'sm' });
 
     return (
-      <Tooltip hasArrow placement="top-end" label={label} bg={bg} color={color}>
+      <Tooltip
+        showArrow
+        positioning={{ placement: 'top-end' }}
+        content={label}
+        bg={bg}
+        color={color}
+      >
         <Button
           ref={ref}
           size={btnSize}

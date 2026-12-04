@@ -1,12 +1,4 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertIcon,
-  AlertTitle,
-  Box,
-  Button,
-  VStack,
-} from '@chakra-ui/react';
+import { Alert, Box, Button, VStack } from '@chakra-ui/react';
 import { NoConfig } from '~/elements';
 
 import type { CenterProps } from '@chakra-ui/react';
@@ -38,7 +30,8 @@ export const LoadError = (props: LoadErrorProps): JSX.Element => {
 
   return (
     <NoConfig {...rest}>
-      <Alert
+      <Alert.Root
+        role="alert"
         status="error"
         height="200px"
         variant="subtle"
@@ -53,29 +46,29 @@ export const LoadError = (props: LoadErrorProps): JSX.Element => {
           <Button
             size="sm"
             variant="outline"
-            colorScheme="red"
-            isLoading={inProgress}
+            colorPalette="red"
+            loading={inProgress}
             onClick={() => retry()}
           >
             Retry
           </Button>
         </Box>
-        <AlertIcon boxSize={8} mr={0} />
-        <VStack spacing={2}>
-          <AlertTitle mt={4} mb={1} fontSize="xl">
+        <Alert.Indicator boxSize={8} mr={0} />
+        <VStack gap={2}>
+          <Alert.Title mt={4} mb={1} fontSize="xl">
             Error Loading Configuration
-          </AlertTitle>
-          <AlertDescription>
+          </Alert.Title>
+          <Alert.Description>
             <span>{error.baseMessage}</span>
             <Box as="span" fontWeight="bold">
               {` ${error.url}`}
             </Box>
-          </AlertDescription>
+          </Alert.Description>
           {typeof error.detail !== 'undefined' && (
-            <AlertDescription fontWeight="light">{error.detail}</AlertDescription>
+            <Alert.Description fontWeight="light">{error.detail}</Alert.Description>
           )}
         </VStack>
-      </Alert>
+      </Alert.Root>
     </NoConfig>
   );
 };

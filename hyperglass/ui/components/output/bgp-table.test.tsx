@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import { HyperglassContext } from '~/context';
 import { BGPTable } from './bgp-table';
 
@@ -46,7 +46,7 @@ function output(asnOrganizations: Record<string, { name: string }>): StructuredR
 
 function wrap(data: StructuredResponse): JSX.Element {
   return (
-    <ChakraProvider>
+    <ChakraProvider value={defaultSystem}>
       <HyperglassContext.Provider value={config}>
         <BGPTable>{data}</BGPTable>
       </HyperglassContext.Provider>

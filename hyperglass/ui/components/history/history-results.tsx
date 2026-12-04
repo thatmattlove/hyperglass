@@ -85,32 +85,27 @@ export const HistoryResults = (): JSX.Element | null => {
         justify="space-between"
         maxW={{ base: '100%', md: '75%' }}
       >
-        <Button
-          ref={backRef}
-          size="sm"
-          variant="ghost"
-          onClick={handleBack}
-          leftIcon={<DynamicIcon icon={{ fi: 'FiArrowLeft' }} boxSize="16px" />}
-        >
+        <Button ref={backRef} size="sm" variant="ghost" onClick={handleBack}>
+          <DynamicIcon icon={{ fi: 'FiArrowLeft' }} boxSize="16px" />
           {web.text.historyBack}
         </Button>
-        <HStack spacing={2} flexWrap="wrap">
+        <HStack gap={2} flexWrap="wrap">
           <Button
             size="sm"
             variant="ghost"
-            colorScheme="secondary"
+            colorPalette="secondary"
             onClick={() => handleReuse('rerun')}
-            leftIcon={<DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />}
           >
+            <DynamicIcon icon={{ fi: 'FiRepeat' }} boxSize="16px" />
             {web.text.historyRerun}
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            colorScheme="secondary"
+            colorPalette="secondary"
             onClick={() => handleReuse('newTarget')}
-            leftIcon={<DynamicIcon icon={{ fi: 'FiEdit' }} boxSize="16px" />}
           >
+            <DynamicIcon icon={{ fi: 'FiEdit' }} boxSize="16px" />
             {web.text.historyNewTarget}
           </Button>
         </HStack>

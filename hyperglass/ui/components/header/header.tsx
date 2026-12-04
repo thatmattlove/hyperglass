@@ -1,10 +1,10 @@
-import { Flex, ScaleFade } from '@chakra-ui/react';
-import { motionChakra } from '~/elements';
+import { Flex } from '@chakra-ui/react';
+import { ScaleFade, motionChakra } from '~/elements';
 import { useBooleanValue, useBreakpointValue, useFormInteractive } from '~/hooks';
 import { Title } from './title';
 
 const Wrapper = motionChakra('header', {
-  baseStyle: { display: 'flex', px: 4, pt: 6, minH: 16, w: 'full', flex: '0 1 auto' },
+  base: { display: 'flex', px: 4, pt: 6, minH: 16, w: 'full', flex: '0 1 auto' },
 });
 
 export const Header = (): JSX.Element => {

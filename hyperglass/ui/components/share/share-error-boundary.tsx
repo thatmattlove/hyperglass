@@ -36,7 +36,8 @@ export class ShareErrorBoundary extends Component<
   render(): React.ReactNode {
     if (this.state.failed) {
       return (
-        <Alert
+        <Alert.Root
+          role="alert"
           status="warning"
           rounded="lg"
           my={4}
@@ -45,7 +46,7 @@ export class ShareErrorBoundary extends Component<
           maxW={{ base: '100%', md: '75%' }}
         >
           {this.props.message}
-        </Alert>
+        </Alert.Root>
       );
     }
     return this.props.children;

@@ -56,9 +56,9 @@ export const ResultsView = (props: ResultsViewProps): JSX.Element => {
         animate={{ opacity: 1, y: 0 }}
         maxW={{ base: '100%', md: '75%' }}
       >
-        <Accordion allowMultiple defaultIndex={defaultIndex}>
+        <Accordion.Root multiple defaultValue={defaultIndex?.map(String)}>
           <AnimatePresence>{children}</AnimatePresence>
-        </Accordion>
+        </Accordion.Root>
       </AnimatedDiv>
     </>
   );

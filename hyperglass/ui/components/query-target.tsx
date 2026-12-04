@@ -1,13 +1,4 @@
-import {
-  Button,
-  HStack,
-  IconButton,
-  Input,
-  InputGroup,
-  InputRightElement,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Button, HStack, IconButton, Input, InputGroup, Stack, Text } from '@chakra-ui/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { components } from 'react-select';
 import { Select } from '~/components';
@@ -220,14 +211,18 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
     );
   } else if (multiple) {
     field = (
-      <Stack spacing={2} w="100%" role="group" aria-label={web.text.queryTarget}>
+      <Stack gap={2} w="100%" role="group" aria-label={web.text.queryTarget}>
         {rows.map((row, index) => (
           // Rows have no identity of their own: the values are the store's.
           // biome-ignore lint/suspicious/noArrayIndexKey: see above.
-          <HStack key={index} spacing={2}>
-            <InputGroup size="lg">
+          <HStack key={index} gap={2}>
+            <InputGroup
+              endElement={<UserIP setTarget={value => changeRow(index, value)} />}
+              endElementProps={{ w: 'max-content', pr: 2 }}
+            >
               <Input
                 {...inputStyle}
+                size="lg"
                 ref={element => {
                   inputs.current[index] = element;
                 }}
@@ -238,9 +233,6 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
                 name="queryTargetDisplay"
                 onChange={e => changeRow(index, e.target.value)}
               />
-              <InputRightElement w="max-content" pr={2}>
-                <UserIP setTarget={value => changeRow(index, value)} />
-              </InputRightElement>
             </InputGroup>
             {rows.length > 1 && (
               <IconButton
@@ -248,21 +240,16 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
                 variant="ghost"
                 aria-label={strF(web.text.removeTarget, { target: targetName(index) })}
                 title={strF(web.text.removeTarget, { target: targetName(index) })}
-                icon={<DynamicIcon icon={{ fa: 'FaTimes' }} />}
                 onClick={() => removeRow(index)}
-              />
+              >
+                <DynamicIcon icon={{ fa: 'FaTimes' }} />
+              </IconButton>
             )}
           </HStack>
         ))}
         {rows.length < maxTargets && (
-          <Button
-            ref={addButton}
-            size="sm"
-            variant="ghost"
-            alignSelf="flex-start"
-            leftIcon={<DynamicIcon icon={{ fa: 'FaPlus' }} />}
-            onClick={addRow}
-          >
+          <Button ref={addButton} size="sm" variant="ghost" alignSelf="flex-start" onClick={addRow}>
+            <DynamicIcon icon={{ fa: 'FaPlus' }} />
             {strF(web.text.addTarget, { field: web.text.queryTarget })}
           </Button>
         )}
@@ -270,18 +257,19 @@ export const QueryTarget = (props: QueryTargetProps): JSX.Element => {
     );
   } else {
     field = (
-      <InputGroup size="lg">
+      <InputGroup
+        endElement={<UserIP setTarget={handleUserIPChange} />}
+        endElementProps={{ w: 'max-content', pr: 2 }}
+      >
         <Input
           {...inputStyle}
+          size="lg"
           value={displayTarget}
           aria-label={placeholder}
           placeholder={placeholder}
           name="queryTargetDisplay"
           onChange={handleInputChange}
         />
-        <InputRightElement w="max-content" pr={2}>
-          <UserIP setTarget={handleUserIPChange} />
-        </InputRightElement>
       </InputGroup>
     );
   }

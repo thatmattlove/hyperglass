@@ -1,4 +1,4 @@
-import { FormControl, FormErrorMessage, useToken } from '@chakra-ui/react';
+import { Field as ChakraField, useToken } from '@chakra-ui/react';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '~/__tests__/render';
@@ -96,15 +96,15 @@ describe('Select', () => {
 
   it("is described by its field's error message while it has an error", () => {
     const Field = ({ isError }: { isError: boolean }): JSX.Element => (
-      <FormControl isInvalid={isError}>
+      <ChakraField.Root invalid={isError}>
         <Select<SingleOption, false>
           name="test"
           aria-label="Test"
           options={options}
           isError={isError}
         />
-        <FormErrorMessage>Test is required.</FormErrorMessage>
-      </FormControl>
+        <ChakraField.ErrorText>Test is required.</ChakraField.ErrorText>
+      </ChakraField.Root>
     );
     const { rerender } = renderWithProviders(<Field isError />);
 
@@ -117,7 +117,7 @@ describe('Select', () => {
     rerender(<Field isError={false} />);
     expect(screen.queryByText('Test is required.')).not.toBeInTheDocument();
     expect(combobox).not.toHaveAttribute('aria-errormessage');
-    expect(combobox.getAttribute('aria-describedby') ?? '').not.toContain('feedback');
+    expect(combobox.getAttribute('aria-describedby') ?? '').not.toContain(message.id);
   });
 
   it('refers to no error message outside a form field', () => {

@@ -1,4 +1,4 @@
-import { Box, Flex, Stack, Wrap, chakra, useFormControlContext } from '@chakra-ui/react';
+import { Box, Flex, Stack, Wrap, WrapItem, chakra, useFieldContext } from '@chakra-ui/react';
 import { useId, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useShallow } from 'zustand/react/shallow';
@@ -60,7 +60,7 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
   const groupId = useId();
   // The form field around the cards: its visible label names their group, and its error
   // message describes it.
-  const field = useFormControlContext();
+  const field = useFieldContext();
 
   const element = useMemo(() => {
     if (locationDisplayMode === 'dropdown') {
@@ -140,22 +140,29 @@ export const QueryLocation = (props: QueryLocationProps): JSX.Element => {
     const isInvalid = 'queryLocation' in errors;
     const groupProps = {
       role: 'group',
-      'aria-labelledby': field?.labelId,
+      'aria-labelledby': field?.ids.label,
       'aria-label': field ? undefined : label,
       'aria-invalid': isInvalid || undefined,
-      'aria-describedby': isInvalid && field?.isInvalid ? field.feedbackId : undefined,
+      'aria-describedby': isInvalid && field?.invalid ? field.ids.errorText : undefined,
     };
     return options.length === 1 ? (
-      <Wrap
-        p={{ lg: 4 }}
-        align="flex-start"
-        shouldWrapChildren
-        spacing={{ base: 4, lg: 8 }}
-        justify={{ base: 'center', lg: 'center' }}
-        {...groupProps}
-      >
-        {cards(options[0])}
-      </Wrap>
+      <Box {...groupProps}>
+        {/* A list, as Chakra UI v2's `Wrap` rendered it. */}
+        <Wrap
+          as="ul"
+          p={{ lg: 4 }}
+          align="flex-start"
+          listStyleType="none"
+          gap={{ base: 4, lg: 8 }}
+          justify={{ base: 'center', lg: 'center' }}
+        >
+          {cards(options[0]).map(card => (
+            <WrapItem as="li" key={card.key}>
+              {card}
+            </WrapItem>
+          ))}
+        </Wrap>
+      </Box>
     ) : (
       <Box {...groupProps}>
         {options.map((group, index) =>

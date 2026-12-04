@@ -1,10 +1,10 @@
-import { Badge, Tooltip, useStyleConfig } from '@chakra-ui/react';
+import { Badge } from '@chakra-ui/react';
 import type React from 'react';
 import { memo } from 'react';
 import isEqual from 'react-fast-compare';
 import replace from 'react-string-replace';
+import { Tooltip } from '~/elements';
 
-import type { TooltipProps } from '@chakra-ui/react';
 import type { Highlight as HighlightConfig } from '~/types';
 
 interface HighlightedProps {
@@ -20,10 +20,19 @@ interface HighlightProps {
 
 const Highlight = (props: HighlightProps): JSX.Element => {
   const { colorScheme, label, children } = props;
-  const { bg, color } = useStyleConfig('Button', { colorScheme }) as TooltipProps;
+  // The tooltip has the colors of a solid button of the same color scheme.
   return (
-    <Tooltip label={label} bg={bg} color={color} hasArrow>
-      <Badge colorScheme={colorScheme}>{children}</Badge>
+    <Tooltip
+      content={label}
+      disabled={!label}
+      showArrow
+      contentProps={{
+        colorPalette: colorScheme,
+        color: 'colorPalette.contrast',
+        css: { '--tooltip-bg': 'colors.colorPalette.solid' },
+      }}
+    >
+      <Badge colorPalette={colorScheme}>{children}</Badge>
     </Tooltip>
   );
 };

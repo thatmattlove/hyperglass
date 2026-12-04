@@ -1,4 +1,4 @@
-import { getColor, isLight } from '@chakra-ui/theme-tools';
+import { parseToRgba } from 'color2k';
 import { useCallback, useMemo } from 'react';
 import { useTheme } from './theme-hooks';
 
@@ -8,6 +8,15 @@ interface OpposingColorOptions {
 }
 
 export type UseIsDarkCallbackReturn = (color: string) => boolean;
+
+/**
+ * Whether a color is light: its perceived brightness (the YIQ formula) is at least half.
+ * Chakra UI v2's `isLight` used the same test.
+ */
+function isLight(color: string): boolean {
+  const [r, g, b] = parseToRgba(color);
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 128;
+}
 
 /**
  * Parse the color string to determine if it's a Chakra UI theme key, and determine if the
@@ -24,11 +33,11 @@ export function useIsDarkCallback(): UseIsDarkCallbackReturn {
     (color: string): boolean => {
       let opposing = color;
       if (typeof color === 'string' && color.match(/[a-zA-Z]+\.[a-zA-Z0-9]+/g)) {
-        opposing = getColor(theme, color, color);
+        opposing = theme.token(`colors.${color}`, color);
       }
       let opposingShouldBeDark = true;
       try {
-        opposingShouldBeDark = isLight(opposing)(theme);
+        opposingShouldBeDark = isLight(opposing);
       } catch (err) {
         console.error(err);
       }

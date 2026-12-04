@@ -1,14 +1,16 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { ChakraProvider, extendTheme, useColorMode, useColorModeValue } from '@chakra-ui/react';
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import { userEvent } from '@testing-library/user-event';
+import { ColorModeProvider } from '~/context';
+import { useColorMode, useColorValue } from './theme-hooks';
 import { useOpposingColor } from './use-opposing-color';
 
 const TestComponent = (): JSX.Element => {
   const { toggleColorMode } = useColorMode();
-  const bg1 = useColorModeValue('#ffffff', '#000000');
-  const bg2 = useColorModeValue('blue.50', 'blue.900');
+  const bg1 = useColorValue('#ffffff', '#000000');
+  const bg2 = useColorValue('blue.50', 'blue.900');
   const fg1 = useOpposingColor(bg1);
   const fg2 = useOpposingColor(bg2);
 
@@ -26,8 +28,10 @@ const TestComponent = (): JSX.Element => {
 describe('useOpposingColor Hook', () => {
   it('should change foreground color', async () => {
     const { getByRole, container } = render(
-      <ChakraProvider theme={extendTheme({ initialColorMode: 'light', useSystemColorMode: false })}>
-        <TestComponent />
+      <ChakraProvider value={defaultSystem}>
+        <ColorModeProvider defaultColorMode="light">
+          <TestComponent />
+        </ColorModeProvider>
       </ChakraProvider>,
     );
     const test1 = container.querySelector('#test1');

@@ -13,26 +13,20 @@ export const Controls = (): JSX.Element => {
       right={0}
       zIndex={4}
       bottom={0}
-      isAttached
+      attached
       pos="absolute"
       variant="solid"
-      colorScheme="secondary"
+      colorPalette="secondary"
     >
-      <IconButton
-        icon={<DynamicIcon icon={{ fi: 'FiPlus' }} />}
-        onClick={() => zoomIn()}
-        aria-label={web.text.zoomIn}
-      />
-      <IconButton
-        icon={<DynamicIcon icon={{ fi: 'FiMinus' }} />}
-        onClick={() => zoomOut()}
-        aria-label={web.text.zoomOut}
-      />
-      <IconButton
-        icon={<DynamicIcon icon={{ fi: 'FiSquare' }} />}
-        onClick={() => fitView()}
-        aria-label={web.text.fitNodes}
-      />
+      <IconButton onClick={() => zoomIn()} aria-label={web.text.zoomIn}>
+        <DynamicIcon icon={{ fi: 'FiPlus' }} />
+      </IconButton>
+      <IconButton onClick={() => zoomOut()} aria-label={web.text.zoomOut}>
+        <DynamicIcon icon={{ fi: 'FiMinus' }} />
+      </IconButton>
+      <IconButton onClick={() => fitView()} aria-label={web.text.fitNodes}>
+        <DynamicIcon icon={{ fi: 'FiSquare' }} />
+      </IconButton>
     </ButtonGroup>
   );
 };

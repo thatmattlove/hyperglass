@@ -73,7 +73,7 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
   );
 
   return (
-    <VStack w="100%" spacing={4} justify="center">
+    <VStack w="100%" gap={4} justify="center">
       {hasAnswer && (
         <Text fontSize="sm" textAlign="center">
           {messageStart}
@@ -83,19 +83,19 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
           {messageEnd}
         </Text>
       )}
-      <Stack spacing={2}>
+      <Stack gap={2}>
         {showA && (
           <Button
             size="sm"
             fontSize="xs"
             title={tooltip4}
             fontFamily="mono"
-            colorScheme="primary"
+            colorPalette="primary"
             justifyContent="space-between"
             onClick={() => selectTarget(answer4)}
-            rightIcon={<DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />}
           >
             {answer4}
+            <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
           </Button>
         )}
         {showAAAA && (
@@ -104,12 +104,12 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
             fontSize="xs"
             title={tooltip6}
             fontFamily="mono"
-            colorScheme="secondary"
+            colorPalette="secondary"
             justifyContent="space-between"
             onClick={() => selectTarget(answer6)}
-            rightIcon={<DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />}
           >
             {answer6}
+            <DynamicIcon icon={{ fa: 'FaArrowCircleRight' }} boxSize="18px" />
           </Button>
         )}
         {!hasAnswer && (
@@ -121,13 +121,8 @@ export const ResolvedTarget = (props: ResolvedTargetProps): JSX.Element => {
               </Text>
               {errorEnd}
             </Text>
-            <Button
-              colorScheme="red"
-              variant="outline"
-              size="sm"
-              onClick={errorClose}
-              leftIcon={<DynamicIcon icon={{ fa: 'FaArrowCircleLeft' }} />}
-            >
+            <Button colorPalette="red" variant="outline" size="sm" onClick={errorClose}>
+              <DynamicIcon icon={{ fa: 'FaArrowCircleLeft' }} />
               {web.text.fqdnErrorButton}
             </Button>
           </>
