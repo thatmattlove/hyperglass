@@ -41,6 +41,11 @@ jobs:
           - python-version: "3.12"
             cache-image: valkey/valkey:8-alpine
             cache-cli: valkey-cli
+          # The Python version the Docker image runs. A test fails when the
+          # Dockerfile's Python is not in this matrix.
+          - python-version: "3.15"
+            cache-image: valkey/valkey:8-alpine
+            cache-cli: valkey-cli
     services:
       redis:
         image: ${{ matrix.cache-image }}
