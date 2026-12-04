@@ -1639,6 +1639,42 @@
       "title": "UICacheRefresh",
       "type": "object"
     },
+    "UIConstants": {
+      "additionalProperties": false,
+      "description": "UI: Backend constants the UI reads instead of repeating them.",
+      "properties": {
+        "asPathEnrichmentMaxAsns": {
+          "type": "integer"
+        },
+        "asnLinkUrl": {
+          "type": "string"
+        },
+        "tracerouteLossThreshold": {
+          "type": "integer"
+        },
+        "tracerouteRttThresholds": {
+          "items": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "asPathEnrichmentMaxAsns",
+        "asnLinkUrl",
+        "tracerouteRttThresholds",
+        "tracerouteLossThreshold"
+      ],
+      "title": "UIConstants",
+      "type": "object"
+    },
     "UIContent": {
       "additionalProperties": false,
       "description": "UI: Content.",
@@ -1832,6 +1868,9 @@
         "cache": {
           "$ref": "#/$defs/UICache"
         },
+        "constants": {
+          "$ref": "#/$defs/UIConstants"
+        },
         "content": {
           "$ref": "#/$defs/UIContent"
         },
@@ -1933,6 +1972,7 @@
         "devices",
         "parsedDataFields",
         "content",
+        "constants",
         "developerMode"
       ],
       "title": "UIParameters",

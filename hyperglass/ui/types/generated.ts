@@ -13,6 +13,7 @@ export type UISchema = UIParameters | QueryResponse | BGPRouteTable | Traceroute
  */
 export interface UIParameters {
   cache: UICache;
+  constants: UIConstants;
   content: UIContent;
   developerMode: boolean;
   devices: UIDevices[];
@@ -64,6 +65,19 @@ export interface UICache {
  */
 export interface UICacheRefresh {
   enable: boolean;
+}
+/**
+ * UI: Backend constants the UI reads instead of repeating them.
+ */
+export interface UIConstants {
+  asPathEnrichmentMaxAsns: number;
+  asnLinkUrl: string;
+  tracerouteLossThreshold: number;
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  tracerouteRttThresholds: [number, number];
 }
 /**
  * UI: Content.

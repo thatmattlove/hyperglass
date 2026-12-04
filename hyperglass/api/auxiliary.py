@@ -19,6 +19,7 @@ from litestar.handlers.base import BaseRouteHandler
 
 # Project
 from hyperglass.state import use_state
+from hyperglass.constants import AS_PATH_ENRICHMENT_MAX_ASNS
 from hyperglass.util.validation import public_unicast
 
 # Local
@@ -48,14 +49,14 @@ class ASPathRequest(BaseModel):
     """Accept a small list of valid, unambiguous 32-bit ASNs."""
 
     model_config = ConfigDict(extra="forbid")
-    as_path: t.List[str] = Field(min_length=1, max_length=64)
+    as_path: t.List[str] = Field(min_length=1, max_length=AS_PATH_ENRICHMENT_MAX_ASNS)
 
     @field_validator("as_path", mode="before")
     @classmethod
     def validate_asns(cls, value: t.Any) -> t.List[str]:
         """Bound input before iteration, then normalize and deduplicate ASNs."""
-        if not isinstance(value, list) or not 1 <= len(value) <= 64:
-            raise ValueError("Supply between 1 and 64 ASNs")
+        if not isinstance(value, list) or not 1 <= len(value) <= AS_PATH_ENRICHMENT_MAX_ASNS:
+            raise ValueError(f"Supply between 1 and {AS_PATH_ENRICHMENT_MAX_ASNS} ASNs")
         result = []
         for asn in value:
             if type(asn) not in (int, str) or not re.fullmatch(r"[0-9]{1,10}", str(asn)):

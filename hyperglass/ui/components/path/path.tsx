@@ -32,7 +32,7 @@ export interface PathProps {
  */
 export const Path = (props: PathProps): JSX.Element => {
   const { response, displayTarget, onEnriched } = props;
-  const { web } = useConfig();
+  const { web, constants } = useConfig();
   const strF = useStrf();
   const { isOpen, onClose, onOpen } = useDisclosure();
   const output = response?.output as AllStructuredResponses;
@@ -69,7 +69,7 @@ export const Path = (props: PathProps): JSX.Element => {
             const resp = await fetch('/api/aspath/enrich', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ as_path: asns.slice(0, 64) }),
+              body: JSON.stringify({ as_path: asns.slice(0, constants.asPathEnrichmentMaxAsns) }),
             });
             if (!resp.ok) return;
             const j = await resp.json();
