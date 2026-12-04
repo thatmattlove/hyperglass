@@ -42,12 +42,12 @@ def test_version_update_includes_all_deployment_pins(
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(source.read_text())
         upgrades.append((name, target, pattern))
-    version.PYPROJECT_TOML = tmp_path / "pyproject.toml"
     version.CONSTANTS = tmp_path / "hyperglass/constants.py"
     version.UPGRADES = upgrades
     version.update_versions(requested)
 
-    assert f'version = "{python_version}"' in version.PYPROJECT_TOML.read_text()
+    # pyproject.toml reads the version from constants.py, so it is not a target.
+    assert "pyproject.toml" not in {name for name, _, _ in upgrades}
     assert f'__version__ = "{python_version}"' in version.CONSTANTS.read_text()
     for relative in ("hyperglass/ui/package.json", "docs/package.json"):
         assert f'"version": "{release_version}"' in (tmp_path / relative).read_text()
