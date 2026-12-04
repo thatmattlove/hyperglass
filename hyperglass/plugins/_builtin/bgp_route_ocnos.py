@@ -9,6 +9,7 @@ from ipaddress import ip_address
 from pydantic import PrivateAttr
 
 # Project
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 from hyperglass.models.parsing.cisco_ios import parse_detail
 
@@ -35,7 +36,7 @@ def parse_ocnos(text: str, vrf: str = "default") -> BGPRouteTable:
         route["next_hop"] = str(ip_address(route["next_hop"]))
         # Last update has no timezone and is not a reliable route-age timestamp.
         route["age"] = -1
-        route["rpki_state"] = 3
+        route["rpki_state"] = RPKIState.UNVERIFIED
     return BGPRouteTable(vrf=vrf, count=len(routes), routes=routes, winning_weight="high")
 
 

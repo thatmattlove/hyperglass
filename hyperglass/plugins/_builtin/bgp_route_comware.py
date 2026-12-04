@@ -10,6 +10,7 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.util import parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data.bgp_route import BGPRouteTable
 
 # Local
@@ -54,7 +55,7 @@ def _route(prefix: str, block: str) -> dict:
         "next_hop": str(ip_address(fields["original nexthop"])),
         "source_rid": peer[2] if peer else "",
         "peer_rid": peer[1] if peer else "",
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 

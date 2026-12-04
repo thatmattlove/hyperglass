@@ -10,6 +10,7 @@ from pydantic import PrivateAttr
 
 # Project
 from hyperglass.util import is_community, parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 from hyperglass.exceptions.private import ParsingError
 
@@ -241,7 +242,7 @@ def _path(node: dict) -> dict:
         "weight": 0,
         "active": valid is not False,
         "age": -1,
-        "rpki_state": 3,
+        "rpki_state": RPKIState.UNVERIFIED,
     }
 
 

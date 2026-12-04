@@ -10,6 +10,7 @@ from pydantic import ConfigDict, model_validator
 # Project
 from hyperglass.log import log
 from hyperglass.util import parse_asn, parse_as_path, parse_communities, as_path_ends_in_set
+from hyperglass.constants import RPKIState
 from hyperglass.models.data import BGPRouteTable
 
 # Local
@@ -138,7 +139,7 @@ class FRRBGPTable(_FRRBase):
                     "peer_rid": route.peer.peer_id,
                     # TODO: somehow, get the actual RPKI state
                     # This depends on whether or not the RPKI module is enabled in FRR
-                    "rpki_state": 3,
+                    "rpki_state": RPKIState.UNVERIFIED,
                 }
             )
         return routes
