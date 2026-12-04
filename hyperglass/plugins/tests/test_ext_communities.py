@@ -12,7 +12,9 @@ from pathlib import Path
 # Project
 from hyperglass.util import split_communities
 from hyperglass.models.data import bgp_route
+from hyperglass.models.parsing.frr import split_frr_ext_communities
 from hyperglass.models.config.params import Params
+from hyperglass.models.parsing.cisco_ios import parse_detail
 
 # Local
 from .._builtin.bgp_route_frr import parse_frr
@@ -90,6 +92,54 @@ def test_frr_reads_the_extended_community_string():
     route = parse_frr((json.dumps(data),)).routes[0]
     assert route.communities == ["65000:777", "65000:777:1"]
     assert route.ext_communities == ["RT:65000:1", "SoO:65000:2"]
+
+
+def test_split_frr_ext_communities_keeps_values_with_spaces():
+    text = (
+        "RT:65000:1 LB:65001:125000000 (1000.000 Mbps) Rmac:aa:bb:cc:dd:ee:ff MM:5, sticky MAC"
+        " ND:Router Flag Default Gateway DF: (alg: 2, pref: 32767) FS:redirect VRF 65000:9"
+        " L2: Cflags none, MTU 1500 UNK:3, 4 SoO:65000:2"
+    )
+    assert split_frr_ext_communities(text) == [
+        "RT:65000:1",
+        "LB:65001:125000000 (1000.000 Mbps)",
+        "Rmac:aa:bb:cc:dd:ee:ff",
+        "MM:5, sticky MAC",
+        "ND:Router Flag",
+        "Default Gateway",
+        "DF: (alg: 2, pref: 32767)",
+        "FS:redirect VRF 65000:9",
+        "L2: Cflags none, MTU 1500",
+        "UNK:3, 4",
+        "SoO:65000:2",
+    ]
+    assert split_frr_ext_communities(None) == []
+    assert split_frr_ext_communities("RT:65000:1 RT:65000:1") == ["RT:65000:1"]
+
+
+def test_frr_keeps_link_bandwidth_whole():
+    data = json.loads(fixture("frr-live/community6_detail.json"))
+    path = data["routes"]["2606:4700:4700::/48"]["paths"][0]
+    path["extendedCommunity"] = {"string": "RT:65000:1 LB:65001:125000000 (1000.000 Mbps)"}
+    route = parse_frr((json.dumps(data),)).routes[0]
+    assert route.ext_communities == ["RT:65000:1", "LB:65001:125000000 (1000.000 Mbps)"]
+
+
+def test_cisco_reads_wrapped_community_lines():
+    text = (
+        "BGP routing table entry for 192.0.2.0/24, version 2\n"
+        "  65001\n"
+        "    10.0.0.1 from 10.0.0.1 (10.0.0.1)\n"
+        "      Origin IGP, metric 0, localpref 100, valid, external, best\n"
+        "      Community: 65000:1 65000:2\n"
+        "          65000:3 no-export\n"
+        "      Extended Community: RT:65000:1 SoO:65000:2\n"
+        "          RT:65000:3\n"
+        "      rx pathid: 0, tx pathid: 0x0\n"
+    )
+    routes = parse_detail(text)
+    assert routes[0]["communities"] == ["65000:1", "65000:2", "65000:3", "no-export"]
+    assert routes[0]["ext_communities"] == ["RT:65000:1", "SoO:65000:2", "RT:65000:3"]
 
 
 def test_arista_reads_the_ext_community_list():
@@ -243,12 +293,27 @@ def test_panos_reads_extended_community():
     assert second.ext_communities == []
 
 
-def test_community_policy_leaves_ext_communities_alone(monkeypatch):
+def test_permit_policy_hides_unmatched_ext_communities(monkeypatch):
     params = Params(structured={"communities": {"mode": "permit", "items": [r"^37195:"]}})
     monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
     second = parse_huawei((fixture("huawei-vrpv8-live/route4_vpn_instance.txt"),)).routes[1]
     assert second.communities == []
-    assert second.ext_communities == ["RT:64501:1"]
+    assert second.ext_communities == []
+
+
+def test_deny_policy_hides_route_targets(monkeypatch):
+    params = Params(structured={"communities": {"mode": "deny", "items": [r"^(RT|target):"]}})
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    second = parse_huawei((fixture("huawei-vrpv8-live/route4_vpn_instance.txt"),)).routes[1]
+    assert second.communities == ["64501:20508", "65001:1000", "65001:1006"]
+    assert second.ext_communities == []
+
+
+def test_name_policy_names_ext_communities(monkeypatch):
+    params = Params(structured={"communities": {"mode": "name", "names": {"RT:64501:1": "VPN A"}}})
+    monkeypatch.setattr(bgp_route, "use_state", lambda _: params)
+    second = parse_huawei((fixture("huawei-vrpv8-live/route4_vpn_instance.txt"),)).routes[1]
+    assert second.ext_communities == ["RT:64501:1,VPN A"]
 
 
 def test_route_lists_each_ext_community_once():
