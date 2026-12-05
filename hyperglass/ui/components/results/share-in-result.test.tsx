@@ -158,7 +158,7 @@ describe('Result Share button', () => {
   it('is absent while enrichment is pending, and shown once it completes', async () => {
     // The enrichment is polled every second. The test runs the next poll itself instead of
     // waiting a second of real time: it takes the poll's interval, and lets every other
-    // interval run (jsdom's animation frames run on one, and framer-motion waits for them).
+    // interval run (jsdom's animation frames run on one, and Motion waits for them).
     const polls: Array<() => void> = [];
     const setInterval = window.setInterval.bind(window);
     vi.spyOn(window, 'setInterval').mockImplementation(((

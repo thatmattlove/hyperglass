@@ -106,7 +106,7 @@ function headers(): HTMLElement[] {
 let fetch: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  // framer-motion and the results view scroll with `window.scrollTo`, which jsdom lacks.
+  // Motion and the results view scroll with `window.scrollTo`, which jsdom lacks.
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   fetch = vi.fn(async () => Promise.reject(new Error('no request expected')));
   vi.stubGlobal('fetch', fetch);

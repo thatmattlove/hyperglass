@@ -4,7 +4,7 @@ import type { HTMLMotionProps, Transition } from 'motion/react';
 
 /**
  * Chakra UI v2's `ScaleFade` and `SlideFade`, which Chakra UI v3 removed, rebuilt on
- * framer-motion with the same motion and timing.
+ * Motion with the same motion and timing.
  */
 
 const enter: Transition = { duration: 0.2, ease: [0, 0, 0.2, 1] };

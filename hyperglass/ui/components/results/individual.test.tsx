@@ -168,7 +168,7 @@ function actionButtons(): HTMLElement[] {
 }
 
 beforeEach(() => {
-  // framer-motion measures layout with `window.scrollTo`, which jsdom does not implement.
+  // Motion measures layout with `window.scrollTo`, which jsdom does not implement.
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   useFormState.setState({ ...initialFormState, form, status: 'results' }, true);
   // Silence the `console.error` calls `Result` makes for every non-success response.
