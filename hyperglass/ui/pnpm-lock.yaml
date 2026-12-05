@@ -34,14 +34,14 @@ importers:
         specifier: ^4.3.0
         version: 4.4.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hookform/resolvers':
-        specifier: 7.0.9
-        version: 7.0.9(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(vest@6.3.4)
+        specifier: 7.0.10
+        version: 7.0.10(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(vest@6.3.4)
       '@tanstack/react-query':
         specifier: ^5.0.0
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       color2k:
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: ^2.0.0
+        version: 2.2.0
       dagre:
         specifier: ^0.8.5
         version: 0.8.5
@@ -505,8 +505,8 @@ packages:
       react: ^16.8.0 || ^17 || ^18 || ^19
       react-dom: ^16.8.0 || ^17 || ^18 || ^19
 
-  '@hookform/resolvers@7.0.9':
-    resolution: {integrity: sha512-Ir3c/wEDz3+bryCwavOP4i930LIAqBugJalnipVZnAR5zC2yGieRMHVLs1D5PxzJBwCmQB4WVAvNlo5HJMa2WQ==}
+  '@hookform/resolvers@7.0.10':
+    resolution: {integrity: sha512-3SXIeYbLXTCSdYak7+YOxt7iu74fEkGH2IiDv+eJsFESghUzl07ntvGRV9AdFh+BGDPXfUaJYp7gnIVlYY9uag==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -1603,6 +1603,9 @@ packages:
 
   color2k@1.1.1:
     resolution: {integrity: sha512-pkIVqioT1tEJOwfN5O/ZNLMG55H1GhA5WlvasHR2Zj07pIDgA5JDxkqqLIz2PfZOJC8IvuJbdp1YIRbeo+MlMQ==}
+
+  color2k@2.2.0:
+    resolution: {integrity: sha512-n+jb2Ss/1jXE9u4YDfR2Tk8SqVr9FcA14qpVw8oBBxZqnUzsN3yvGmyvHaw5z5VRvLpL5Ab8+CNjJjIStth3KQ==}
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -3261,7 +3264,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@hookform/resolvers@7.0.9(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(vest@6.3.4)':
+  '@hookform/resolvers@7.0.10(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.1))(vest@6.3.4)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.92.0(@types/react@19.3.3)(react@19.3.1)
@@ -4527,6 +4530,8 @@ snapshots:
   client-only@0.0.1: {}
 
   color2k@1.1.1: {}
+
+  color2k@2.2.0: {}
 
   comma-separated-tokens@2.0.3: {}
 
