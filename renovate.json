@@ -90,6 +90,12 @@
       "allowedVersions": "<5.2"
     },
     {
+      "description": "The python-version values in workflows are chosen on purpose: the package job builds on the oldest supported Python, the SSH job on 3.12, and the backend matrix covers each supported version plus the image's. Renovate would move them all to the newest Python, so leave them to maintainers.",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
       "description": "Lab images (MikroTik, Huawei) are built locally from a vrnetlab checkout and are in no registry, so lookups always fail.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["vrnetlab/**"],
