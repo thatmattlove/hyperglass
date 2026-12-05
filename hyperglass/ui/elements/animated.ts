@@ -1,8 +1,8 @@
 import { chakra } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 import type { BoxProps } from '@chakra-ui/react';
-import type { ForwardRefComponent, MotionProps, Transition } from 'framer-motion';
+import type { ForwardRefComponent, MotionProps, Transition } from 'motion/react';
 
 type MCComponent = Parameters<typeof chakra>[0];
 type MCOptions = Parameters<typeof chakra>[1];

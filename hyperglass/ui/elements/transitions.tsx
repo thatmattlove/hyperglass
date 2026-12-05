@@ -1,6 +1,6 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 
-import type { HTMLMotionProps, Transition } from 'framer-motion';
+import type { HTMLMotionProps, Transition } from 'motion/react';
 
 /**
  * Chakra UI v2's `ScaleFade` and `SlideFade`, which Chakra UI v3 removed, rebuilt on

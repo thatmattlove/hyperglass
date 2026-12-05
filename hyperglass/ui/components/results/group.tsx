@@ -1,5 +1,5 @@
 import { Accordion, Box } from '@chakra-ui/react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useMemo } from 'react';
 import { AnimatedDiv } from '~/elements';
 import { prefillLink, queryPrefill, useFormState } from '~/hooks';
