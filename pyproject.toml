@@ -91,10 +91,13 @@ constraint-dependencies = [
 ]
 # Overrides for dependencies whose declared bounds conflict with a version we
 # need and have verified is safe:
-#   - taskipy (dev only) caps psutil<7, but hyperglass pins psutil 7.1.0.
+#   - taskipy (dev only) caps psutil<7, but hyperglass pins a psutil 7 release.
+#     An override replaces the requirement, so the psutil entry below must
+#     equal the psutil pin in [project].dependencies. Renovate updates only
+#     that pin: change both, then run `uv lock`.
 override-dependencies = [
     "pillow>=13.0.0",
-    "psutil==7.1.0",
+    "psutil==7.2.2",
 ]
 
 [tool.hatch.version]
