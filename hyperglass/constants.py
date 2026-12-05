@@ -212,6 +212,8 @@ _SHELL_PLATFORMS = (
     "edgecore_sonic",
     "f5_linux",
     "ovs_linux",
+    "opengear_linux",
+    "zpe_nodegrid",
     "cisco_apic",
     "vyos",
     "vyos_1_3",
