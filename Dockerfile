@@ -25,7 +25,7 @@ COPY hyperglass/ui/package.json hyperglass/ui/pnpm-lock.yaml hyperglass/ui/pnpm-
 # This is the only place that pins pnpm: CI reads the version from this line
 # (.github/actions/setup-node).
 RUN apk add --no-cache nodejs npm \
-  && npm install -g pnpm@12.23.0 \
+  && npm install -g pnpm@12.26.0 \
   && pnpm install --frozen-lockfile
 
 # Build stage: install the pinned Python dependency set from uv.lock (the single
