@@ -1,5 +1,5 @@
 import { Accordion, Alert, Box, chakra, Flex, HStack, useAccordionContext } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import startCase from 'lodash/startCase';
 import { forwardRef, memo, useEffect, useMemo, useState } from 'react';
 import isEqual from 'react-fast-compare';

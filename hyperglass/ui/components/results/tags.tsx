@@ -1,10 +1,10 @@
 import { Box, Stack } from '@chakra-ui/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useConfig } from '~/context';
 import { Label } from '~/elements';
 import { useBreakpointValue, useToken } from '~/hooks';
 
-import type { Transition } from 'framer-motion';
+import type { Transition } from 'motion/react';
 
 const transition = { duration: 0.3, delay: 0.5 } as Transition;
 

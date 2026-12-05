@@ -1,4 +1,4 @@
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { Else, If, Then } from 'react-if';

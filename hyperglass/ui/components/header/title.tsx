@@ -1,5 +1,5 @@
 import { Button, Flex, VStack } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { isSafari } from 'react-device-detect';
 import { Case, Switch } from 'react-if';
 import { useConfig } from '~/context';
@@ -9,7 +9,7 @@ import { SubtitleOnly } from './subtitle-only';
 import { TitleOnly } from './title-only';
 
 import type { FlexProps, StackProps } from '@chakra-ui/react';
-import type { MotionProps } from 'framer-motion';
+import type { MotionProps } from 'motion/react';
 
 type DWrapperProps = Omit<StackProps, 'transition'> & MotionProps;
 type MWrapperProps = Omit<StackProps, 'transition'> & MotionProps;

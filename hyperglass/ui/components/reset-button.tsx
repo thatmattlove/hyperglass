@@ -1,5 +1,5 @@
 import { Flex, IconButton } from '@chakra-ui/react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import { useConfig } from '~/context';
 import { AnimatedDiv, DynamicIcon } from '~/elements';
 import { useColorValue, useFormState, useOpposingColor } from '~/hooks';

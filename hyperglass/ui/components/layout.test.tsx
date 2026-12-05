@@ -44,7 +44,7 @@ async function resetButton(): Promise<HTMLElement> {
 
 beforeEach(() => {
   window.history.replaceState(null, '');
-  // framer-motion measures layout with `window.scrollTo`, and the reset handler scrolls
+  // Motion measures layout with `window.scrollTo`, and the reset handler scrolls
   // the page container; jsdom implements neither.
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   Element.prototype.scrollIntoView = vi.fn();
