@@ -334,6 +334,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # The image builds the UI on first start. Start it with the UI enabled and a
+      # one-device configuration, and require GET /api/health to report the UI as
+      # built and GET / to serve it.
+      - name: Start image with the UI enabled
+        if: ${{ github.ref_type != 'tag' }}
+        run: .tests/ga-image-start.sh hyperglass:scan
+
       # Fixable HIGH or CRITICAL findings fail the image job and required CI gate.
       - name: Scan image for vulnerabilities
         id: scan
