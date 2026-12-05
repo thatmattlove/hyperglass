@@ -40,8 +40,8 @@ importers:
         specifier: ^5.0.0
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       color2k:
-        specifier: ^1.1.1
-        version: 1.1.1
+        specifier: ^2.0.0
+        version: 2.2.0
       dagre:
         specifier: ^0.8.5
         version: 0.8.5
@@ -1603,6 +1603,9 @@ packages:
 
   color2k@1.1.1:
     resolution: {integrity: sha512-pkIVqioT1tEJOwfN5O/ZNLMG55H1GhA5WlvasHR2Zj07pIDgA5JDxkqqLIz2PfZOJC8IvuJbdp1YIRbeo+MlMQ==}
+
+  color2k@2.2.0:
+    resolution: {integrity: sha512-n+jb2Ss/1jXE9u4YDfR2Tk8SqVr9FcA14qpVw8oBBxZqnUzsN3yvGmyvHaw5z5VRvLpL5Ab8+CNjJjIStth3KQ==}
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -4527,6 +4530,8 @@ snapshots:
   client-only@0.0.1: {}
 
   color2k@1.1.1: {}
+
+  color2k@2.2.0: {}
 
   comma-separated-tokens@2.0.3: {}
 

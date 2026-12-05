@@ -24,7 +24,7 @@
     "@hookform/devtools": "^4.3.0",
     "@hookform/resolvers": "7.0.9",
     "@tanstack/react-query": "^5.0.0",
-    "color2k": "^1.1.1",
+    "color2k": "^2.0.0",
     "dagre": "^0.8.5",
     "dayjs": "^1.10.4",
     "framer-motion": "^14.0.0",
