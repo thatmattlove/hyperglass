@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
 /**
  * @type {import('next').NextConfig}
  */
@@ -15,6 +18,30 @@ const nextConfig = {
   },
   productionBrowserSourceMaps: true,
 };
+
+// Turbopack compiles only files inside its root directory, which defaults to the
+// directory of the nearest lockfile: this one. The runtime build workspace links
+// node_modules to the dependencies installed with the package, outside the workspace
+// (hyperglass/frontend/__init__.py), and the build then fails with "Could not find the
+// Next.js package". In that case the root is the closest directory that holds both.
+function turbopackRoot() {
+  let modules;
+  try {
+    modules = fs.realpathSync(path.join(__dirname, 'node_modules'));
+  } catch {
+    return __dirname;
+  }
+  let root = __dirname;
+  while (path.relative(root, modules).startsWith('..')) {
+    root = path.dirname(root);
+  }
+  return root;
+}
+
+const root = turbopackRoot();
+if (root !== __dirname) {
+  nextConfig.turbopack = { root };
+}
 
 if (process.env.NODE_ENV === 'production') {
   nextConfig.output = 'export';
