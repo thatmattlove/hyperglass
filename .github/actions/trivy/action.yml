@@ -26,8 +26,8 @@ runs:
         # Trivy runs by the index digest of the aquasec/trivy:<TRIVY_VERSION>
         # tag, so a replaced tag cannot change what runs. Renovate updates both
         # lines together.
-        TRIVY_VERSION: 0.76.2
-        TRIVY_DIGEST: sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+        TRIVY_VERSION: 0.77.0
+        TRIVY_DIGEST: sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         IMAGE_REF: ${{ inputs.image }}
         LOCAL: ${{ inputs.local }}
         SBOM_OUTPUT: ${{ inputs.sbom-output }}
